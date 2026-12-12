@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "scope": "Exact cached raw texts and metadata, not complete runtime/link closure or legal certification",
+  "status": "review-only-blocked",
+  "sourceRevision": "6a1c4722d9e3f853f5c8fdf825ec68a007a1ad65",
+  "entries": [
+    {
+      "packageId": "HidSharp",
+      "version": "2.6.4",
+      "path": "hidsharp/2.6.4/LICENSE.txt",
+      "bytes": 10784,
+      "sha256": "B065E07179F06490C96BF946E73F821086B2F29EFDE395F092AEA69A907EAE16",
+      "source": "C:\\Users\\16781\\.nuget\\packages\\hidsharp\\2.6.4\\LICENSE.txt",
+      "cachedPackageSHA256": "CF55D4B4D7B42DC1D8496B7B592BA00D1ECD48A70BC07BD8DABD3E9976D108E7"
+    },
+    {
+      "packageId": "HidSharp",
+      "version": "2.6.4",
+      "path": "hidsharp/2.6.4/hidsharp.nuspec",
+      "bytes": 6585,
+      "sha256": "53BBD0F12C642FECB3E8339609636E0BE29150411510AB12A0DF4634B1D586C2",
+      "source": "C:\\Users\\16781\\.nuget\\packages\\hidsharp\\2.6.4\\hidsharp.nuspec",
+      "cachedPackageSHA256": "CF55D4B4D7B42DC1D8496B7B592BA00D1ECD48A70BC07BD8DABD3E9976D108E7"
+    },
+    {
+      "packageId": "runtime.win-x64.Microsoft.DotNet.ILCompiler",
+      "version": "8.0.34",
+      "path": "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/LICENSE.TXT",
+      "bytes": 1139,
+      "sha256": "D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B",
+      "source": "C:\\Users\\16781\\.nuget\\packages\\runtime.win-x64.microsoft.dotnet.ilcompiler\\8.0.34\\LICENSE.TXT",
+      "cachedPackageSHA256": "E6F9264064D07CE288179FE4AA3D418E431DBE4EC93D294DC661967A2DEC2827"
+    },
+    {
+      "packageId": "runtime.win-x64.Microsoft.DotNet.ILCompiler",
+      "version": "8.0.34",
+      "path": "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/THIRD-PARTY-NOTICES.TXT",
+      "bytes": 68910,
+      "sha256": "B60B2912DA28EAA6518593C9E2EFB5334EE062D3C42E80D8FDFA806B3DC52977",
+      "source": "C:\\Users\\16781\\.nuget\\packages\\runtime.win-x64.microsoft.dotnet.ilcompiler\\8.0.34\\THIRD-PARTY-NOTICES.TXT",
+      "cachedPackageSHA256": "E6F9264064D07CE288179FE4AA3D418E431DBE4EC93D294DC661967A2DEC2827"
+    },
+    {
+      "packageId": "runtime.win-x64.Microsoft.DotNet.ILCompiler",
+      "version": "8.0.34",
+      "path": "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/runtime.win-x64.microsoft.dotnet.ilcompiler.nuspec",
+      "bytes": 1233,
+      "sha256": "834A6F22B479DC8984E671D5A216568BA1D31418B5302353D4E0E215CB2C6CE0",
+      "source": "C:\\Users\\16781\\.nuget\\packages\\runtime.win-x64.microsoft.dotnet.ilcompiler\\8.0.34\\runtime.win-x64.microsoft.dotnet.ilcompiler.nuspec",
+      "cachedPackageSHA256": "E6F9264064D07CE288179FE4AA3D418E431DBE4EC93D294DC661967A2DEC2827"
+    }
+  ],
+  "notVerified": [
+    "NuGet signature trust",
+    "Archive-entry to expanded-cache equivalence",
+    "Complete source and embedded third-party obligations",
+    "Final distribution closure",
+    "Hardware acceptance"
+  ]
+}

@@ -1,0 +1,3 @@
+# Review-only upstream evidence: never normalize or filter raw bytes.
+* -text -filter -ident -working-tree-encoding
+**/* -text -filter -ident -working-tree-encoding

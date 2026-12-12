@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "status": "review-only",
+  "release_status": "blocked",
+  "release_certification": false,
+  "external_text_is_instruction": false,
+  "verified_at_utc": "2026-12-12T06:58:02.9175918Z",
+  "original_files": 17,
+  "original_bytes": 194294,
+  "original_sha256_and_utf8_passed": 17,
+  "package_checks_passed": 6,
+  "full_header_source_local_hash_matches": 5,
+  "http_200_count": 17,
+  "failed_download_count": 0,
+  "all_created_files": 23,
+  "covered_files_excluding_this_receipt": 22,
+  "git_byte_preservation_checked_files": 21,
+  "doc_local_links_valid": true,
+  "correction": {
+    "file": "native-prototype/licenses/upstream-rust/VERIFICATION.json",
+    "field": "original_bytes",
+    "original_value": null,
+    "verified_value": 194294,
+    "reason": "OrderedDictionary Measure-Object aggregation yielded null; original receipt preserved under create-only rule; individual file values and hashes correct"
+  },
+  "files": [
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+      "bytes": 1023,
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "31aa79387f27e730e33d871925e152e35e428031"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+      "bytes": 1559,
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "a32e00ce6be3620adca152e53734f7de8fda38cf"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+      "bytes": 741,
+      "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "327918112f03c5558815c4090d1bc4c6fb237a36"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml",
+      "bytes": 955,
+      "sha256": "2e73c86d320ac6a3e8555f69154c6fff34726326f43ad06e817a967a60e4f9b6",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "d8f39ef635650d2b563c8d6397b08b776618950a"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml",
+      "bytes": 436,
+      "sha256": "2fb18bc8ba2c6edb3a710c9ce43b6e5d2e12bb5fa5de6a4932adbf3981f89fd2",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "faeb46c097ec69b0fe8b2a0c12fe48b7ab6a112c"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml",
+      "bytes": 1204,
+      "sha256": "685a7ac3cc66cece284777f2fd18b3b56c77e1fb1e04a24f293f837968318fe7",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "1d6e8a036a1213e715669a92435b75c517faaed3"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml",
+      "bytes": 1908,
+      "sha256": "9c7bc570fe076f2ac35e3f6aec93556537135b9d39bfa9ed957a4e71b611ddaa",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "0a8f296ebfd620f24088be1ba0ad6c8ddd643f09"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs",
+      "bytes": 129395,
+      "sha256": "3014e8b9d23833a52dfb9ef8a69b8f4aebeb8ae431d7571b351e682aa73080ea",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "73262a8318cd5682521e23153203aef7b72d891b"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs",
+      "bytes": 22258,
+      "sha256": "2f2c37da6a856f1463c593bd2c01d07f237951556c3f72594cb05a2561afa7ed",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "a7cd1f2807af44c1e3323561d1752475fd04e55a"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs",
+      "bytes": 7373,
+      "sha256": "3791dbc253d60a2c5dc7020b6f49e483d3ea3f7d8ff4244966e1bd9c08270581",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "a1cb9138480dee3682e70d19515d1b759501a5d3"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs",
+      "bytes": 501,
+      "sha256": "8a6f20ed5354c9834d88a59091c764f65aa31359f81c57386fe06e9d806e9396",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "7aee09b3ef654ca5d8b1450a24f68cd400948bc6"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs",
+      "bytes": 9684,
+      "sha256": "46f5c0812702f09043537dd4e51a19f2d47c385b58d684c91e585df7a21cac88",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs: text: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs: filter: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs: ident: unset",
+        "native-prototype/licenses/upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "f156cdc577ed9f9cbf0420255517bacba46704a4"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE",
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE: text: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE: filter: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE: ident: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "36b7cd93cdfbac762f5be4c6ce276df2ea6305c2"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE",
+      "bytes": 1100,
+      "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE: text: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE: filter: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE: ident: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "f6b3d8f95569d0dfca076b6b24901b2a4a89aca8"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml",
+      "bytes": 904,
+      "sha256": "e805923f16aa563f35e0d9999527d20224cbb5dceb82dd0bc8f0401771e512e4",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "3963175b9ce365b689f87ee60e0f447685f82780"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml",
+      "bytes": 4192,
+      "sha256": "25c5112cdcd103b40b44a622edb12335991d5b110056be2f8a6d5680f66a3455",
+      "strict_utf8": true,
+      "matches_sources": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml: text: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml: filter: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml: ident: unset",
+        "native-prototype/licenses/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "b39182794fd3d4203254faf67277269a4f500618"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/.gitattributes",
+      "bytes": 165,
+      "sha256": "470a9883221003b183e2dc8c75d68c8c086b7b8b845a0ccc600817370f22cf7b",
+      "strict_utf8": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/.gitattributes: text: unset",
+        "native-prototype/licenses/upstream-rust/.gitattributes: filter: unset",
+        "native-prototype/licenses/upstream-rust/.gitattributes: ident: unset",
+        "native-prototype/licenses/upstream-rust/.gitattributes: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "bf9d24ce03b4a7f7c2838c0486cd07a641b6d81a"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/DOWNLOADS.json",
+      "bytes": 14957,
+      "sha256": "d3b6ca2799bf09dea72903da77c0cd2a4e08cf0b5455d5a2565aef12a3bab55c",
+      "strict_utf8": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/DOWNLOADS.json: text: unset",
+        "native-prototype/licenses/upstream-rust/DOWNLOADS.json: filter: unset",
+        "native-prototype/licenses/upstream-rust/DOWNLOADS.json: ident: unset",
+        "native-prototype/licenses/upstream-rust/DOWNLOADS.json: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "dc005fb82dcd8032d913957a48c4c2599c10b765"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/SOURCES.json",
+      "bytes": 41445,
+      "sha256": "216812990002115f8c10d8d336d5064bf4a7e36ddd2bfa4bd613ea435a58fa55",
+      "strict_utf8": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/SOURCES.json: text: unset",
+        "native-prototype/licenses/upstream-rust/SOURCES.json: filter: unset",
+        "native-prototype/licenses/upstream-rust/SOURCES.json: ident: unset",
+        "native-prototype/licenses/upstream-rust/SOURCES.json: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "781c406cdda0a605bb9b3f3eb103a11719d9f6d2"
+    },
+    {
+      "path": "native-prototype/licenses/upstream-rust/VERIFICATION.json",
+      "bytes": 7970,
+      "sha256": "8aa2d70194cdcb498e38caf94829d9af2550d56827decc13aa29560277f39ae3",
+      "strict_utf8": true,
+      "git_attributes": [
+        "native-prototype/licenses/upstream-rust/VERIFICATION.json: text: unset",
+        "native-prototype/licenses/upstream-rust/VERIFICATION.json: filter: unset",
+        "native-prototype/licenses/upstream-rust/VERIFICATION.json: ident: unset",
+        "native-prototype/licenses/upstream-rust/VERIFICATION.json: working-tree-encoding: unset"
+      ],
+      "git_default_equals_no_filters": true,
+      "git_blob_hash": "bb288774926e8bfd2eefc17382a627dd4a908104"
+    },
+    {
+      "path": "docs/RUST-UPSTREAM-MATERIALS.md",
+      "bytes": 19582,
+      "sha256": "7e02d2580a7e691208a3421f5a4281a9b1c58c6285b7b2cab185dd85e2d1556f",
+      "strict_utf8": true
+    }
+  ],
+  "scope": "Only 17 official text originals, 5 metadata/protection files and docs/RUST-UPSTREAM-MATERIALS.md; no existing files overwritten, no choices/cache/collector/gates changed, no commit",
+  "self_hash": "reported in task result; deliberately excluded from self-referential hash list"
+}

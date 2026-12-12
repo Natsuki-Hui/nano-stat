@@ -1,0 +1,4 @@
+# Exact cached originals: do not normalize their bytes on Windows checkout.
+** -text
+.gitattributes text eol=lf
+README.md text eol=lf

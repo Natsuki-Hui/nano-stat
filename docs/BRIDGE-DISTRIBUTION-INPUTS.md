@@ -33,7 +33,7 @@ ILCompiler/ILLink 的 build props 是构建输入。`runtime.win-x64.Microsoft.D
 
 ## 3. 本地可直接保存的原始材料
 
-本轮只核验原件，未往最终 payload 填充文件。下列材料不是缺失，应在确定发行闭包后逐字节纳入合适声明集合，不能用通用许可模板抹去作者。
+初次仅核验原件，未往最终 payload 填充文件。后续已将下列三份原文及两个精确 nuspec 共 5 文件原样保存到 [bridge-materials](<../native-prototype/licenses/bridge-materials/README.md>)，复制前后哈希及清单回查一致；记录缓存包 hash 但不冒称已验签。它们仍是审阅输入，应在确定发行闭包后纳入合适声明集合，不能用通用许可模板抹去作者。
 
 | 原件 | bytes | SHA-256 |
 |---|---:|---|
