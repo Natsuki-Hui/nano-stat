@@ -2,7 +2,9 @@
 
 日期：2026-12-13（北京时间）。基准提交：`1df59504f88af94c56151629ffe2cc30e8a826fd`。本轮只保存与核验许可来源材料，不改依赖、OR 选择、收集器、现有 supplement、产品源码或发行门禁；未执行产品、硬件采集、GUI、游戏或安装。
 
-**结论：来源完整性取得进展，发行仍 blocked。** 六个精确 crate 的候选正文已保存，但整包适用范围、嵌入/移植代码义务与实际生成输出尚未闭环。既有许可快照的 **9 缺正文候选 / 88 条阻塞 / 73 个组件**不因本次材料归档而减少；材料尚未接入原生库存或 supplemental 清单。
+**来源报告初始结论（本地检查点 73207f4）：** 六个精确 crate 的候选正文已保存，但整包适用范围、嵌入/移植代码义务与实际生成输出尚未闭环。当时材料未接入许可库存。
+
+**后续库存增量（同日）：** 已通过新隔离 [RUST-REVIEW-SUPPLEMENT.json](<../native-prototype/licenses/review-inputs/RUST-REVIEW-SUPPLEMENT.json>) 把六包明确列出的 41 条按包引用（33 个路径去重原文）加入新 bundle；原有六包的 25 条引用只加 `upstream-rust/` 前缀。详情见 [RUST-LICENSE-BASELINE.md 第 12 节](<RUST-LICENSE-BASELINE.md#L343>)。这没有认证十份不同 commit 的子模块原文、Git tree API 响应、整包适用性、实际生成/链接内容或法律义务；许可库存现为 **3 缺正文候选 / 94 条阻塞 / 73 个组件**，发行仍 blocked。
 
 ## 1. 保存范围与核验结果
 

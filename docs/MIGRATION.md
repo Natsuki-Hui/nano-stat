@@ -10,14 +10,16 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
-## 固定 OpenGL / Lyon 来源材料增量（2026-12-13）
+## 固定 OpenGL / Lyon 来源与许可库存增量（2026-12-13）
 
-本轮只做来源材料采集与离线完整性核验，不运行产品或扩大此前单次 JIT 桥授权。详见 [OpenGL / Lyon 材料审阅](<RUST-GL-LYON-MATERIALS.md>)及[最终核验清单](<../native-prototype/licenses/upstream-rust-gl-lyon/FINAL-VERIFICATION.json>)。
+本轮只把此前已保存的固定上游材料接入许可收集器的**新、隔离、review-only**输入/快照；不运行产品或扩大此前单次 JIT 桥授权。来源细节见 [OpenGL / Lyon 材料审阅](<RUST-GL-LYON-MATERIALS.md>)、[最终核验清单](<../native-prototype/licenses/upstream-rust-gl-lyon/FINAL-VERIFICATION.json>)与[补充输入](<../native-prototype/licenses/review-inputs/RUST-REVIEW-SUPPLEMENT.json>)。
 
-- 六个精确 crate 的候选根正文、manifest/source、四个固定 gitlink 及额外归属保存为 **44 份原文 / 3,559,806 bytes**；六个源包 checksum 与锁相同，包内 **144 普通文件**逐字节等于本地 registry，另有 **23 份上游源码/输入**与源包逐字节相同。
-- Khronos XML/IDL、ANGLE BSD 条件与 WebGL extension 许可需分开审；Lyon geom 的 paper.js/kurbo/Numerical Recipes 等来源仍待审，不按包级 Apache 或 MIT OR Apache 一笔覆盖。
-- 未接入既有 SUPPLEMENT/许可库存，也未自动选择 OR，**9 缺正文候选 / 88 条阻塞 / 73 个组件**保持；仅补齐审阅材料，不是发行许可放行。
-- 产品/依赖/工具源码与 EXE 均未更改；未重跑此前 205 Rust / 148 Bun 测试，最新回归仍以下一节历史证据为准。未运行 UI/硬件/游戏/ETW，未创建便携 ZIP、安装、驱动变更或推送。
+- 新清单绑定 12 个精确 package ID：既有六包 25 个引用仅加 `upstream-rust/` 路径前缀，新六包 41 个按包引用；合计 66 个引用、50 个路径去重原文。新六包的 lock checksum、local crate manifest hash 与已保存 SOURCES 一致。清单 SHA-256 `4C6A4CAB92A1786F368E7D29705DA996E6EB9A53C1EB2D1CE3B577D692E782AC`，36483 bytes；前一版清单保留于隔离运行目录，SHA `FCB747F4684D15C5F507D11AE60B3ED488A344BA2AADC4B0878FFB4D02E196B8`。
+- 该清单不是完整上游树快照：supplement root 不递归扫描，仅绑定明确列出的文件；仍有 11 份材料未进入 v1 bundle（10 个不同 commit 的子模块原文，以及一个同属 `khronos_api` package commit 但 URL host/query 不符合固定 `raw.githubusercontent.com/<commit>/<path>` 白名单的 Git tree API 响应）。它们仍在独立来源材料目录/报告里。v1 接入不能把不同子模块伪装成包主提交，也不把未归档材料视为豁免。
+- 新审阅说明区分 gl-rs 的 Apache 根候选、Lyon 完整 MIT 与短 Apache notice、README 的 MPL 提及、Khronos/ANGLE/WebGL 子模块与 Lyon 派生代码。未人工核准适用范围/完整归属、实际生成或链接保留内容；未作任何 OR 选择。
+- 新许可快照仍为 **322 构建组件上界、579 份原生 Cargo 文本**，bundle 含 651 个显式文件，另有 SOURCES.json 自身（总 652 文件）。阻塞变为 **94 条 / 73 个组件**：67 OR 未决、12 外部正文待人工审、12 适用范围/归属待人工审、3 个原生正文缺失（nvml-wrapper-sys 0.8.0、nvml-wrapper 0.10.0、rspolib 0.1.2）。增加的阻塞是审阅要求被显式登记，不能解释成许可倒退或发行放行。
+- 收集器 79 项纯合成测试通过；新快照 write/check 均按预期 exit 1（blocked），并另经离线逐文件 hash、旧清单/输入不变、bundle 闭包及错误 commit/hash 负例核对。详见[许可基线第 12 节](<RUST-LICENSE-BASELINE.md#L343>)和隔离 [review bundle](<../native-prototype/.runtime/r13-review-20261213-0051/bundle-final/SOURCES.json>)。旧 bundle 不覆盖。
+- 未重建产品；重用了 2026-12-12 22:24 已记录的 build JSONL/metadata/Cargo.lock/EXE/choices，故这是同一源码构建证据上的新许可审阅快照，不是新的编译或产品验收。未运行 UI/硬件/游戏/ETW，未创建便携 ZIP、安装、改驱动、切换日常版本或推送。
 
 ## 当前源码回归与许可快照（2026-12-12 22:24）
 
