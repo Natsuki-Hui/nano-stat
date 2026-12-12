@@ -45,6 +45,8 @@ class CollectorTests(unittest.TestCase):
         self.lock = self.root / "Cargo.lock"
         self.out = self.root / "bundle"
         self.choices = None
+        self.supplement = None
+        self.supplement_root = None
         self.finished = {"reason": "build-finished", "success": True}
 
     def add_package(self, name, version, *, source=SOURCE, license="MIT", kind="lib", fresh=False, emit=True):
@@ -108,7 +110,8 @@ class CollectorTests(unittest.TestCase):
 
     def from_saved(self):
         return collector.make_bundle(build_log=self.log, metadata_path=self.metadata, lock_path=self.lock,
-            app_id=self.app["id"], app_target="app", exe=self.exe, choices_path=self.choices)
+            app_id=self.app["id"], app_target="app", exe=self.exe, choices_path=self.choices,
+            supplement_path=self.supplement, supplement_root=self.supplement_root)
 
     def issues(self, report):
         return "\n".join(item["issue"] for item in report["blockers"])
@@ -543,6 +546,351 @@ class CollectorTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(collector.main(args), 1)
         self.assertTrue((self.out / "SOURCES.json").is_file())
+
+    def add_supplement(self, *, package=None, role="license", data=b"External original\r\n\xff", name="upstream/LICENSE"):
+        package = package or self.dep
+        if self.supplement is None:
+            self.supplement = self.root / "supplement.json"
+            self.supplement_root = self.root / "external"
+            self.supplement_root.mkdir()
+        path = self.supplement_root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        commit = "b" * 40
+        entry = {"package_id": package["id"], "declared_license": package["license"],
+                 "lock_checksum": "a" * 64, "crate_manifest_sha256": collector.digest(Path(package["manifest_path"]).read_bytes()),
+                 "upstream_commit": commit, "applicability": "Synthetic repository root license; ownership needs review.",
+                 "files": [{"path": name, "sha256": collector.digest(data), "bytes": len(data), "role": role,
+                            "url": f"https://raw.githubusercontent.com/owner/repository/{commit}/LICENSE"}]}
+        document = {"version": 1, "packages": [entry]}
+        self.supplement.write_bytes(collector.canonical_json(document))
+        return document
+
+    def save_supplement(self, document):
+        self.supplement.write_bytes(collector.canonical_json(document))
+
+    def cli_args(self, out=None):
+        args = ["--build-log", str(self.log), "--metadata", str(self.metadata), "--lock", str(self.lock),
+                "--exe", str(self.exe), "--out", str(out or self.out), "--app-package-id", self.app["id"], "--app-target", "app"]
+        if self.supplement is not None:
+            args += ["--supplement", str(self.supplement)]
+        if self.supplement_root is not None:
+            args += ["--supplement-root", str(self.supplement_root)]
+        return args
+
+    def test_supplement_independent_verbatim_archive_and_blockers(self):
+        missing = self.add_package("missing", "1.0.0", license="MIT OR Apache-2.0")
+        document = self.add_supplement(package=missing)
+        report, payload = self.make()
+        component = next(c for c in report["components"] if c["package_id"] == missing["id"])
+        self.assertEqual(component["files"], [])
+        self.assertEqual(component["selected_body_candidates"], [])
+        self.assertIsNone(component["selected_license"])
+        external = component["supplement"]["files"][0]
+        self.assertNotIn("crate_relative_path", external)
+        self.assertTrue(external["bundle_path"].startswith("supplemental/"))
+        self.assertEqual(payload[external["bundle_path"]], b"External original\r\n\xff")
+        self.assertEqual(payload["evidence/supplement.json"], self.supplement.read_bytes())
+        self.assertEqual(report["inputs"]["supplement_root"], {"path": str(self.supplement_root)})
+        self.assertEqual(report["inputs"]["supplement"]["sha256"], collector.digest(self.supplement.read_bytes()))
+        self.assertIn("external-license-review-required", self.issues(report))
+        self.assertIn("external-material-applicability-attribution-review-required", self.issues(report))
+        self.assertIn("license-choice-required", self.issues(report))
+        self.assertNotIn("license-body-missing", self.issues(report))
+        self.assertEqual(report["inventory_status"], "blocked")
+        self.assertEqual(report["distribution_status"], "blocked-not-a-legal-certification")
+        self.assertEqual(component["supplement"]["applicability"], document["packages"][0]["applicability"])
+
+    def test_supplement_notice_and_evidence_do_not_replace_license(self):
+        missing = self.add_package("missing", "1.0.0")
+        for role in ("notice", "evidence"):
+            with self.subTest(role=role):
+                self.add_supplement(package=missing, role=role)
+                report, _ = self.make()
+                self.assertIn("license-body-missing", self.issues(report))
+                self.assertNotIn("external-license-review-required", self.issues(report))
+                self.assertIn("external-material-applicability-attribution-review-required", self.issues(report))
+
+    def test_supplement_cannot_satisfy_choice(self):
+        self.license("MIT OR Apache-2.0")
+        self.add_supplement()
+        self.choose("MIT", ["upstream/LICENSE"])
+        report, _ = self.make()
+        self.assertIn("selected-body-missing-or-empty", self.issues(report))
+        self.assertEqual(report["components"][0]["selected_body_candidates"], ["upstream/LICENSE"])
+        self.assertIn("external-material-applicability", self.issues(report))
+
+    def test_without_supplement_schema_unchanged(self):
+        report, payload = self.make()
+        self.assertEqual(report["schema_version"], 1)
+        self.assertNotIn("supplement", report["components"][0])
+        self.assertNotIn("supplement", report["inputs"])
+        self.assertNotIn("supplement_root", report["inputs"])
+        self.assertFalse(any(name.startswith("supplemental/") for name in payload))
+
+    def test_supplement_identity_mismatches(self):
+        document = self.add_supplement()
+        entry = document["packages"][0]
+        for key, value in [("declared_license", "Apache-2.0"), ("lock_checksum", "c" * 64),
+                           ("crate_manifest_sha256", "c" * 64), ("package_id", "unknown")]:
+            with self.subTest(key=key):
+                original = entry[key]
+                entry[key] = value
+                self.save_supplement(document)
+                with self.assertRaises(collector.EvidenceError):
+                    self.make()
+                entry[key] = original
+
+    def test_supplement_rejects_app_unbuilt_and_duplicate_packages(self):
+        unbuilt = self.add_package("unbuilt", "1.0.0", emit=False)
+        document = self.add_supplement()
+        for package_id in [self.app["id"], unbuilt["id"]]:
+            document["packages"][0]["package_id"] = package_id
+            self.save_supplement(document)
+            with self.assertRaisesRegex(collector.EvidenceError, "outside this build"):
+                self.make()
+        document["packages"][0]["package_id"] = self.dep["id"]
+        document["packages"].append(document["packages"][0])
+        self.save_supplement(document)
+        with self.assertRaisesRegex(collector.EvidenceError, "duplicate"):
+            self.make()
+
+    def test_supplement_all_metadata_types_strict(self):
+        document = self.add_supplement()
+        entry, file = document["packages"][0], document["packages"][0]["files"][0]
+        cases = [(document, "version", [True, 1.0, "1", None, 2]), (document, "packages", [None, {}, [], "packages"]),
+                 (entry, "files", [None, {}, [], "files"])]
+        cases += [(entry, key, [None, True, 12, [], {}, ""]) for key in
+                  ("package_id", "declared_license", "lock_checksum", "crate_manifest_sha256", "upstream_commit", "applicability")]
+        cases += [(file, key, [None, True, 12, [], {}, ""]) for key in ("path", "sha256", "role", "url")]
+        cases += [(file, "bytes", [None, True, 1.0, "1", [], {}, 0, -1])]
+        for obj, key, values in cases:
+            original = obj[key]
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    obj[key] = value
+                    self.save_supplement(document)
+                    with self.assertRaises(collector.EvidenceError):
+                        self.make()
+            obj[key] = original
+
+    def test_supplement_exact_fields_and_duplicate_json_keys(self):
+        document = self.add_supplement()
+        for obj in [document, document["packages"][0], document["packages"][0]["files"][0]]:
+            obj["unknown"] = True
+            self.save_supplement(document)
+            with self.assertRaisesRegex(collector.EvidenceError, "fields"):
+                self.make()
+            del obj["unknown"]
+            key = next(iter(obj))
+            value = obj.pop(key)
+            self.save_supplement(document)
+            with self.assertRaisesRegex(collector.EvidenceError, "fields"):
+                self.make()
+            obj[key] = value
+        for raw in [b'{"version": 1, "version": 1, "packages": []}',
+                    b'{"version": 1, "packages": [{"files": [], "files": []}]}']:
+            self.supplement.write_bytes(raw)
+            with self.assertRaisesRegex(collector.EvidenceError, "duplicate supplement JSON key"):
+                self.make()
+
+    def test_supplement_malformed_entries_roles_and_hex_rejected(self):
+        document = self.add_supplement()
+        entry = document["packages"][0]
+        file = entry["files"][0]
+        for container in (document["packages"], entry["files"]):
+            original = container[0]
+            for value in [None, True, 1, "object", []]:
+                container[0] = value
+                self.save_supplement(document)
+                with self.assertRaisesRegex(collector.EvidenceError, "fields"):
+                    self.make()
+            container[0] = original
+        for obj, key, value in [(file, "role", "LICENSE"), (file, "sha256", "A" * 64),
+                                (entry, "lock_checksum", "a" * 63), (entry, "upstream_commit", "B" * 40),
+                                (entry, "upstream_commit", "b" * 39), (entry, "applicability", " \r\n")]:
+            original = obj[key]
+            obj[key] = value
+            self.save_supplement(document)
+            with self.assertRaises(collector.EvidenceError):
+                self.make()
+            obj[key] = original
+
+    def test_supplement_hash_size_empty_and_missing_rejected(self):
+        document = self.add_supplement()
+        file = document["packages"][0]["files"][0]
+        for key, value in [("sha256", "d" * 64), ("bytes", 999), ("path", "missing")]:
+            original = file[key]
+            file[key] = value
+            self.save_supplement(document)
+            with self.assertRaises(collector.EvidenceError):
+                self.make()
+            file[key] = original
+        for data in [b"", b" \r\n"]:
+            self.add_supplement(data=data)
+            with self.assertRaises(collector.EvidenceError):
+                self.make()
+
+    def test_supplement_unsafe_paths_rejected(self):
+        document = self.add_supplement()
+        for name in ["../LICENSE", "a/../../LICENSE", "C:/LICENSE", "D:LICENSE", "/LICENSE", "a\\LICENSE",
+                     "a//b", "a/./b", "NUL.txt", "file:stream", "a/b.", "a/b "]:
+            document["packages"][0]["files"][0]["path"] = name
+            self.save_supplement(document)
+            with self.subTest(path=name), self.assertRaises(collector.EvidenceError):
+                self.make()
+
+    def test_supplement_urls_must_pin_exact_commit_raw_source(self):
+        document = self.add_supplement()
+        file = document["packages"][0]["files"][0]
+        original = file["url"]
+        for url in [original.replace("https:", "http:"), original.replace("b" * 40, "main"),
+                    original.replace("b" * 40, "c" * 40), original + "?commit=" + "b" * 40,
+                    original + "#" + "b" * 40, original.replace("raw.githubusercontent.com", "evil.invalid"),
+                    original.replace("/LICENSE", "/../LICENSE"), original.replace("/LICENSE", "/%2e%2e/LICENSE"),
+                    original.replace("raw.githubusercontent.com/", "raw.githubusercontent.com@evil.invalid/"),
+                    original.replace("/LICENSE", "/LICENSE\n")]:
+            file["url"] = url
+            self.save_supplement(document)
+            with self.subTest(url=url), self.assertRaises(collector.EvidenceError):
+                self.make()
+
+    def test_supplement_shared_exact_path_allowed_conflicts_rejected(self):
+        second = self.add_package("second", "1.0.0")
+        document = self.add_supplement()
+        other = {**document["packages"][0], "package_id": second["id"],
+                 "crate_manifest_sha256": collector.digest(Path(second["manifest_path"]).read_bytes()),
+                 "files": [dict(document["packages"][0]["files"][0])]}
+        document["packages"].append(other)
+        self.save_supplement(document)
+        report, _ = self.make()
+        self.assertEqual(sum("supplement" in c for c in report["components"]), 2)
+        for key, value in [("role", "notice"), ("path", "Upstream/LICENSE"), ("path", "upstream/LICENSE/child"),
+                           ("path", "UPSTREAM/another")]:
+            original = other["files"][0][key]
+            other["files"][0][key] = value
+            self.save_supplement(document)
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(collector.EvidenceError, "conflicting"):
+                self.make()
+            other["files"][0][key] = original
+        document["packages"].pop()
+        document["packages"][0]["files"].append(dict(document["packages"][0]["files"][0]))
+        self.save_supplement(document)
+        with self.assertRaisesRegex(collector.EvidenceError, "duplicate supplement file"):
+            self.make()
+
+    def test_supplement_links_and_reparse_ancestors_rejected(self):
+        self.add_supplement()
+        original = Path.lstat
+        for unsafe in [self.supplement_root, self.supplement_root / "upstream", self.supplement_root / "upstream/LICENSE", self.supplement]:
+            for mode, attributes, links in [(stat.S_IFLNK, 0, 1), (stat.S_IFDIR, 0x400, 1), (stat.S_IFREG, 0, 2)]:
+                def fake_lstat(path, *args, **kwargs):
+                    if path == unsafe:
+                        class Unsafe:
+                            st_mode = mode
+                            st_file_attributes = attributes
+                            st_nlink = links
+                        return Unsafe()
+                    return original(path, *args, **kwargs)
+                with self.subTest(path=unsafe, mode=mode), patch.object(Path, "lstat", fake_lstat):
+                    with self.assertRaises(collector.EvidenceError):
+                        self.make()
+
+    def test_supplement_vcs_commit_match_and_mismatch(self):
+        self.add_supplement()
+        self.write_text(self.dep, ".cargo_vcs_info.json", collector.canonical_json({"git": {"sha1": "b" * 40}}))
+        self.make()
+        for vcs in [{"git": {"sha1": "c" * 40}}, {"git": []}, [], {"git": {"sha1": 123}}]:
+            self.write_text(self.dep, ".cargo_vcs_info.json", collector.canonical_json(vcs))
+            with self.assertRaisesRegex(collector.EvidenceError, "VCS evidence"):
+                self.make()
+
+    def test_supplement_check_drift_manifest_root_files_and_bytes(self):
+        document = self.add_supplement()
+        _, payload = self.make()
+        collector.verify_or_write(self.out, payload, write=True)
+        self.assertEqual(payload, self.from_saved()[1])
+        collector.verify_or_write(self.out, self.from_saved()[1], write=False)
+        original = self.supplement.read_bytes()
+        self.supplement.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(collector.EvidenceError, "stale or altered"):
+            collector.verify_or_write(self.out, self.from_saved()[1], write=False)
+        self.supplement.write_bytes(original)
+        file = document["packages"][0]["files"][0]
+        source = self.supplement_root / file["path"]
+        data = source.read_bytes()
+        source.write_bytes(b"changed")
+        with self.assertRaisesRegex(collector.EvidenceError, "hash mismatch"):
+            self.from_saved()
+        file.update(sha256=collector.digest(b"changed"), bytes=7)
+        self.save_supplement(document)
+        with self.assertRaisesRegex(collector.EvidenceError, "stale or altered"):
+            collector.verify_or_write(self.out, self.from_saved()[1], write=False)
+        source.write_bytes(data)
+        self.supplement.write_bytes(original)
+        alternate = self.root / "alternate-root"
+        (alternate / "upstream").mkdir(parents=True)
+        (alternate / file["path"]).write_bytes(data)
+        self.supplement_root = alternate
+        with self.assertRaisesRegex(collector.EvidenceError, "stale or altered"):
+            collector.verify_or_write(self.out, self.from_saved()[1], write=False)
+
+    def test_supplement_pair_absolute_root_and_cli_exit_one(self):
+        self.add_supplement()
+        self.save()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(collector.main(self.cli_args() + ["--write"]), 1)
+            self.assertEqual(collector.main(self.cli_args() + ["--check"]), 1)
+            self.assertEqual(collector.main(self.cli_args()[:-2] + ["--write"]), 2)
+        root = self.supplement_root
+        self.supplement_root = Path("relative")
+        with self.assertRaisesRegex(collector.EvidenceError, "absolute"):
+            self.from_saved()
+        self.supplement_root = None
+        with self.assertRaisesRegex(collector.EvidenceError, "together"):
+            self.from_saved()
+        self.supplement_root, self.supplement = root, None
+        with self.assertRaisesRegex(collector.EvidenceError, "together"):
+            self.from_saved()
+
+    def test_supplement_rejects_manifest_nonstring_version_even_when_hash_matches(self):
+        manifest = Path(self.dep["manifest_path"])
+        manifest.write_text('[package]\nname = "dep"\nversion = 1.0\nlicense = "MIT"\n', encoding="utf-8")
+        self.add_supplement()
+        with self.assertRaisesRegex(collector.EvidenceError, "supplement identity"):
+            self.make()
+
+    def test_supplement_real_hardlink_and_root_file_rejected(self):
+        self.add_supplement()
+        root = self.supplement_root
+        self.supplement_root = self.supplement
+        with self.assertRaisesRegex(collector.EvidenceError, "must be a directory"):
+            self.make()
+        self.supplement_root = root
+        source = root / "upstream/LICENSE"
+        os.link(source, root / "hardlink")
+        with self.assertRaisesRegex(collector.EvidenceError, "hard-linked file"):
+            self.make()
+
+    def test_isolated_app_runtime_output_remains_allowed(self):
+        self.add_supplement()
+        self.save()
+        out = Path(self.app["manifest_path"]).parent / ".runtime" / "bundle"
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(collector.main(self.cli_args(out) + ["--write"]), 1)
+            self.assertEqual(collector.main(self.cli_args(out) + ["--check"]), 1)
+
+    def test_output_cannot_envelop_supplement_or_crate_sources(self):
+        self.add_supplement()
+        self.write_text(self.dep, "legal/NOTICE", b"Synthetic nested notice")
+        self.save()
+        for out in [self.supplement_root, self.supplement_root / "upstream", self.root / "crates",
+                    Path(self.dep["manifest_path"]).parent / "legal",
+                    Path(self.dep["manifest_path"]).parent / "new-output",
+                    Path(self.dep["manifest_path"]).parent, Path(self.app["manifest_path"]).parent]:
+            with self.subTest(out=out), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(collector.main(self.cli_args(out) + ["--write"]), 2)
+                self.assertFalse((out / "SOURCES.json").exists())
 
 
 if __name__ == "__main__":

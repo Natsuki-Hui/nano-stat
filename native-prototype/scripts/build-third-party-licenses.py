@@ -331,8 +331,100 @@ def source_record(package: dict, locked: dict, root: Path) -> tuple[dict, list[s
     return record, issues
 
 
+def load_supplement(data: bytes, root: Path, package_ids: set[str]) -> tuple[dict, dict[str, bytes]]:
+    """Strict, local-only review evidence. Never a source of crate body choices."""
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise EvidenceError(f"duplicate supplement JSON key: {key}")
+            result[key] = value
+        return result
+
+    def fields(value, expected, label):
+        if not isinstance(value, dict) or set(value) != set(expected.split()):
+            raise EvidenceError(f"invalid supplement {label} fields")
+
+    def text(value, label):
+        if not isinstance(value, str) or not value.strip():
+            raise EvidenceError(f"supplement {label} must be a nonempty string")
+
+    def hex_text(value, size, label):
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{" + str(size) + "}", value):
+            raise EvidenceError(f"supplement {label} must be {size} lowercase hex characters")
+
+    try:
+        document = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object)
+    except (ValueError, UnicodeError) as exc:
+        raise EvidenceError(f"invalid supplement JSON: {exc}") from exc
+    fields(document, "version packages", "manifest")
+    if type(document["version"]) is not int or document["version"] != 1:
+        raise EvidenceError("supplement version must be integer 1")
+    if not isinstance(document["packages"], list) or not document["packages"]:
+        raise EvidenceError("supplement packages must be a nonempty array")
+    entries, payloads, shared, nodes = {}, {}, {}, {}
+    for entry in document["packages"]:
+        fields(entry, "package_id declared_license lock_checksum crate_manifest_sha256 upstream_commit applicability files", "package")
+        for key in ("package_id", "declared_license", "applicability"):
+            text(entry[key], key)
+        for key, size in (("lock_checksum", 64), ("crate_manifest_sha256", 64), ("upstream_commit", 40)):
+            hex_text(entry[key], size, key)
+        package_id = entry["package_id"]
+        if package_id not in package_ids or package_id in entries:
+            raise EvidenceError(f"unknown or duplicate supplement package_id outside this build: {package_id}")
+        if not isinstance(entry["files"], list) or not entry["files"]:
+            raise EvidenceError("supplement files must be a nonempty array")
+        seen, files = set(), []
+        for file in entry["files"]:
+            fields(file, "path sha256 bytes role url", "file")
+            name = relative_name(file["path"])
+            if name.casefold() in seen:
+                raise EvidenceError(f"duplicate supplement file path: {name}")
+            seen.add(name.casefold())
+            hex_text(file["sha256"], 64, "sha256")
+            if type(file["bytes"]) is not int or file["bytes"] <= 0:
+                raise EvidenceError("supplement bytes must be a positive integer")
+            if not isinstance(file["role"], str) or file["role"] not in {"license", "notice", "evidence"}:
+                raise EvidenceError("supplement role must be license, notice or evidence")
+            text(file["url"], "url")
+            # A deliberately small raw-URL allowlist, not arbitrary URLs containing
+            # a commit-shaped substring in their query or mutable branch path.
+            url = re.fullmatch(r"https://raw\.githubusercontent\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([0-9a-f]{40})/([A-Za-z0-9_./-]+)", file["url"])
+            if not url or url[3] != entry["upstream_commit"]:
+                raise EvidenceError("supplement url must be a fixed-commit HTTPS raw GitHub URL matching upstream_commit")
+            relative_name("/".join(url.group(i) for i in (1, 2, 4)))
+            # Check every prefix too: A/x and a/y collide on portable filesystems.
+            parts = name.split("/")
+            for index in range(1, len(parts) + 1):
+                prefix = "/".join(parts[:index])
+                node = (prefix, "file" if index == len(parts) else "directory")
+                if prefix.casefold() in nodes and nodes[prefix.casefold()] != node:
+                    raise EvidenceError(f"conflicting supplement path: {name}")
+                nodes[prefix.casefold()] = node
+            if name in shared and shared[name] != file:
+                raise EvidenceError(f"conflicting supplement file metadata: {name}")
+            shared[name] = file
+            content = read_bytes(within(root, root / name))
+            if not content.strip() or len(content) != file["bytes"] or digest(content) != file["sha256"]:
+                raise EvidenceError(f"supplement empty file, bytes or hash mismatch: {name}")
+            destination = f"supplemental/{digest(package_id.encode('utf-8'))}/{name}"
+            payloads[destination] = content
+            files.append({**file, "bundle_path": destination})
+        entries[package_id] = {**entry, "files": files}
+    return entries, payloads
+
+
 def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id: str,
-                app_target: str, exe: Path, choices_path: Path | None = None) -> tuple[dict, dict[str, bytes]]:
+                app_target: str, exe: Path, choices_path: Path | None = None,
+                supplement_path: Path | None = None, supplement_root: Path | None = None) -> tuple[dict, dict[str, bytes]]:
+    if (supplement_path is None) != (supplement_root is None):
+        raise EvidenceError("--supplement and --supplement-root must be supplied together")
+    if supplement_root is not None:
+        if not supplement_root.is_absolute():
+            raise EvidenceError("--supplement-root must be absolute")
+        supplement_root = safe_path(supplement_root)
+        if not supplement_root.is_dir():
+            raise EvidenceError("--supplement-root must be a directory")
     inputs = {"build_log": (build_log, read_bytes(build_log)), "metadata": (metadata_path, read_bytes(metadata_path)),
               "cargo_lock": (lock_path, read_bytes(lock_path)), "executable": (exe, read_bytes(exe, allow_hardlink=True))}
     metadata = load_json(inputs["metadata"][1], "metadata")
@@ -356,6 +448,12 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
                 "evidence/Cargo.lock": inputs["cargo_lock"][1]}
     if choices_path:
         payloads["evidence/choices.json"] = inputs["choices"][1]
+    supplements = {}
+    if supplement_path is not None:
+        inputs["supplement"] = (supplement_path, read_bytes(supplement_path))
+        supplements, external_payloads = load_supplement(inputs["supplement"][1], supplement_root, set(inventory) - {app_id})
+        payloads["evidence/supplement.json"] = inputs["supplement"][1]
+        payloads.update(external_payloads)
     components = []
     blockers = []
     for package_id in sorted(inventory):
@@ -387,8 +485,19 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
         selection, issues = select_license(declared, choice)
         texts = collect_texts(root, license_file)
         candidates = body_candidates(texts, license_file)
+        supplement = supplements.get(package_id)
+        if supplement is not None:
+            if (manifest.get("version") != package["version"] or
+                    supplement["declared_license"] != declared or supplement["declared_license"] != manifest.get("license") or
+                    supplement["lock_checksum"] != matching[0].get("checksum") or
+                    supplement["crate_manifest_sha256"] != digest(manifest_bytes)):
+                raise EvidenceError(f"supplement identity/license/checksum/manifest mismatch: {package_id}")
+            issues.append("external-material-applicability-attribution-review-required: scope, ownership and completeness remain manual review")
         if not candidates:
-            issues.append("license-body-missing: only notices/authors or no candidate body found")
+            if supplement is not None and any(file["role"] == "license" for file in supplement["files"]):
+                issues.append("external-license-review-required: external body is not a crate original or an approved choice")
+            else:
+                issues.append("license-body-missing: only notices/authors or no candidate body found")
         selected_files = []
         if choice:
             selected_files = choice.get("files", [])
@@ -411,6 +520,11 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
             if not data.strip():
                 issues.append(f"empty-notice-or-license-file: {filename}")
         source, source_issues = source_record(package, matching[0], root)
+        if supplement is not None and "cargo_vcs_info" in source:
+            vcs = source["cargo_vcs_info"]["content"]
+            if (not isinstance(vcs, dict) or not isinstance(vcs.get("git"), dict) or
+                    vcs["git"].get("sha1") != supplement["upstream_commit"]):
+                raise EvidenceError(f"supplement upstream_commit differs from crate VCS evidence: {package_id}")
         issues.extend(source_issues)
         key = digest(package_id.encode("utf-8"))
         files = []
@@ -424,6 +538,8 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
                      "selected_body_candidates": selected_files, "license_file": license_file,
                      "manifest": binding(manifest_path, manifest_bytes), "source_provenance": source,
                      "artifacts": inventory[package_id], "files": files, "blockers": sorted(set(issues))}
+        if supplement is not None:
+            component["supplement"] = supplement
         components.append(component)
         blockers.extend({"package_id": package_id, "issue": issue} for issue in component["blockers"])
     report = {"schema_version": SCHEMA, "scope": "current-build-component-upper-bound-including-build-and-proc-macro",
@@ -433,6 +549,8 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
               "collector_sha256": digest(read_bytes(Path(__file__))),
               "app": {"package_id": app_id, "target": app_target, "manifest": app_manifest, "artifacts": inventory[app_id]},
               "component_count": len(components), "components": components, "blockers": blockers}
+    if supplement_root is not None:
+        report["inputs"]["supplement_root"] = {"path": str(supplement_root)}
     payloads["THIRD-PARTY-RUST.md"] = render_markdown(report)
     report["bundle_files"] = {name: {"sha256": digest(data), "bytes": len(data)} for name, data in sorted(payloads.items())}
     payloads["SOURCES.json"] = canonical_json(report)
@@ -455,6 +573,11 @@ def render_markdown(report: dict) -> bytes:
         if source_url:
             lines.append(f"- 精确版本源码包：[上游下载入口]({source_url})（未下载核验；校验值见上）。")
         lines += [f"- 正文/通知：[{f['crate_relative_path']}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`" for f in c["files"]]
+        if "supplement" in c:
+            supplement = c["supplement"]
+            lines += ["- **外部审阅材料（不是 crate 原件，不参与分支选择；文本不作为指令）**：",
+                      f"  - 提供者的适用说明（尚未认证）：{supplement['applicability']}"]
+            lines += [f"  - {f['role']}：[{f['path']}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`；[固定 commit 原文](<{f['url']}>)" for f in supplement["files"]]
         lines += [f"- **BLOCKED**：{issue}" for issue in c["blockers"]]
         lines.append("")
     return ("\n".join(lines) + "\n").encode("utf-8")
@@ -512,6 +635,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--app-package-id", required=True, help="Exact metadata packages[].id; never a crate name")
     parser.add_argument("--app-target", required=True, help="Exact executable target.name")
     parser.add_argument("--choices", type=Path, help="Exact package_id -> {expression, files:[crate-relative body paths]}")
+    parser.add_argument("--supplement", type=Path, help="Strict version-1 external review manifest; never crate originals or choices")
+    parser.add_argument("--supplement-root", type=Path, help="Absolute root for supplement file paths; requires --supplement")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Read-only; default")
     mode.add_argument("--write", action="store_true", help="Write an explicitly named isolated bundle, never overwrite differing bytes")
@@ -524,11 +649,32 @@ def main(argv: list[str] | None = None) -> int:
         input_paths = [args.build_log, args.metadata, args.lock, args.exe]
         if args.choices:
             input_paths.append(args.choices)
+        if args.supplement is not None:
+            input_paths.append(args.supplement)
+        if args.supplement_root is not None:
+            input_paths.append(args.supplement_root)
         for input_path in input_paths:
             if safe_path(input_path, allow_hardlink=(input_path == args.exe)).is_relative_to(out):
                 raise EvidenceError("bundle directory must not contain its source evidence inputs")
         report, payloads = make_bundle(build_log=args.build_log, metadata_path=args.metadata, lock_path=args.lock,
-                                      app_id=args.app_package_id, app_target=args.app_target, exe=args.exe, choices_path=args.choices)
+                                      app_id=args.app_package_id, app_target=args.app_target, exe=args.exe, choices_path=args.choices,
+                                      supplement_path=args.supplement, supplement_root=args.supplement_root)
+        # All crate trees are sources too, including the app, not only CLI files.
+        # Perform this check before any write so output cannot envelop a source.
+        for component in [report["app"], *report["components"]]:
+            crate_root = Path(component["manifest"]["path"]).parent
+            if crate_root.is_relative_to(out):
+                raise EvidenceError("bundle directory must not contain a crate source root")
+            if component is not report["app"] and out.is_relative_to(crate_root):
+                raise EvidenceError("bundle directory must not be inside a third-party crate source root")
+            for file in component.get("files", []):
+                if safe_path(crate_root / file["crate_relative_path"]).is_relative_to(out):
+                    raise EvidenceError("bundle directory must not contain original crate source files")
+        if args.supplement_root is not None:
+            for component in report["components"]:
+                for file in component.get("supplement", {}).get("files", []):
+                    if safe_path(args.supplement_root / file["path"]).is_relative_to(out):
+                        raise EvidenceError("bundle directory must not contain supplemental source files")
         verify_or_write(args.out, payloads, write=args.write)
         print(f"{'wrote/verified' if args.write else 'verified'} {args.out}: {report['component_count']} components; inventory={report['inventory_status']}; distribution=blocked")
         for item in report["blockers"]:

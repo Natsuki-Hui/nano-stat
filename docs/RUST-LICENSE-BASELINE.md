@@ -300,3 +300,24 @@ $collectorArgs = @(
 - 新收集器 SHA-256：`17F862D80777F6A54B31A26652D5157B6FA47A8F53B2A3C47D265F2C65B5E1B9`。旧章节的脚本 hash 仅描述旧快照，不可用于当前脚本 check。
 
 本次修复的是文件发现完整性，不代表新收文本已完成法律审查；`distribution_status` 仍为 `blocked-not-a-legal-certification`。其余缺项上游来源继续单独取证，不把来源 URL 自动当成交付正文。
+
+## 9. 外部许可审阅输入集成（15:26）
+
+新增可选成对 `--supplement` / `--supplement-root`，精确规则见 [schema](<RUST-SUPPLEMENT-SCHEMA.md>)。无补充输入时保留既有字段/选择逻辑；脚本 hash 改变，旧快照仍不覆盖。外部原文独立归档，不冒充 crate 原件、不自动成为 choices 候选。
+
+真实输入为六项 [SUPPLEMENT.json](<../native-prototype/licenses/upstream-rust/SUPPLEMENT.json>)，SHA-256 `4C6B1D6C45A6E2CFC9261325073813106CB4D92B8539C3557213270CC17BDBE0`；root 为仓库内 `native-prototype/licenses/upstream-rust` 的绝对路径。第 7 节 build/metadata/锁/EXE 及 v2 choices 沿用未改，额外材料的适用性仍待人工审阅。
+
+- root [78 项合成测试](<../native-prototype/.runtime/rust-supplement-20261212-1526/tests.log>)全部通过，exit 0，1.504 秒。包含严格身份/类型/重复 key/路径/链接/哈希/URL/输出源保护/漂移/不自动选许可等负例。
+- 新 [库存 manifest](<../native-prototype/.runtime/rust-supplement-20261212-1526/bundle/SOURCES.json>) SHA-256 `00496B4018621B72EF881B8A401AC80F8C48B1B31D85E91CB286F166B98B6DD5`；[write](<../native-prototype/.runtime/rust-supplement-20261212-1526/write.log>)、[check](<../native-prototype/.runtime/rust-supplement-20261212-1526/check.log>)均 **exit 1**，按预期保持 blocked，不是输入错误或发行成功。
+- 322 组件、579 份 crate 原始文本保持不变；逐组件比较原生 files、selected_license、selected_body_candidates 与第 8 节一致。
+- 六个组件新增 **25 份按包归档的外部副本（17 份去重原文）**；root 对全部外部副本重新计算 SHA-256，与清单一致。
+- 现在为 **88 条阻塞、73 个组件**：9 项仍缺正文候选，6 项有外部正文待审，6 项新增外部适用/归属审阅，67 项 OR 未决。第 8 节的 82 是未接入外部审阅维度的历史计数；本轮不是增加六个缺失组件，也没有把找到材料伪装成通过。
+
+复核可在第 7 节命令基础上将 out 改为本节独占 bundle，并追加：
+
+```powershell
+--supplement native-prototype/licenses/upstream-rust/SUPPLEMENT.json `
+--supplement-root (Resolve-Path native-prototype/licenses/upstream-rust).Path
+```
+
+只读检查使用 `--check`；任何输入/脚本变化应新建快照。未执行 Cargo、桥、硬件/UI、发行 ZIP 或安装。完整分发仍 blocked。

@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit@0.25.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+      "crate_manifest_sha256": "817d785419c84b99c1b8a09f015aa9420bdd22d2fcb03fd4c1c55cbc1c2203c9",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml",
+          "sha256": "2e73c86d320ac6a3e8555f69154c6fff34726326f43ad06e817a967a60e4f9b6",
+          "bytes": 955,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "bytes": 1559,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs",
+          "sha256": "3014e8b9d23833a52dfb9ef8a69b8f4aebeb8ae431d7571b351e682aa73080ea",
+          "bytes": 129395,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs",
+          "sha256": "2f2c37da6a856f1463c593bd2c01d07f237951556c3f72594cb05a2561afa7ed",
+          "bytes": 22258,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_consumer@0.39.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3",
+      "crate_manifest_sha256": "7a8297611aab122de16bdd8973c0136500cb8d60712dcea99848a1f8e66fb622",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml",
+          "sha256": "2fb18bc8ba2c6edb3a710c9ce43b6e5d2e12bb5fa5de6a4932adbf3981f89fd2",
+          "bytes": 436,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs",
+          "sha256": "3791dbc253d60a2c5dc7020b6f49e483d3ea3f7d8ff4244966e1bd9c08270581",
+          "bytes": 7373,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_windows@0.35.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc",
+      "crate_manifest_sha256": "9df48670f86b447e03d6864e8058c64a1ec002bf8c94b8552e0135b2502896c8",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml",
+          "sha256": "685a7ac3cc66cece284777f2fd18b3b56c77e1fb1e04a24f293f837968318fe7",
+          "bytes": 1204,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs",
+          "sha256": "8a6f20ed5354c9834d88a59091c764f65aa31359f81c57386fe06e9d806e9396",
+          "bytes": 501,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_winit@0.34.2",
+      "declared_license": "Apache-2.0",
+      "lock_checksum": "cd4ab4437b520ff03088fbe48676a11e7d44a929535e64b31432c1073e48dbcc",
+      "crate_manifest_sha256": "7d7be511303e5fb315580dacc1722996726b0721fd2be3b43bbdc2ecc82f7b68",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "direct-Apache-only-declaration-and-explicit-header-file-reference. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml",
+          "sha256": "9c7bc570fe076f2ac35e3f6aec93556537135b9d39bfa9ed957a4e71b611ddaa",
+          "bytes": 1908,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs",
+          "sha256": "46f5c0812702f09043537dd4e51a19f2d47c385b58d684c91e585df7a21cac88",
+          "bytes": 9684,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#clipboard-win@5.4.3",
+      "declared_license": "BSL-1.0",
+      "lock_checksum": "052af7878466feccda12ba7a6a67d019d712f296809559b47c12c8cc196d3a9a",
+      "crate_manifest_sha256": "ef88587744dfd8b37d2ec1e7112b70ccb7d3a3504e18264dfb2384b8fce10ce0",
+      "upstream_commit": "ed27008ae5d1f10cfbb266de039f0fb35fd05a56",
+      "applicability": "crate-at-repository-root-direct-declaration-no-parent-inheritance. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml",
+          "sha256": "e805923f16aa563f35e0d9999527d20224cbb5dceb82dd0bc8f0401771e512e4",
+          "bytes": 904,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml"
+        },
+        {
+          "path": "clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE",
+          "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+          "bytes": 1338,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#taffy@0.15.1",
+      "declared_license": "MIT",
+      "lock_checksum": "31f7bd2d97198df05186f93a3a3c306845f40e8b3c22bf9279cdd7e5cf5fea7d",
+      "crate_manifest_sha256": "c91cd472afe6bc2f93e99bd51cc461b59af11e1b7a618e6c401a3eafe4955747",
+      "upstream_commit": "0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a",
+      "applicability": "crate-at-repository-root-direct-declaration-no-parent-inheritance. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml",
+          "sha256": "25c5112cdcd103b40b44a622edb12335991d5b110056be2f8a6d5680f66a3455",
+          "bytes": 4192,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml"
+        },
+        {
+          "path": "taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE",
+          "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+          "bytes": 1100,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
+        }
+      ]
+    }
+  ]
+}
