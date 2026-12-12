@@ -12,6 +12,11 @@ build/
 .runtime/
 **/.runtime/
 
+# 开发工具和桥编译输出（锁文件仍提交）
+node_modules/
+native/app/lhm-bridge/bin/
+native/app/lhm-bridge/obj/
+
 # 本地脚本输出与缓存
 *.etl
 *.log

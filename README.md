@@ -60,13 +60,9 @@ cargo build --release --locked --manifest-path native-prototype/Cargo.toml
 native-prototype/target/release/nanostat-native-prototype.exe
 ```
 
-也可以直接运行：
+运行前请阅读 [原生开发说明](<native-prototype/README.md>)：开发验收必须显式指定绝对资源根、独占状态目录和日志路径，不再隐式回退到源码目录。真实 UI/游戏测试会启动管理员进程并可能操作前台，不能当普通单元测试运行。
 
-```powershell
-cargo run --release --manifest-path native-prototype/Cargo.toml
-```
-
-Windows SDK 的 `rc.exe` 用于把图标资源写入 exe；如果机器上没有它，构建仍可完成，但 exe 文件图标可能缺失。
+Windows SDK 的 `rc.exe` 用于嵌入图标、版本与管理员/DPI manifest；缺失、模板不符或资源编译失败会终止构建，不再只是缺少图标。
 
 > 请保留仓库的目录结构。`native-prototype` 构建时会从 `native/app` 读取硬件采集源码和运行资源；单独复制 `native-prototype` 子目录并不能构建出完整程序。
 
@@ -74,7 +70,7 @@ Windows SDK 的 `rc.exe` 用于把图标资源写入 exe；如果机器上没有
 
 - NanoStat 使用独立配置目录：`%LOCALAPPDATA%\NanoStatNativePrototype\`。它不会读取或覆盖旧版 NanoStat 的设置。
 - 游戏采集使用仓库附带的工具和桥接组件。需要哪些数据、能否读取，取决于硬件型号、驱动和 Windows 权限。
-- 普通权限下仍可查看部分基础信息；温度、功耗和 ETW 游戏数据可能不可用或为空。NanoStat 不会替你安装驱动、弹出 UAC 或修改 Windows 系统设置。
+- 程序始终要求管理员启动，可能出现 UAC；不会绕过 UAC 或自动安装驱动。温度、功耗与 ETW 是否可用仍取决于设备、驱动与权限，管理员启动不等于传感器数据齐全。
 - 数据拿不到时会保留为空或标记不可用，不会把估算值冒充实测值。
 
 ## 项目结构
@@ -102,7 +98,16 @@ docs/                  开发记录
 cargo test --release --locked --manifest-path native-prototype/Cargo.toml -- --test-threads=1
 ```
 
-原生版还附有 UI 交互、配置保存、托盘与 OSD 生命周期的 Windows 验证脚本，位于 `native-prototype/scripts/`。这些脚本面向开发验收环境，可能会启动窗口或写入测试证据；运行前请先阅读对应脚本说明，并使用隔离的测试配置目录。
+Bun 只负责开发检查，不作为产品运行依赖：
+
+```powershell
+bun install --ignore-scripts --frozen-lockfile
+bun run typecheck
+bun test tools/tests
+bun run verify:assets
+```
+
+当前验收以 [原生验收合同](<docs/NATIVE-ACCEPTANCE.md>)为准。历史 UI 弹窗测试与覆盖安装器已加拒绝执行保护；其余脚本也须先审查，不得批量运行。构建与资源完整性通过，不等于真实 UI、游戏、DPI 或发布验收通过。最新进度见 [迁移记录](<docs/MIGRATION.md>)，工具用法见 [开发工具说明](<tools/README.md>)。
 
 ## 已知边界
 

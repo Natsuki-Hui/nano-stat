@@ -1,0 +1,8 @@
+# These license inputs have byte-for-byte provenance and pinned SHA-256 values.
+# Keep their original LF bytes even when a Windows checkout uses core.autocrlf=true.
+/LICENSE text eol=lf
+/fonts/src/LICENSE text eol=lf
+/native-prototype/licenses/Slint-Royalty-free-2.0.md text eol=lf
+/native-prototype/licenses/Lucide-LICENSE.txt text eol=lf
+/native-prototype/licenses/Noto-Sans-SC-OFL.txt text eol=lf
+/native-prototype/licenses/NanoStat-MIT.txt text eol=lf

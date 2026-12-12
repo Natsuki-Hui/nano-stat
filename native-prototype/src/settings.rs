@@ -1,5 +1,5 @@
 //! Isolated native-prototype settings. Never writes the installed NanoStat config.
-use crate::hardware::types::{MonitorPosition, MonitorSettings};
+use crate::hardware::types::{MonitorPosition, MonitorSettings, STYLE_VERSION};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -11,6 +11,15 @@ pub const REFRESH_INTERVALS: [u32; 4] = [500, 1000, 2000, 5000];
 pub struct SettingsStore {
     pub path: PathBuf,
     pub current: MonitorSettings,
+    // Session-local protection; never serialized into the existing settings schema.
+    read_only_reason: Option<String>,
+}
+
+/// Read the version independently: a newer schema may not deserialize as MonitorSettings.
+#[derive(serde::Deserialize)]
+struct StyleVersionHeader {
+    #[serde(default)]
+    style_version: u64,
 }
 
 impl SettingsStore {
@@ -18,34 +27,59 @@ impl SettingsStore {
     ///
     /// 参数：`directory` 为本实例的配置目录，文件固定为其中的 `settings.json`。
     /// 返回：`(存储实例, 可选警告文本)`；文件缺失不算警告，解析失败会给出警告并保留原文件。
-    /// 注意：本函数只读，不会创建或改写文件；载入后会做一次迁移与范围归一。
+    /// 注意：本函数只读，不会创建或改写文件；已知版本照常迁移与归一，未来版本禁止提交。
     pub fn open(directory: &Path) -> (Self, Option<String>) {
         let path = directory.join("settings.json");
         match fs::read_to_string(&path) {
-            Ok(text) => match serde_json::from_str::<MonitorSettings>(&text) {
-                Ok(mut settings) => {
-                    settings.migrate_style();
-                    let settings = normalize(settings);
-                    (
+            Ok(text) => {
+                // Check before the full schema: newer fields/types must not bypass protection.
+                if let Ok(header) = serde_json::from_str::<StyleVersionHeader>(&text) {
+                    if header.style_version > u64::from(STYLE_VERSION) {
+                        let reason = format!(
+                            "配置样式版本 {} 高于当前支持版本 {}，已启用只读保护，原文件未覆盖；请使用新版程序修改。",
+                            header.style_version, STYLE_VERSION
+                        );
+                        let current = serde_json::from_str::<MonitorSettings>(&text)
+                            .map(normalize)
+                            .unwrap_or_default();
+                        return (
+                            Self {
+                                path,
+                                current,
+                                read_only_reason: Some(reason.clone()),
+                            },
+                            Some(reason),
+                        );
+                    }
+                }
+                match serde_json::from_str::<MonitorSettings>(&text) {
+                    Ok(mut settings) => {
+                        settings.migrate_style();
+                        let settings = normalize(settings);
+                        (
+                            Self {
+                                path,
+                                current: settings,
+                                read_only_reason: None,
+                            },
+                            None,
+                        )
+                    }
+                    Err(error) => (
                         Self {
                             path,
-                            current: settings,
+                            current: MonitorSettings::default(),
+                            read_only_reason: None,
                         },
-                        None,
-                    )
+                        Some(format!("验证版配置无法解析，原文件未覆盖：{error}")),
+                    ),
                 }
-                Err(error) => (
-                    Self {
-                        path,
-                        current: MonitorSettings::default(),
-                    },
-                    Some(format!("验证版配置无法解析，原文件未覆盖：{error}")),
-                ),
-            },
+            }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => (
                 Self {
                     path,
                     current: MonitorSettings::default(),
+                    read_only_reason: None,
                 },
                 None,
             ),
@@ -53,14 +87,18 @@ impl SettingsStore {
                 Self {
                     path,
                     current: MonitorSettings::default(),
+                    read_only_reason: None,
                 },
                 Some(format!("验证版配置读取失败：{error}")),
             ),
         }
     }
 
-    /// Persist first; only then publish the new settings to the running renderer.
+    /// Reject protected files first; persist before publishing new settings to the renderer.
     pub fn commit(&mut self, candidate: MonitorSettings) -> Result<(), String> {
+        if let Some(reason) = &self.read_only_reason {
+            return Err(reason.clone());
+        }
         let candidate = normalize(candidate);
         save_atomic(&self.path, &candidate)?;
         self.current = candidate;
@@ -253,6 +291,113 @@ mod tests {
             fs::read_to_string(fixture.0.join("settings.json")).unwrap(),
             "invalid-json"
         );
+    }
+    /// 新版本配置即使包含未知字段，也只能只读打开；提交不得改动内存或原始字节。
+    #[test]
+    fn future_settings_reject_commit_without_changing_current_or_bytes() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("settings.json");
+        let mut settings = MonitorSettings::default();
+        settings.style_version = STYLE_VERSION + 1;
+        settings.opacity = 80;
+        settings.font_size = 18;
+        settings.item_gap = 3;
+        settings.item_order = vec!["gpu_temp".into(), "cpu".into()];
+        settings.item_rows.insert("cpu".into(), 3);
+        settings.display_items.fps = true;
+        let mut value = serde_json::to_value(&settings).unwrap();
+        value["future_option"] = serde_json::json!({"must_keep": [1, 2, 3]});
+        let original = format!(" \r\n{}\r\n", serde_json::to_string_pretty(&value).unwrap());
+        fs::write(&path, original.as_bytes()).unwrap();
+
+        let (mut store, warning) = SettingsStore::open(&fixture.0);
+        assert_eq!(store.path, path);
+        let warning = warning.unwrap();
+        assert!(warning.contains("只读保护"));
+        assert!(warning.contains(&(STYLE_VERSION + 1).to_string()));
+        let current = serde_json::to_value(&store.current).unwrap();
+        assert_eq!(current, serde_json::to_value(&settings).unwrap());
+        assert_eq!(fs::read(&path).unwrap(), original.as_bytes());
+        for _ in 0..2 {
+            let mut candidate = store.current.clone();
+            candidate.enabled = !candidate.enabled;
+            // Changing the candidate version cannot clear the store's protection.
+            candidate.style_version = STYLE_VERSION;
+            assert_eq!(store.commit(candidate).unwrap_err(), warning);
+            assert_eq!(serde_json::to_value(&store.current).unwrap(), current);
+            assert_eq!(fs::read(&path).unwrap(), original.as_bytes());
+            assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+        }
+        let (mut reopened, warning) = SettingsStore::open(&fixture.0);
+        assert!(warning.unwrap().contains("只读保护"));
+        assert!(reopened.commit(MonitorSettings::default()).is_err());
+        assert_eq!(fs::read(&path).unwrap(), original.as_bytes());
+    }
+    /// 未来字段类型改变或版本超过 u32 时，也不能退回可写的默认配置。
+    #[test]
+    fn incompatible_future_schema_still_protects_original_bytes() {
+        for version in [u64::from(STYLE_VERSION) + 1, u64::from(u32::MAX) + 1] {
+            let fixture = Fixture::new();
+            let path = fixture.0.join("settings.json");
+            let original = format!(
+                "{{\"style_version\":{version},\"position\":\"FuturePosition\",\"enabled\":{{\"new\":true}}}}\n"
+            );
+            fs::write(&path, original.as_bytes()).unwrap();
+            let (mut store, warning) = SettingsStore::open(&fixture.0);
+            assert!(warning.unwrap().contains("只读保护"));
+            let current = serde_json::to_value(&store.current).unwrap();
+            let mut candidate = store.current.clone();
+            candidate.enabled = !candidate.enabled;
+            assert!(store.commit(candidate).unwrap_err().contains("只读保护"));
+            assert_eq!(serde_json::to_value(&store.current).unwrap(), current);
+            assert_eq!(fs::read(&path).unwrap(), original.as_bytes());
+            assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+        }
+    }
+    /// 旧配置仍只在载入内存时迁移，提交可写；当前版本必须保留用户样式。
+    #[test]
+    fn legacy_migration_and_current_version_remain_writable() {
+        for version in [None, Some(STYLE_VERSION - 1), Some(STYLE_VERSION)] {
+            let fixture = Fixture::new();
+            let path = fixture.0.join("settings.json");
+            let mut settings = MonitorSettings::default();
+            settings.opacity = 80;
+            settings.font_size = 18;
+            settings.item_gap = 3;
+            settings.item_order = vec!["gpu_temp".into(), "cpu".into()];
+            settings.item_rows.insert("cpu".into(), 3);
+            settings.display_items.fps = true;
+            settings.position = MonitorPosition::BottomRight;
+            settings.refresh_interval = 500;
+            let mut value = serde_json::to_value(&settings).unwrap();
+            if let Some(version) = version {
+                value["style_version"] = serde_json::json!(version);
+            } else {
+                value.as_object_mut().unwrap().remove("style_version");
+            }
+            let original = serde_json::to_vec_pretty(&value).unwrap();
+            fs::write(&path, &original).unwrap();
+            let (mut store, warning) = SettingsStore::open(&fixture.0);
+            assert!(warning.is_none());
+            assert_eq!(fs::read(&path).unwrap(), original);
+            if version != Some(STYLE_VERSION) {
+                settings.opacity = 30;
+                settings.font_size = 14;
+                settings.item_gap = 10;
+                settings.item_order.clear();
+            }
+            assert_eq!(
+                serde_json::to_value(&store.current).unwrap(),
+                serde_json::to_value(&settings).unwrap()
+            );
+            store.commit(store.current.clone()).unwrap();
+            let (reopened, warning) = SettingsStore::open(&fixture.0);
+            assert!(warning.is_none());
+            assert_eq!(
+                serde_json::to_value(&reopened.current).unwrap(),
+                serde_json::to_value(&settings).unwrap()
+            );
+        }
     }
     /// 保存失败时不得把候选设置发布成当前生效值。
     #[test]

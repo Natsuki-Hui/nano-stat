@@ -1,5 +1,6 @@
 param([string]$Name='interaction-final',[string]$Executable=(Join-Path $PSScriptRoot '..\target\release\nanostat-native-prototype.exe'))
 $ErrorActionPreference='Stop'
+throw 'Historical modal UI test disabled: controls no longer match the inline monitor UI and resource-dir is missing. Use docs/NATIVE-ACCEPTANCE.md; foreground actions need explicit authorization.'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $base=Join-Path $root '.runtime\ui-parity'
 $evidence=Join-Path $base $Name

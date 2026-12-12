@@ -1,52 +1,52 @@
-# 组件与本地验证分发说明
+# 原生迁移中的组件与许可记录
 
-本制品随包提供完整许可正文，见 `licenses/`。下表是组件与义务的对照；清单由 `scripts/build-third-party-licenses.py` 从 `Cargo.lock`、本地 registry 与实际编译指纹生成，不手工维护。
+> 2026-12-12：当前尚未放行发行包。本页不是完整合规证明；历史清单不能为新二进制背书。
 
-## 自有代码与界面
+已补齐的直接许可正文与来源哈希见 [SOURCES.json](<licenses/SOURCES.json>)。桥源码对应关系、字体派生链和完整第三方声明尚未全部闭合；资源存在、哈希一致或编译成功都不能代替许可审计。
 
-- **NanoStat 原工程、硬件复用及桥接源码**：MIT，Copyright (c) 2026 Evan Lau。正文 `licenses/NanoStat-MIT.txt`。
-- **Slint 1.19.1**：本制品在 Slint 的三选一许可中选择 **Royalty-free 2.0**，正文 `licenses/Slint-Royalty-free-2.0.md`（与官方文本逐字节一致）。按该许可的归属要求，程序通过 **F1** 或 **托盘「界面引擎」** 打开含官方 `AboutSlint` 的窗口，展示 Slint 版本与官网链接。
-- **图标**：源于原工程 Lucide，ISC + Feather MIT 两段正文见 `licenses/Lucide-LICENSE.txt`。图标以 SVG 路径内嵌，不随包分发字体图标。
+## 自有代码、界面与图标
 
-## 字体：不随包分发
+- **原工程与复用源码**：保留 Copyright (c) 2026 Evan Lau 的 [MIT 正文](<licenses/NanoStat-MIT.txt>)；本项目维护者 Hui 不替换原作者署名。
+- **Slint 1.19.1**：选择 **Royalty-free 2.0**，已保存与版本化官方文本逐字节一致的 [许可正文](<licenses/Slint-Royalty-free-2.0.md>)。保留 [About 页面](<ui/about.slint>)里的官方 AboutSlint 与顶层可达入口；实际入口可达性仍需当前候选 UI 验收。
+- **图标**：原工程使用 Lucide；已按历史锁定的 lucide-react 0.563.0 恢复 ISC + Feather MIT 两段 [许可正文](<licenses/Lucide-LICENSE.txt>)。SVG 逐文件来源和改写关系仍须核验，正文存在不自动证明每个图标的来源。
 
-界面与 OSD 都读取**操作系统当前的消息字体**（`SystemParametersInfoW(SPI_GETNONCLIENTMETRICS)` 的 `lfMessageFont`），族名不硬编码，仅在查询失败时退回 `Segoe UI`。系统字体的许可由随 Windows 分发的字体本身覆盖。
+## 字体：运行选择与构建输入分开记录
 
-包内 `.ttf/.otf/.ttc/.woff` 数量为 **0**。`ui/fonts/nanostat-sans-bold.ttf` 与 `scripts/build-osd-font.py` 是早期版本的历史产物，已不参与构建，保留仅供对照。`licenses/Noto-Sans-SC-OFL.txt` 说明原 WebView 版所用字体的来源与 OFL 1.1 条款。
+当前 UI 读取系统消息字体；正式 OSD 在 [字体构建代码](<src/osd.rs#L1561-L1576>)中以系统消息字体描述为基础，显式请求已安装的 `Microsoft YaHei` 粗体。它既不使用保留子集字体，也不承诺跟随所有系统字体更改或与旧 WebView 字形完全相同；实际绘制族仍须按候选诊断核对。
 
-## 随包的 .NET / NativeAOT 组件
+[字体文件](<ui/fonts/nanostat-sans-bold.ttf>)仍由 `include_bytes!` 引用，并用于保留的注册/字体契约测试，不能写成“已不参与构建”。即使最终 ZIP 没有独立字体文件，也不能据此推断 EXE 中没有字体字节。最终嵌入内容和派生链须按实际候选核验。
 
-桥接程序以 NativeAOT 静态链接为单个 `lhm-bridge.exe`，其许可义务随之进入二进制。
+已从保全的 [原字体许可](<../fonts/src/LICENSE>)逐字节复制 [OFL 1.1 正文](<licenses/Noto-Sans-SC-OFL.txt>)，保留 Google Inc. 署名。当前 TTF 的 name 表另有 Adobe 2014–2020 版权、Noto 商标及 OFL 1.1 声明；仅复制 Google 署名的正文尚不能证明归属交付完整。原字体、子集、重命名脚本及实际产物之间的对应关系仍未闭合；不擅自删除字体、覆盖原署名或宣称来源认证，详见 [许可缺口](<../docs/NATIVE-LICENSE-GAPS.md#L69-L77>)。
 
-| 组件 | 版本 | 许可 | 对应源码 |
-|---|---|---|---|
-| LibreHardwareMonitorLib | 0.9.6 | MPL-2.0 | [v0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701) |
-| DiskInfoToolkit | 1.1.2 | MPL-2.0 | [25319ea](https://github.com/Blacktempel/DiskInfoToolkit/tree/25319ea) |
-| RAMSPDToolkit-NDD | 1.4.2 | MPL-2.0 | [3b47b96](https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b96) |
-| BlackSharp.Core | 1.0.7 | MPL-2.0 | [c70b735](https://github.com/Blacktempel/BlackSharp/tree/c70b735) |
-| HidSharp | 2.6.4 | Apache-2.0 | [HidSharp](https://github.com/IntergatedCircuits/HidSharp) |
-| Microsoft.DotNet.ILCompiler | 8.0.33 | MIT（.NET Library License） | [dotnet/runtime](https://github.com/dotnet/runtime) |
+## .NET / NativeAOT 桥
 
-MPL-2.0 正文见 `licenses/MPL-2.0.txt`，Apache-2.0 正文见 `licenses/Apache-2.0.txt`。
+[保全 EXE](<../native/app/lhm-bridge.exe>)的来源尚未证明。恢复的 [Program.cs](<../native/app/lhm-bridge/Program.cs>)与当前消费协议有已知缺口，详见 [来源和诊断记录](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)。
 
-**MPL-2.0 说明**：上述 MPL 组件以二进制形式随包分发，本制品未修改其源码。按 MPL-2.0 §3.2，上表给出各组件的对应源码位置；如需其他形式获取，可按上表仓库地址自行取得。
+新诊断基线保留 net8.0 与 LHM 0.9.6，并新增 [依赖锁](<../native/app/lhm-bridge/packages.lock.json>)。locked restore 和隔离 NativeAOT publish 成功，但有 7 条 trimming/AOT 警告及部分方法 `will always throw` 的诊断；未运行桥，不代表硬件或协议兼容性通过。
 
-`lhm-bridge.exe` 由原工程既有的 NativeAOT 配置生成（`PublishAot=true`），未修改 LibreHardwareMonitorLib 等库的源码。
+| 组件 | 本次诊断解析版本 | 已核验的许可线索 |
+| --- | --- | --- |
+| LibreHardwareMonitorLib | 0.9.6 | MPL-2.0，精确源码 commit 见来源记录 |
+| DiskInfoToolkit | 1.1.2 | MPL-2.0，精确源码 commit 见来源记录 |
+| RAMSPDToolkit-NDD | 1.4.2 | MPL-2.0，精确源码 commit 见来源记录 |
+| BlackSharp.Core | 1.0.7 | MPL-2.0，精确源码 commit 见来源记录 |
+| HidSharp | 2.6.4 | 包内 Apache-2.0 正文已读取 |
+| Mono.Posix.NETStandard | 1.0.0 | 托管包及两个 helper DLL 的完整声明待核验 |
+| Microsoft.DotNet.ILCompiler / ILLink | 8.0.34 | 当前 SDK 首次捕获的诊断基线；不是历史 8.0.33 的复现 |
+
+已保留 [MPL-2.0](<licenses/MPL-2.0.txt>)、[Apache-2.0](<licenses/Apache-2.0.txt>)。对应源、内嵌 PawnIO/其他组件、Microsoft runtime 第三方声明及 helper DLL 仍需完整检查。诊断 publish 实际产生两个 MonoPosix helper DLL，不能凭注释假定单文件，也不能为省许可而擅自省略依赖。
 
 ## Rust 依赖
 
-`licenses/THIRD-PARTY-RUST.md` 列出本机 win-x64 **实际编译的 327 个 crate** 及其声明许可。`Cargo.lock` 共 611 项，其余为非 Windows 平台依赖（如 Linux 托盘后端），不进入本二进制。
+[Rust 第三方清单](<licenses/THIRD-PARTY-RUST.md>)和 [生成脚本](<scripts/build-third-party-licenses.py>)保留作审计输入。旧文档的 327 个编译 crate、611 个锁项目及许可分布属于历史构建，未在本轮重新确认；不能写成当前发行结论，也不能仅凭许可证标识推断版权正文已全部随包保留。
 
-分布：MIT 227、Apache-2.0 40、Unicode-3.0 25、Slint Royalty-free 10、BSD-3-Clause 8、Zlib 5、Unlicense 3、BSL-1.0 2、BSD-2/0BSD/CC0/ISC/MPL-2.0 各 1。**无 GPL/LGPL 需履行源码义务**：Slint 的 13 个 crate 为三选一，本制品选择 Royalty-free 分支。
+须针对当前锁文件、目标平台、实际编译依赖及最终 payload 重新生成并审核完整声明，区分构建工具与分发组件。Slint 选用的许可分支不代表其他依赖也自动完成许可审计。
 
-MIT/BSD/ISC/Zlib/Unicode-3.0 类要求版权与许可声明随副本分发，对应组件与版本见该文件。
+## PresentMon 与发布边界
 
-## 外部工具
+固定使用 2.6.0；保留 [PresentMon 许可](<../native/app/tools/PresentMon-LICENSE.txt>)与 [第三方声明](<../native/app/tools/PresentMon-THIRD-PARTY.txt>)，不下载其他版本代替。
 
-- **PresentMon 固定 2.6.0**：随包保留工具的 `PresentMon-LICENSE.txt` 与 `PresentMon-THIRD-PARTY.txt`；不下载其他版本代替。
-
-## 边界
-
-便携包是独立本地测试制品：不安装驱动、不触发 UAC、不覆盖原安装、不自动下载 WebView 版本、不公开发布、不收费。所有原始许可证条款优先于本说明。
-
-本说明不是法律意见。公开发布前仍建议就以下事项做专项确认：Slint Royalty-free 2.0 对托盘菜单入口是否满足其归属条款的措辞要求；NativeAOT 产物是否需额外随附 `ThirdPartyNotices.txt`；构建期依赖是否计入署名范围。
+- 主程序清单为 `requireAdministrator`，启动可能触发 UAC；不再宣称普通权限运行或不触发 UAC。
+- 不自动安装驱动、不覆盖日常安装、不公开发布；Bun/Node/WebView2 不作为产品运行依赖。
+- 便携包须先满足 [同候选证据门禁](<../tools/evidence.ts>)，源码回归不是发布验收。
+- 所有原始许可证条款优先于本说明；本说明不是法律意见。

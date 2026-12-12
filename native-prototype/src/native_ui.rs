@@ -88,13 +88,13 @@ impl ThemeStore {
 }
 /// 查询 Windows 当前是否为深色应用模式。
 ///
-/// 返回：注册表 `AppsUseLightTheme == 0` 时为 `true`（深色）；查询失败按深色处理。
+/// 返回：注册表 `AppsUseLightTheme == 0` 时为 `true`（深色）；查询失败或长度异常按深色处理。
 /// 注意：只读注册表，不修改系统主题。
 pub fn system_dark() -> bool {
     use windows::core::w;
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     let mut value = 1u32;
-    let mut bytes = 4u32;
+    let mut bytes = std::mem::size_of::<u32>() as u32;
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
@@ -106,8 +106,14 @@ pub fn system_dark() -> bool {
             Some(&mut bytes),
         )
     };
-    status.0 == 0 && value == 0
+    system_dark_from_query(status.0, bytes, value)
 }
+
+/// Interpret a registry query without touching the registry; invalid results default to dark.
+fn system_dark_from_query(status: u32, bytes: u32, value: u32) -> bool {
+    status != 0 || bytes != std::mem::size_of::<u32>() as u32 || value == 0
+}
+
 /// The UI font family the operating system reports for message boxes.
 ///
 /// Both the Slint preview and the Win32 OSD ask Windows for this value instead
@@ -167,8 +173,7 @@ pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
-        if GetMonitorInfoW(monitor, &mut info).as_bool()
-            && info.dwFlags & MONITORINFOF_PRIMARY != 0
+        if GetMonitorInfoW(monitor, &mut info).as_bool() && info.dwFlags & MONITORINFOF_PRIMARY != 0
         {
             let r = info.rcWork;
             *out = Some((r.left, r.top, r.right - r.left, r.bottom - r.top));
@@ -211,8 +216,7 @@ pub fn primary_monitor_rect() -> Option<(i32, i32, i32, i32)> {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
-        if GetMonitorInfoW(monitor, &mut info).as_bool()
-            && info.dwFlags & MONITORINFOF_PRIMARY != 0
+        if GetMonitorInfoW(monitor, &mut info).as_bool() && info.dwFlags & MONITORINFOF_PRIMARY != 0
         {
             let r = info.rcMonitor;
             *out = Some((r.left, r.top, r.right - r.left, r.bottom - r.top));
@@ -327,17 +331,47 @@ pub fn open_link(url: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// 创建本测试专用的临时配置目录，名字含进程号与纳秒时间戳以避免并发冲突。
+    /// 创建本测试独占目录：进程号 + 自增序号 + 纳秒时间戳，create_dir 拒绝复用已有目录。
     fn directory() -> PathBuf {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(".runtime")
-            .join(format!(
-                "nanostat-native-theme-{}-{}",
-                std::process::id(),
-                chrono::Utc::now().timestamp_nanos_opt().unwrap()
-            ));
-        std::fs::create_dir_all(&path).unwrap();
+        static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "nanostat-native-theme-{}-{}-{}",
+            std::process::id(),
+            SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+        ));
+        std::fs::create_dir(&path).unwrap();
         path
+    }
+    /// 仅成功且 DWORD 长度正确时解释值：0 为深色，非零为浅色。
+    #[test]
+    fn valid_system_theme_query_respects_value() {
+        let bytes = std::mem::size_of::<u32>() as u32;
+        assert!(system_dark_from_query(0, bytes, 0));
+        assert!(!system_dark_from_query(0, bytes, 1));
+        assert!(!system_dark_from_query(0, bytes, u32::MAX));
+    }
+    /// 失败时不使用可能未写入或已清零的缓冲区；不访问实际注册表。
+    #[test]
+    fn failed_system_theme_query_defaults_to_dark() {
+        let bytes = std::mem::size_of::<u32>() as u32;
+        for status in [2, 5, 234, u32::MAX] {
+            for value in [0, 1, u32::MAX] {
+                assert!(system_dark_from_query(status, bytes, value));
+            }
+        }
+    }
+    /// 即使 API 返回成功，截断、空值或超长结果也必须默认深色。
+    #[test]
+    fn malformed_system_theme_query_length_defaults_to_dark() {
+        for bytes in [0, 1, 2, 3, 5, 8, u32::MAX] {
+            for value in [0, 1, u32::MAX] {
+                assert!(system_dark_from_query(0, bytes, value));
+            }
+        }
     }
     /// 越界的主题模式必须被拒绝，不能悄悄落到某个默认值。
     #[test]

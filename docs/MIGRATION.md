@@ -28,7 +28,7 @@
 | [现有 LHM 桥](<../native/app/lhm-bridge.exe>) | 9,413,120 | `D219BEDD51B40343A04D8297B81738EEA57778AF117CBC3E3E57C8CCC392187C` | 已保全；对应源码版本尚待证实，未执行桥。 |
 | [PresentMon 2.6.0](<../native/app/tools/PresentMon-2.6.0-x64.exe>) | 980,320 | `B2A706BC6AD475749E3B7E3409263AA1E6906D45BDCF993F6DBC0F660188F1AF` | 与当前控制器固定校验值相符；不等于已成功采集。 |
 
-已查询的开发工具：Cargo/Rust 1.99.1、Bun 1.4.5、.NET SDK 10.0.404/10.0.405。这些版本输出不证明 MSVC、Windows SDK、NativeAOT 或依赖下载已可用。本机本次进程为管理员、Windows 会话 1；实际桌面输入能力尚未验收。
+本轮实际使用 Cargo/Rust 1.99.1、Bun 1.4.5、PowerShell 7.6.10、.NET SDK 10.0.405；机器另装 10.0.404。MSVC/Windows SDK 已通过原生 release 和隔离 NativeAOT 诊断构建验证可用，精确 .NET 工具与警告见 [桥来源记录](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)。本轮进程为管理员、Windows 会话 1；实际桌面输入、真实采集和游戏仍未验收。
 
 当前 [Cargo 配置](<../native-prototype/Cargo.toml>)为应用 1.5.0、Slint 1.19.1。内部迁移阶段保留 1.5.0；正式发行版本另行确定。历史 Tauri 1.5.1 与旧打包脚本 0.1.0 均不作为本轮制品版本。
 
@@ -36,28 +36,40 @@
 
 | 阶段 | 必须产出与门禁 | 当前状态 |
 | --- | --- | --- |
-| 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 备份通过；台账审查中 |
-| 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 待执行 |
-| 2 原生基线 | 修复构建路径/资源/权限/ETW，真正执行测试与隔离诊断后建立可构建基线 | 待执行 |
-| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 待执行 |
-| 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | 待执行 |
-| 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 待执行 |
+| 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 完成：备份和恢复核验通过，台账覆盖 224 项 |
+| 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 检查点 7584c33；桥旧源、诊断依赖锁及四项直接许可已恢复；桥等价和完整许可仍 blocked |
+| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | release 构建和 190 项测试通过；PE 清单已核对；真实传感器/GUI/ETW 生命周期未验收 |
+| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、142 测试与 typecheck 通过、资源 49/49；不代表真实验收或发行通过 |
+| 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | [当前合同](<NATIVE-ACCEPTANCE.md>)已建立；真实操作尚未执行，待授权与前置阻塞闭合 |
+| 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 打包入口改为同候选门禁；无通过验收的 ZIP，不覆盖安装 |
 
 阶段 0 台账已覆盖原始 224 项，详见 [逐文件台账](<MIGRATION-INVENTORY.md>)。旧 HEAD 已建立本地 `archive/pre-native-20261212` 引用，后续在 `migration/native-bun` 分支工作。
 
-首个 **unverified** 检查点保存原生现有成果、文档及 94 项依据明确的旧路径退出。暂不纳入 11 项删除：两份桥源、六个旧 WOFF2、旧详细设置和两个旧更新组件。它们仍在检查点的 Git 树中、当前工作树中缺失；后续分别完成桥恢复与旧资产/功能范围核查后处理，不能把该检查点称为干净工作树或可构建认证基线。
+首个 **unverified** 检查点 `7584c33a70932b5dc809e9a81210d76777838193` 保存原生成果、文档及 94 项旧路径退出；当时暂缓的 11 项既有缺失已完成 [单独处置审查](<MIGRATION-DEFERRED.md>)：桥源恢复到新路径，旧 WOFF2/React 弹窗/更新入口保留历史而退出旧构建。不存在再次删除现存文件的动作，也不把归档解释为功能等价验收。
 
-尚未进行本轮构建、测试、安装或公开发布；仅执行了离线 Cargo 元数据查询，不引用历史通过计数为当前版本背书。
+本轮已真正执行构建和测试，不引用历史 r11/r13 为新版本背书：
 
-## 已确认的修复重点
+- [原生源码回归](<../native-prototype/.runtime/native-regression-20261212-1223/baseline.json>)：release、locked、offline；190 passed / 0 failed / 3 ignored。主测试 174、适配器 11、资源 5。首次旧候选路径断言失败已按平铺桥合同纠正，失败日志保留，不掩盖重跑。
+- [提取的 PE manifest](<../native-prototype/.runtime/native-regression-20261212-1223/embedded.manifest>)：版本 1.5.0.0、requireAdministrator、PerMonitorV2；该轮 EXE 为 17,294,336 字节，SHA-256 `4D867E16AFA931C2BB1F64605A6E41392713E7528CBBF28F9F12B081E809C32C`。
+- [Bun 最终集成回归](<../native-prototype/.runtime/bun-final-20261212-1300/test.log>)：142 passed / 0 failed，239 assertions（资源 43、证据 81、打包/禁用旧入口 18）；[类型检查](<../native-prototype/.runtime/bun-final-20261212-1300/typecheck.log>)退出 0。实际 symlink/junction/hardlink 反例运行，无跳过；未执行任何真实 GUI 或发行成功路径。
+- [本轮资源检查](<../native-prototype/.runtime/bun-final-20261212-1300/assets.json>)：49/49，仍明确 `release: blocked`；输出为纯 JSON，保全桥和 PresentMon 字节未改。
+- [提交前工具复测](<../native-prototype/.runtime/bun-checkpoint-20261212-1312/test.log>)再次得到 142 passed / 0 failed、239 assertions，typecheck 和资源检查也通过。新增 [.gitattributes](<../.gitattributes>)仅固定六份有字节来源约束的许可文本为 LF；独立目录在 `core.autocrlf=true` 下检出后，六项 SHA-256 均与原文件一致，不改全局 Git 配置。
+- [桥诊断](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)：locked restore、隔离 publish 成功；诊断 EXE 与保全 EXE 哈希不同且源码能力有缺口，有 7 条 AOT/trimming 警告，未运行任何桥。
 
-1. [构建适配器](<../native-prototype/build-support.rs>)实际读取 `native/app/src/hardware`，变更监视却漏 `app/`；需纠正并补真实转换测试，不能把生成代码中的测试或构建成功当成转换器已测。
-2. [Windows 资源构建](<../native-prototype/build.rs>)资源失败只告警，但 RC 同时嵌入权限和 DPI manifest；发行缺资源须失败，并实际核对 PE 资源。
-3. [资源根检查器](<../native-prototype/resource_root_check.rs>)未接入且多上溯一层；应明确检查固定资源根，发行不能回退编译机绝对源码路径。
-4. [ETW 回收器](<../native-prototype/src/etw_reap.rs>)将退出码查询失败误判为死亡；应是 Unknown。硬件模式不回收历史 ETW，清理查询失败必须可报告。
-5. [当前监控 UI](<../native-prototype/ui/monitor.slint>)已移除设置弹窗；旧弹窗单选框/滑杆测试不适用，需按内联控制和芯片网格验证，不为跑旧测试恢复旧界面。
-6. [打包脚本](<../native-prototype/scripts/package-native.ps1>)仍依赖不存在的 publish 树、旧报告、旧 dist 和前端依赖许可；需要明确的输入与同候选证据校验。
-7. OSD 正式运行使用系统粗体，但 [字体字节](<../native-prototype/src/osd.rs>)仍为编译输入；保留字体资产与许可，不按旧说明直接删除。
+以上源码记录当时是 `HEAD + dirty 输入哈希`，不是已冻结、已完成 UI/游戏验收的发行候选。原生 79 个输入与 EXE 共 80 项已再次核验 hash/bytes，未发现漂移。没有安装、覆盖日常程序、公开发布或擅自前台操作。
+
+来源与许可的当前缺口集中见 [专项清单](<NATIVE-LICENSE-GAPS.md>)：旧桥对应源未找到，不能用诊断桥冒充；字体虽明确为 OFL 1.1，Adobe/Google 归属交付与完整派生链仍待闭合；Rust/.NET 的完整声明须按最终候选整理。主任务将这些修复保存为新的本地源码回归检查点，保留先前 unverified 检查点及旧分支；检查点提交本身不解除上述阻塞，不放行发行。
+
+## 已落实的修复与保留边界
+
+1. [构建适配器](<../native-prototype/build-support.rs>)统一监听实际读取的 16 个采集输入，补真实转换、精确锚点、CRLF、模块顺序和框架残留失败测试；只写 OUT_DIR，不改原采集模块。
+2. [Windows 资源构建](<../native-prototype/windows_resources.rs>)绑定 Cargo 版本、管理员/DPI manifest 和三项 RC 声明；缺资源、找不到 rc 或编译失败立即终止，成品已提取资源核对。
+3. [资源根检查器](<../native-prototype/resource_root_check.rs>)已接入；运行仅使用显式绝对资源根或 EXE 同级，不回退编译机源码绝对路径；桥只取平铺 payload，不自动优先诊断 publish。
+4. [ETW 回收器](<../native-prototype/src/etw_reap.rs>)把不可确认的进程状态保留为 Unknown；严格自有名字、对齐缓冲、部分枚举和停止错误可报告。hardware-only 不回收历史 ETW。纯函数测试不等于真实 ETW 清理已验收。
+5. [配置存储](<../native-prototype/src/settings.rs>)提前读取未来 style_version 并禁止覆盖；[主题读取](<../native-prototype/src/native_ui.rs>)在注册表读取失败或非 DWORD 长度时默认深色，均有负例测试。
+6. [当前监控 UI](<../native-prototype/ui/monitor.slint>)采用内联控制和芯片网格；旧弹窗脚本禁用，真实交互仍按新合同验收，不把源码存在当体验通过。
+7. [打包入口](<../native-prototype/scripts/package-native.ps1>)改为显式候选/报告与哈希门禁，不依赖旧 r13、旧 dist、前端 node_modules 或隐式桥 publish；[旧安装器](<../native-prototype/scripts/install-native.ps1>)禁用以避免绕过门禁覆盖日常安装。
+8. 正式 OSD 使用系统字体资源而非保留子集字体；[字体字节](<../native-prototype/src/osd.rs>)仍是编译输入，继续保留资产与许可，不按旧说明删除。
 
 ## 功能与数据合同
 
@@ -84,3 +96,19 @@
 ## 安全与回滚
 
 不使用 git clean、reset --hard 或直接删除清理现场；仅按审核清单暂存。后续退役文件先归档。大批量实际移动仍须干跑、列清单与总大小并确认。源码修复分批提交；无法继续时保留当前可验证成果、失败证据和明确阻塞，不宣称交付完成。
+
+### 便携 ZIP 与安装分开
+
+1. 先完成 [当前合同](<NATIVE-ACCEPTANCE.md>)的 17 项真实验收，冻结所有进程退出后的文件和报告。先从无源码依赖的 assembled 目录实测，不能使用 target 目录截图冒充便携运行。
+2. 用 [打包入口](<../native-prototype/scripts/package-native.ps1>)显式指定 candidate/report，默认 dry-run。确认 hash/revision/run-id/文件集合后，只有显式 `-CreateArchive` 才生成 ZIP；不覆盖同名 ZIP 或 partial，失败保留现场。ZIP 只含清单 payload，不加入 Bun/Node 或未验收附件。
+3. ZIP 生成后，在另一个独占目录解压并重新核对每项 bytes/hash/完整集合，再经授权从该路径运行、读回状态并确认清理；保存 ZIP hash→解压文件 hash→实际运行映像的关系。门禁校验和 ZIP 字节测试不代替这次解压实测。解压运行未通过时不可交付或安装。
+4. 本轮没有真实验收 ZIP，也没有通过解压运行；测试中的 synthetic ZIP 仅为工具单元夹具。
+
+### 后续日常安装切换（当前未获授权，未执行）
+
+- **输入/干跑**：先列出旧/新程序完整路径、候选 ZIP 与清单 hash、旧/新版本目录、实际快捷方式及程序真实使用的配置目录。不要凭默认路径猜测；先出将修改的文件清单、字节数和恢复路径，等本人确认。旧安装器已无条件拒绝执行。
+- **备份**：仅关闭本人确认且归属明确的旧实例；分别备份旧程序整目录/快捷方式和配置文件，生成并复核逐文件 SHA-256。若操作涉及全局规则中的关键配置目录，先执行相应快照。备份失败不切换。
+- **切换**：新程序解压到全新的版本目录，校验通过后先使用隔离 state-dir 试运行。用户批准后再切换已备份的启动入口；不把新 EXE/DLL 逐文件覆盖到旧目录，不改卸载项，不自动迁移日常配置，不恢复旧自动更新器。
+- **程序回滚**：先正常退出本轮实例并核对其子进程/ETW；把启动入口恢复到保留的旧版本目录，再核对旧程序哈希。保留失败的新版本和日志，不删除现场、不按名称批量杀进程。
+- **配置回滚**：与程序回滚分开决定；先备份切换后产生的配置，再由本人确认是否恢复旧配置快照，避免丢失新设置。未来 style_version 的只读保护不得通过降版本或静默覆盖绕过。
+- **完成标准**：旧版本可再次启动、入口指向及配置读取均独立核对、无本轮残留；否则标 failed/blocked。保留两个版本与两代配置的期限由本人决定，迁移脚本不自动清理。

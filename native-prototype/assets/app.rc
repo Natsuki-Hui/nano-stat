@@ -8,8 +8,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 1,5,0,0
-PRODUCTVERSION 1,5,0,0
+FILEVERSION @VERSION_TUPLE@
+PRODUCTVERSION @VERSION_TUPLE@
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -21,11 +21,11 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "FileDescription", "NanoStat native prototype\0"
-            VALUE "FileVersion", "1.5.0.0\0"
+            VALUE "FileVersion", "@VERSION@\0"
             VALUE "InternalName", "nanostat-native-prototype\0"
             VALUE "OriginalFilename", "nanostat-native-prototype.exe\0"
             VALUE "ProductName", "NanoStat\0"
-            VALUE "ProductVersion", "1.5.0.0\0"
+            VALUE "ProductVersion", "@VERSION@\0"
         END
     END
     BLOCK "VarFileInfo"

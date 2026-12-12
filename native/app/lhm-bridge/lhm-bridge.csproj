@@ -16,6 +16,9 @@
     <TrimMode>partial</TrimMode>
     <!-- 关闭不必要的分析器 -->
     <EnableComHosting>false</EnableComHosting>
+    <!-- 固定首次捕获的依赖闭包；变更依赖需显式解除 locked mode 并审查锁文件。 -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>
 
   <ItemGroup>

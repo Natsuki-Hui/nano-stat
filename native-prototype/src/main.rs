@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Independent native client. Original installation and React/Tauri sources are untouched.
+//! Rust + Slint native client. Runtime resources and user state have separate explicit roots.
 mod app;
 mod collector;
 mod etw_reap;
@@ -97,9 +97,8 @@ impl Options {
     }
     /// 解析运行时资源根目录（`lhm-bridge.exe` 与 `tools/PresentMon-…` 所在目录）。
     ///
-    /// 返回：显式 `--resource-dir` 优先；否则优先取可执行文件同级目录；
-    /// 最后回退到编译期记录的源码资源根（仅当该目录真实存在）。
-    /// 注意：源码回退只在目录存在时生效，避免在没装源码的机器上解析到无关路径。
+    /// 返回：显式 `--resource-dir` 优先，否则仅取可执行文件同级目录。
+    /// 开发运行须显式传资源目录；发行不能借编译机源码路径掩盖漏打包。
     fn resources(&self) -> Result<PathBuf, String> {
         if let Some(path) = &self.resource_dir {
             if !path.is_absolute() {
@@ -109,23 +108,7 @@ impl Options {
         }
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let parent = exe.parent().ok_or("可执行文件没有父目录")?;
-        if parent.join("tools/PresentMon-2.6.0-x64.exe").is_file() {
-            return Ok(parent.to_path_buf());
-        }
-        // Source-tree fallback for `cargo run`/scripted acceptance runs, whose
-        // binary sits in `target\release` while the payload lives in the parent
-        // checkout. Only honoured when it actually exists, so a machine without
-        // that checkout keeps searching beside its own executable instead of
-        // resolving resources against an unrelated absolute path.
-        //
-        // 用资源根而不是源码根：`tools/PresentMon-…` 与 `lhm-bridge.exe` 在
-        // `native/app` 下，`native` 本身没有它们，拿源码根当资源根会一路找不到。
-        let resource_root = PathBuf::from(env!("NANOSTAT_CORE_RESOURCE_ROOT"));
-        if resource_root.is_dir() {
-            Ok(resource_root)
-        } else {
-            Ok(parent.to_path_buf())
-        }
+        Ok(parent.to_path_buf())
     }
     /// 解析本实例的配置目录。
     ///
@@ -141,6 +124,32 @@ impl Options {
         Ok(dirs::data_local_dir()
             .ok_or("无法找到本用户独立配置目录")?
             .join("NanoStatNativePrototype"))
+    }
+}
+
+#[cfg(test)]
+mod option_tests {
+    use super::*;
+
+    #[test]
+    fn default_resources_are_exe_siblings_not_the_build_checkout() {
+        let exe = std::env::current_exe().unwrap();
+        assert_eq!(
+            Options::default().resources().unwrap(),
+            exe.parent().unwrap()
+        );
+    }
+
+    #[test]
+    fn resource_override_is_explicit_and_never_uses_cwd() {
+        let mut options = Options {
+            resource_dir: Some(PathBuf::from("relative-resource")),
+            ..Default::default()
+        };
+        assert!(options.resources().is_err());
+        let absolute = std::env::temp_dir().join("nanostat-explicit-resource-test");
+        options.resource_dir = Some(absolute.clone());
+        assert_eq!(options.resources().unwrap(), absolute);
     }
 }
 

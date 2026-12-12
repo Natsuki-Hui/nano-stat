@@ -1,0 +1,276 @@
+// Read-only evidence binding gate. It never runs tests or manufactures a passed result.
+import { dirname, isAbsolute, resolve, posix } from "node:path";
+import { realpath, readdir, lstat } from "node:fs/promises";
+import { resolveContainedFile } from "./lib/paths.ts";
+
+export const REQUIRED_CASES = [
+  "bridge-source-provenance", "distribution-licenses", "locked-build-tests",
+  "embedded-admin-dpi-version", "hardware-live-and-missing", "settings-roundtrip",
+  "future-settings-readonly", "theme-three-modes", "inline-chips-layout",
+  "tray-hide-exit", "osd-no-input", "fps-target-switch-expiry", "fg-semantics",
+  "dpi-scaling", "mixed-dpi-cross-screen", "portable-isolation", "shutdown-cleanup",
+] as const;
+const REQUIRED_INPUTS = [
+  "native-prototype/Cargo.toml", "native-prototype/Cargo.lock", "native-prototype/build.rs",
+  "native-prototype/build-support.rs", "native-prototype/windows_resources.rs",
+  "native-prototype/resource_root_check.rs", "native/app/lhm-bridge/Program.cs",
+  "native/app/lhm-bridge/lhm-bridge.csproj", "native/app/lhm-bridge/packages.lock.json",
+  "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts",
+] as const;
+export const REQUIRED_PAYLOAD_FILES = [
+  "NOTICE.md", "licenses/NanoStat-MIT.txt", "licenses/Slint-Royalty-free-2.0.md",
+  "licenses/Lucide-LICENSE.txt", "licenses/Noto-Sans-SC-OFL.txt", "licenses/MPL-2.0.txt",
+  "licenses/Apache-2.0.txt", "licenses/THIRD-PARTY-RUST.md",
+  "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
+] as const;
+const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;
+type Obj = Record<string, unknown>;
+export type FileIdentity = { path: string; sha256: string; bytes: number };
+type Payload = FileIdentity & { role: string };
+export type Binding = {
+  revision: string;
+  files: FileIdentity[];
+  inputs: FileIdentity[];
+  artifacts: FileIdentity[];
+  payload: Payload[];
+  app: Payload;
+  image: string;
+  resourceRoot: string;
+  stateDir: string;
+  bunVersion: string;
+  runId: string;
+};
+function need(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function obj(value: unknown, label: string): Obj {
+  need(value !== null && typeof value === "object" && !Array.isArray(value), `${label}: expected object`);
+  return value as Obj;
+}
+function text(value: unknown, label: string): string {
+  need(typeof value === "string" && value.trim().length > 0, `${label}: expected nonempty string`);
+  return value;
+}
+function array(value: unknown, label: string): unknown[] {
+  need(Array.isArray(value) && value.length > 0, `${label}: expected nonempty array`);
+  return value;
+}
+function digest(value: unknown, label: string): string {
+  const result = text(value, label).toLowerCase();
+  need(/^[a-f0-9]{64}$/.test(result), `${label}: expected SHA-256`);
+  return result;
+}
+function integer(value: unknown, label: string, minimum = 1): number {
+  need(typeof value === "number" && Number.isSafeInteger(value) && value >= minimum, `${label}: invalid integer`);
+  return value;
+}
+function relativePath(value: unknown, label: string): string {
+  const result = text(value, label);
+  need(!isAbsolute(result) && !/[\\:]/.test(result) && !result.split("/").some(x => !x || x === "." || x === ".."), `${label}: unsafe relative path`);
+  return result;
+}
+function files(value: unknown, label: string): FileIdentity[] {
+  const seen = new Set<string>();
+  return array(value, label).map((entry, index) => {
+    const item = obj(entry, `${label}[${index}]`);
+    const path = relativePath(item.path, `${label}.path`);
+    const key = path.toLowerCase();
+    need(!seen.has(key), `${label}: duplicate path ${path}`);
+    seen.add(key);
+    return { path, sha256: digest(item.sha256, `${label}.sha256`), bytes: integer(item.bytes, `${label}.bytes`) };
+  });
+}
+function timestamp(value: unknown, label: string): number {
+  const stamp = text(value, label);
+  need(/^\d{4}-\d\d-\d\dT.+(?:Z|[+-]\d\d:\d\d)$/.test(stamp), `${label}: timezone required`);
+  const parsed = Date.parse(stamp);
+  need(Number.isFinite(parsed), `${label}: invalid timestamp`);
+  return parsed;
+}
+
+/** Pure binding validation; test fixtures here are never evidence of a real run. */
+export function validateBinding(candidateValue: unknown, reportValue: unknown, candidateHash: string): Binding {
+  const candidate = obj(candidateValue, "candidate"), report = obj(reportValue, "report");
+  need(candidate.schemaVersion === 1 && report.schemaVersion === 1, "unsupported schemaVersion");
+  need(candidate.policyVersion === 1 && report.policyVersion === 1, "unsupported policyVersion");
+  need(digest(report.candidateSha256, "candidateSha256") === digest(candidateHash, "actual candidate hash"), "candidate hash mismatch: stale or different payload");
+  const source = obj(candidate.source, "source");
+  const revision = text(source.revision, "source.revision");
+  need(/^[a-f0-9]{40}$/.test(revision) && source.clean === true, "candidate must name a clean Git revision");
+  const inputs = files(source.inputs, "source.inputs");
+  for (const required of REQUIRED_INPUTS) need(inputs.some(file => file.path === required), `missing required input ${required}`);
+  const payload = files(candidate.payload, "payload").map((file, index): Payload => ({
+    ...file, role: text(obj((candidate.payload as unknown[])[index], "payload").role, "payload.role"),
+  }));
+  for (const role of ["app", "bridge", "presentmon"]) need(payload.filter(file => file.role === role).length === 1, `payload requires exactly one ${role}`);
+  const app = payload.find(file => file.role === "app")!;
+  const assembled = posix.dirname(app.path);
+  need(assembled !== "." && app.path.endsWith(".exe"), "app must be an EXE in a dedicated assembled directory");
+  for (const [role, suffix] of [["bridge", "lhm-bridge.exe"], ["presentmon", "tools/PresentMon-2.6.0-x64.exe"]]) {
+    need(payload.find(file => file.role === role)!.path === `${assembled}/${suffix}`, `wrong runtime layout for ${role}`);
+  }
+  for (const file of payload) need(file.path.startsWith(`${assembled}/`), `payload outside assembled directory: ${file.path}`);
+  for (const suffix of REQUIRED_PAYLOAD_FILES) need(payload.some(file => file.path === `${assembled}/${suffix}`), `missing required payload file ${suffix}`);
+  const tools = obj(candidate.tools, "candidate.tools"), usedTools = obj(report.tools, "report.tools");
+  for (const key of TOOL_KEYS) need(text(tools[key], key) === text(usedTools[key], key), `tool version mismatch: ${key}`);
+  const observed = files(report.observedPayload, "observedPayload");
+  need(observed.length === payload.length, "observed payload count mismatch");
+  for (const file of payload) need(observed.some(actual => actual.path === file.path && actual.sha256 === file.sha256 && actual.bytes === file.bytes), `observed payload mismatch: ${file.path}`);
+  const frozenAt = timestamp(candidate.frozenAt, "frozenAt"), startedAt = timestamp(report.startedAt, "startedAt"), completedAt = timestamp(report.completedAt, "completedAt");
+  need(frozenAt <= startedAt && startedAt <= completedAt, "evidence predates frozen candidate or run ends before start");
+  need(completedAt <= Date.now() + 60_000, "evidence timestamp is in the future");
+  const runId = text(report.runId, "runId");
+  need(/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,100}$/.test(runId), "invalid runId");
+  const launch = obj(report.launch, "launch");
+  integer(launch.pid, "launch.pid");
+  need(launch.elevated === true, "administrator launch not verified");
+  const image = text(launch.image, "launch.image"), resourceRoot = text(launch.resourceRoot, "launch.resourceRoot"), stateDir = relativePath(launch.stateDir, "launch.stateDir");
+  need(isAbsolute(image) && isAbsolute(resourceRoot), "launch paths must be absolute");
+  need(stateDir.startsWith(`native-prototype/.runtime/${runId}/`) && stateDir.endsWith("/state"), "state directory must be isolated under this run-id");
+  const env = obj(report.environment, "environment");
+  text(env.os, "environment.os"); text(env.osBuild, "environment.osBuild");
+  integer(env.sessionId, "environment.sessionId", 0);
+  for (const gpu of array(env.gpus, "environment.gpus")) text(gpu, "GPU");
+  for (const game of array(env.games, "environment.games")) text(game, "game");
+  const displays = array(env.displays, "environment.displays").map(value => {
+    const display = obj(value, "display"); text(display.id, "display.id");
+    for (const key of ["width", "height", "dpiX", "dpiY"]) integer(display[key], `display.${key}`);
+    return display;
+  });
+  need(displays.length >= 2 && new Set(displays.map(d => `${d.dpiX}/${d.dpiY}`)).size >= 2, "mixed-DPI required case has no mixed-DPI environment");
+  const artifacts: FileIdentity[] = [], seenCases = new Set<string>();
+  for (const value of array(report.cases, "cases")) {
+    const result = obj(value, "case"), id = text(result.id, "case.id");
+    need((REQUIRED_CASES as readonly string[]).includes(id) && !seenCases.has(id), `unknown or duplicate case ${id}`);
+    seenCases.add(id);
+    need(["passed", "failed", "blocked", "skipped"].includes(String(result.status)), `invalid case status ${id}`);
+    text(result.notes, `case ${id} notes`);
+    need(result.status === "passed", `required case ${id} is ${result.status}; release blocked`);
+    const evidence = files(result.artifacts, `case ${id} artifacts`);
+    for (const artifact of evidence) need(artifact.path.startsWith(`native-prototype/.runtime/${runId}/`), `artifact outside this run-id: ${artifact.path}`);
+    artifacts.push(...evidence);
+  }
+  for (const id of REQUIRED_CASES) need(seenCases.has(id), `missing required case ${id}`);
+  const cleanup = obj(report.cleanup, "cleanup");
+  for (const key of ["appExited", "bridgeExited", "presentmonExited", "etwQuerySucceeded", "etwQueryComplete"]) need(cleanup[key] === true, `cleanup unconfirmed: ${key}`);
+  for (const key of ["remainingOwnedEtw", "unknownOwnedEtw", "cleanupErrors"]) need(Array.isArray(cleanup[key]) && cleanup[key].length === 0, `owned ETW cleanup unconfirmed: ${key}`);
+  const allFiles = [...inputs, ...payload, ...artifacts], unique = new Map<string, FileIdentity>();
+  for (const file of allFiles) {
+    const prior = unique.get(file.path.toLowerCase());
+    need(!prior || (prior.path === file.path && prior.sha256 === file.sha256 && prior.bytes === file.bytes), `conflicting file identity ${file.path}`);
+    unique.set(file.path.toLowerCase(), file);
+  }
+  return { revision, files: [...unique.values()], inputs, artifacts, payload, app, image, resourceRoot, stateDir, bunVersion: text(tools.bun, "bun"), runId };
+}
+
+export function sha256(bytes: ArrayBuffer): string {
+  return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+}
+export async function verifyIdentities(root: string, identities: FileIdentity[]): Promise<void> {
+  for (const entry of identities) {
+    const path = await resolveContainedFile(root, entry.path);
+    const bytes = await Bun.file(path).arrayBuffer();
+    need(bytes.byteLength === entry.bytes && sha256(bytes) === entry.sha256.toLowerCase(), `file changed: ${entry.path}`);
+  }
+}
+function git(root: string, args: string[]): string {
+  const result = Bun.spawnSync(["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-C", root, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 15_000 });
+  need(result.exitCode === 0 && !result.exitedDueToTimeout, `git check failed: ${result.stderr?.toString() ?? "unknown"}`);
+  return result.stdout!.toString().trim();
+}
+function samePath(a: string, b: string): boolean {
+  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+async function canonicalDirectory(root: string, relative: string): Promise<string> {
+  const expected = resolve(await realpath(root), relativePath(relative, "directory"));
+  const actual = await realpath(expected);
+  need(samePath(actual, expected) && (await lstat(expected)).isDirectory(), `redirected or non-directory path: ${relative}`);
+  return actual;
+}
+
+/** No symlinks/junctions or unrecorded sidecars in an assembled runtime payload. */
+export async function verifyPayloadClosure(root: string, appPath: string, payload: FileIdentity[]): Promise<void> {
+  const relativeRoot = posix.dirname(relativePath(appPath, "app"));
+  const assembled = await canonicalDirectory(root, relativeRoot);
+  const expected = new Set(payload.map(file => relativePath(file.path, "payload")));
+  const actual = new Set<string>();
+  async function visit(directory: string, relative: string): Promise<void> {
+    for (const item of await readdir(directory, { withFileTypes: true })) {
+      const path = `${relative}/${item.name}`;
+      need(!["node_modules", "bun.exe", "node.exe"].includes(item.name.toLowerCase()), `development runtime in payload: ${path}`);
+      need(!item.isSymbolicLink(), `payload links are not allowed: ${path}`);
+      if (item.isDirectory()) await visit(await canonicalDirectory(root, path), path);
+      else {
+        need(item.isFile(), `payload is not a regular file: ${path}`);
+        const file = await resolveContainedFile(root, path);
+        need(samePath(file, resolve(await realpath(root), path)), `redirected payload file: ${path}`);
+        need((await lstat(file)).nlink === 1, `payload hard links or unknown link count: ${path}`);
+        actual.add(path);
+      }
+    }
+  }
+  await visit(assembled, relativeRoot);
+  need(actual.size === expected.size && [...actual].every(path => expected.has(path)), "assembled payload file set differs from manifest (missing or extra sidecars)");
+}
+
+/** Run artifacts/state must be this run's actual files, not aliases into old runs. */
+export async function verifyRunIsolation(root: string, runId: string, stateDir: string, artifacts: FileIdentity[]): Promise<void> {
+  need(/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,100}$/.test(runId), "invalid runId");
+  const runRoot = `native-prototype/.runtime/${runId}`;
+  await canonicalDirectory(root, runRoot);
+  need(stateDir.startsWith(`${runRoot}/`) && stateDir.endsWith("/state"), "state directory outside this run-id");
+  await canonicalDirectory(root, stateDir);
+  for (const entry of [...artifacts, { path: `${stateDir}/settings.json` }]) {
+    need(entry.path.startsWith(`${runRoot}/`), "artifact outside this run-id");
+    const actual = await resolveContainedFile(root, entry.path);
+    need(samePath(actual, resolve(await realpath(root), entry.path)), `redirected run file: ${entry.path}`);
+    need((await lstat(actual)).nlink === 1, `run hard links or unknown link count: ${entry.path}`);
+  }
+}
+
+export function validateTrackedInputs(listing: string, inputs: FileIdentity[]): void {
+  for (const line of listing.split("\0").filter(Boolean)) {
+    need(line.startsWith("H "), `unsupported Git file flags (assume-unchanged/skip-worktree): ${line}`);
+    const path = line.slice(2);
+    need(inputs.some(file => file.path === path), `tracked source missing from frozen inputs: ${path}`);
+  }
+}
+
+export async function verifyEvidence(root: string, candidatePath: string, reportPath: string): Promise<{ status: "passed"; runId: string; candidateSha256: string }> {
+  const manifestFile = await resolveContainedFile(root, candidatePath), reportFile = await resolveContainedFile(root, reportPath);
+  const raw = await Bun.file(manifestFile).arrayBuffer(), reportBytes = await Bun.file(reportFile).arrayBuffer();
+  need(raw.byteLength <= 8 * 1024 * 1024 && reportBytes.byteLength <= 8 * 1024 * 1024, "evidence JSON too large");
+  const candidateHash = sha256(raw);
+  const binding = validateBinding(JSON.parse(new TextDecoder().decode(raw)), JSON.parse(new TextDecoder().decode(reportBytes)), candidateHash);
+  const canonicalRoot = await realpath(root);
+  need(samePath(await realpath(git(root, ["rev-parse", "--show-toplevel"])), canonicalRoot), "root is not repository root");
+  need(git(root, ["rev-parse", "HEAD"]) === binding.revision, "current revision differs from frozen candidate");
+  need(git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "working tree is not clean; do not certify another source state");
+  need(Bun.version === binding.bunVersion, "Bun version differs from candidate toolchain");
+  validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
+  await verifyPayloadClosure(root, binding.app.path, binding.payload);
+  await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
+  await verifyIdentities(root, binding.files);
+  const appPath = await resolveContainedFile(root, binding.app.path);
+  need(samePath(await realpath(binding.image), appPath), "recorded launched image differs from candidate app");
+  need(samePath(await realpath(binding.resourceRoot), dirname(appPath)), "resourceRoot must be the assembled candidate directory");
+  // Recheck JSON and identities after reads: accidental edits during validation cannot pass.
+  need(sha256(await Bun.file(manifestFile).arrayBuffer()) === candidateHash, "candidate changed during verification");
+  need(sha256(await Bun.file(reportFile).arrayBuffer()) === sha256(reportBytes), "report changed during verification");
+  await verifyIdentities(root, binding.files);
+  await verifyPayloadClosure(root, binding.app.path, binding.payload);
+  await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
+  validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
+  need(git(root, ["rev-parse", "HEAD"]) === binding.revision && git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "source changed during verification");
+  return { status: "passed", runId: binding.runId, candidateSha256: candidateHash };
+}
+if (import.meta.main) {
+  try {
+    const [root, candidate, report, ...extra] = Bun.argv.slice(2);
+    need(root && candidate && report && extra.length === 0, "usage: bun tools/evidence.ts ABSOLUTE_REPO_ROOT RELATIVE_CANDIDATE_JSON RELATIVE_REPORT_JSON");
+    console.log(JSON.stringify(await verifyEvidence(root, candidate, report), null, 2));
+  } catch (error) {
+    console.error(JSON.stringify({ status: "blocked", reason: error instanceof Error ? error.message : String(error) }));
+    process.exitCode = 1;
+  }
+}

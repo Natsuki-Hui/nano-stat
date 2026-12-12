@@ -22,19 +22,14 @@ const MODULES: &[(&str, &str)] = &[
     ("pub", "types"),
 ];
 
-/// Repo-relative location of the parked WebView2 application (`native/app/` at
-/// the repo root). Only its hardware collector sources are read; everything else
-/// in that tree -- the React frontend, the Tauri shell around `lib.rs`/`main.rs`,
-/// the bundled PresentMon -- is build material this prototype does not use.
+/// Repo-relative native source tree. Only its hardware collector sources are read.
 const SOURCE_APP: &str = "native";
 /// 资源根在源码根下的一级子目录：`<manifest>/../native/app`。原 Tauri crate 的
 /// `CARGO_MANIFEST_DIR` 就是这一层，`tools/PresentMon-…` 与 `lhm-bridge.exe` 都在它下面。
 const RESOURCE_SUBDIR: &str = "app";
-/// WebView2-side frontend directory inside `SOURCE_APP`; the adapter never enters it.
 /// Hardware sources inside `SOURCE_APP`, i.e. `<manifest>/../native/app/src/hardware`.
 const SOURCE_HARDWARE: &str = "app/src/hardware";
-/// 资源根（桥与 `tools/PresentMon-…` 所在目录）：`<manifest>/../native/app`。
-/// `mod.rs` of the hardware module, relative to the app root (`native/`).
+/// `mod.rs` of the hardware module, relative to the native source root.
 const SOURCE_MODULE: &str = "app/src/hardware/mod.rs";
 
 /// Called by the prototype's build.rs. No dependency on Tauri, Slint, or build libraries.
@@ -74,17 +69,17 @@ fn prepare_setup() -> Result<(), String> {
         "cargo:rustc-env=NANOSTAT_CORE_RESOURCE_ROOT={}",
         display_path(&resource_root)?
     );
-    println!(
-        "cargo:rerun-if-changed={}",
-        display_path(&source_root.join(SOURCE_MODULE))?
-    );
-    for (_, name) in MODULES {
-        println!(
-            "cargo:rerun-if-changed={}",
-            display_path(&source_root.join(format!("src/hardware/{name}.rs")))?
-        );
+    for source in source_inputs(&source_root) {
+        println!("cargo:rerun-if-changed={}", display_path(&source)?);
     }
     Ok(())
+}
+
+fn source_inputs(source_root: &Path) -> Vec<PathBuf> {
+    let hardware = source_root.join(SOURCE_HARDWARE);
+    std::iter::once(source_root.join(SOURCE_MODULE))
+        .chain(MODULES.iter().map(|(_, name)| hardware.join(format!("{name}.rs"))))
+        .collect()
 }
 
 fn display_path(path: &Path) -> Result<&str, String> {
@@ -893,6 +888,287 @@ fn adapt_presentmon(source: &str) -> Result<String, String> {
     )?;
     reject_framework(&text, "presentmon.rs adapted")?;
     Ok(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    // Embed the actual read-only sources, not synthetic copies of the expected anchors.
+    // Paths are relative to this file, so both Cargo and standalone rustc need no env! values.
+    const REAL_SOURCES: &[(&str, &str)] = &[
+        ("mod.rs", include_str!("../native/app/src/hardware/mod.rs")),
+        ("api_detect.rs", include_str!("../native/app/src/hardware/api_detect.rs")),
+        ("cpu.rs", include_str!("../native/app/src/hardware/cpu.rs")),
+        ("disk.rs", include_str!("../native/app/src/hardware/disk.rs")),
+        ("display.rs", include_str!("../native/app/src/hardware/display.rs")),
+        ("etw_sessions.rs", include_str!("../native/app/src/hardware/etw_sessions.rs")),
+        ("fps.rs", include_str!("../native/app/src/hardware/fps.rs")),
+        ("frame_stats.rs", include_str!("../native/app/src/hardware/frame_stats.rs")),
+        ("game.rs", include_str!("../native/app/src/hardware/game.rs")),
+        ("gpu.rs", include_str!("../native/app/src/hardware/gpu.rs")),
+        ("lhm.rs", include_str!("../native/app/src/hardware/lhm.rs")),
+        ("memory.rs", include_str!("../native/app/src/hardware/memory.rs")),
+        ("network.rs", include_str!("../native/app/src/hardware/network.rs")),
+        ("presentmon.rs", include_str!("../native/app/src/hardware/presentmon.rs")),
+        ("presentmon_data.rs", include_str!("../native/app/src/hardware/presentmon_data.rs")),
+        ("types.rs", include_str!("../native/app/src/hardware/types.rs")),
+    ];
+
+    const GENERATED: &[&str] = &["hardware_mod.rs", "lhm_native.rs", "presentmon_native.rs"];
+    static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
+
+    fn real_source(name: &str) -> String {
+        REAL_SOURCES.iter().find(|(file, _)| *file == name).unwrap().1.replace("\r\n", "\n")
+    }
+
+    struct Fixture {
+        root: PathBuf,
+        manifest: PathBuf,
+        output: PathBuf,
+    }
+
+    impl Fixture {
+        fn new(crlf: bool) -> Self {
+            let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let mut created = None;
+            for _ in 0..64 {
+                let serial = NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed);
+                let root = std::env::temp_dir().join(format!(
+                    "nanostat-build-adapter-{}-{stamp}-{serial}", std::process::id()
+                ));
+                match fs::create_dir(&root) {
+                    Ok(()) => { created = Some(root.canonicalize().unwrap()); break; }
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("cannot create isolated fixture {}: {error}", root.display()),
+                }
+            }
+            let root = created.expect("cannot reserve a unique adapter fixture");
+            let fixture = Self {
+                manifest: root.join("native-prototype"),
+                output: root.join("out dir"),
+                root,
+            };
+            fs::create_dir(&fixture.manifest).unwrap();
+            fs::create_dir_all(fixture.hardware()).unwrap();
+            for (name, _) in REAL_SOURCES {
+                let text = real_source(name);
+                let text = if crlf { text.replace('\n', "\r\n") } else { text };
+                fixture.write_source(name, &text);
+            }
+            fs::write(fixture.manifest.join("untouched.txt"), "read-only manifest sentinel").unwrap();
+            // Retain only these uniquely created fixtures for diagnosis; never remove shared temp paths.
+            fixture
+        }
+
+        fn source_root(&self) -> PathBuf { self.root.join(SOURCE_APP) }
+        fn hardware(&self) -> PathBuf { self.source_root().join(SOURCE_HARDWARE) }
+        fn write_source(&self, name: &str, text: &str) {
+            fs::write(self.hardware().join(name), text).unwrap();
+        }
+        fn generated(&self, name: &str) -> String {
+            fs::read_to_string(self.output.join(name)).unwrap()
+        }
+        fn assert_rejected(&self, expected: &str) {
+            let before = snapshot(&self.root);
+            let error = prepare_at(&self.manifest, &self.output).unwrap_err();
+            assert!(error.contains(expected), "expected {:?}, got {:?}", expected, error);
+            assert_eq!(snapshot(&self.root), before, "rejection must not emit or overwrite any file");
+        }
+    }
+
+    // Include directories too: a failed transform must not even create OUT_DIR.
+    fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
+        fn visit(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                let relative = path.strip_prefix(root).unwrap().to_owned();
+                if path.is_dir() {
+                    files.insert(relative, None);
+                    visit(root, &path, files);
+                } else {
+                    files.insert(relative, Some(fs::read(path).unwrap()));
+                }
+            }
+        }
+        let mut files = BTreeMap::new();
+        visit(root, root, &mut files);
+        files
+    }
+
+    #[test]
+    fn real_sources_transform_and_preserve_sampling_and_sensor_contract() {
+        let fixture = Fixture::new(false);
+        assert_eq!(prepare_at(&fixture.manifest, &fixture.output).unwrap(), fixture.source_root());
+        let module = fixture.generated("hardware_mod.rs");
+        let original = real_source("mod.rs");
+        let (docs, sampling) = original.split_once(&declaration_block()).unwrap();
+        assert!(module.contains(docs));
+        assert!(module.contains(sampling), "all original sampling bodies must remain verbatim");
+        for (visibility, name) in MODULES {
+            let path = match *name {
+                "lhm" => fixture.output.join("lhm_native.rs"),
+                "presentmon" => fixture.output.join("presentmon_native.rs"),
+                _ => fixture.hardware().join(format!("{name}.rs")),
+            };
+            let declaration = if visibility.is_empty() { format!("mod {name};") }
+                else { format!("{visibility} mod {name};") };
+            assert!(module.contains(&format!("#[path = {:?}]\n{declaration}", display_path(&path).unwrap())));
+        }
+        let lhm = fixture.generated("lhm_native.rs");
+        assert!(lhm.contains("pub fn configure_with_path(path: &Path) -> Result<(), String>"));
+        let original_lhm = real_source("lhm.rs");
+        let sensor_contract = original_lhm.split_once("struct TempSnapshot {").unwrap().1
+            .split_once("/// LHM 桥接状态").unwrap().0;
+        assert!(lhm.contains(sensor_contract));
+        let unchanged_sensors = original_lhm.split_once("pub fn get_gpu_temp()").unwrap().1;
+        assert!(lhm.contains(unchanged_sensors));
+        let pm = fixture.generated("presentmon_native.rs");
+        assert!(!pm.contains("pub fn configure(app:"));
+        assert!(pm.contains("pub fn shutdown() -> Result<(), String>"));
+        assert!(pm.contains("PathBuf::from(env!(\"NANOSTAT_CORE_RESOURCE_ROOT\"))"));
+        for name in GENERATED {
+            reject_framework(&fixture.generated(name), name).unwrap();
+        }
+    }
+
+    #[test]
+    fn rerun_inputs_include_app_and_every_reused_module() {
+        let fixture = Fixture::new(false);
+        let inputs = source_inputs(&fixture.source_root());
+        assert_eq!(inputs.len(), MODULES.len() + 1);
+        assert_eq!(inputs[0], fixture.hardware().join("mod.rs"));
+        for (path, (_, name)) in inputs.iter().skip(1).zip(MODULES) {
+            assert_eq!(path, &fixture.source_root().join(format!("app/src/hardware/{name}.rs")));
+        }
+        assert!(inputs.iter().all(|path| path.is_file()));
+    }
+
+    fn assert_anchor_changes_rejected(name: &str, anchors: &[(&str, &str)]) {
+        let fixture = Fixture::new(false);
+        let original = real_source(name);
+        for (anchor, label) in anchors {
+            assert_eq!(original.matches(anchor).count(), 1, "fixture anchor {label}");
+            fixture.write_source(name, &original.replacen(anchor, "", 1));
+            fixture.assert_rejected(&format!("{label}: expected exactly one original block, found 0"));
+            fixture.write_source(name, &format!("{original}\n{anchor}"));
+            fixture.assert_rejected(&format!("{label}: expected exactly one original block, found 2"));
+        }
+    }
+
+    #[test]
+    fn missing_or_duplicate_lhm_anchors_fail_closed() {
+        assert_anchor_changes_rejected("lhm.rs", &[
+            ("use tauri::Manager;\n", "lhm.rs Tauri import"),
+            (ORIGINAL_FIND_BRIDGE, "lhm.rs resource locator"),
+            (ORIGINAL_ENSURE_BRIDGE, "lhm.rs resource initialization"),
+            (ORIGINAL_ENSURE_ALIVE, "lhm.rs restart lifecycle"),
+            ("fn spawn_bridge(path: PathBuf) {", "lhm.rs spawn result"),
+        ]);
+    }
+
+    #[test]
+    fn missing_or_duplicate_presentmon_anchors_fail_closed() {
+        assert_anchor_changes_rejected("presentmon.rs", &[
+            ("use tauri::Manager;\n", "presentmon.rs Tauri import"),
+            (ORIGINAL_PM_CONFIGURE, "presentmon.rs resource locator"),
+            ("pub fn shutdown() {", "presentmon.rs checked shutdown"),
+        ]);
+    }
+
+    #[test]
+    fn missing_or_duplicate_module_declarations_fail_closed() {
+        let fixture = Fixture::new(false);
+        let source = real_source("mod.rs");
+        fixture.write_source("mod.rs", &source.replacen("pub mod cpu;\n", "", 1));
+        fixture.assert_rejected("mod.rs module declarations changed");
+        fixture.write_source("mod.rs", &format!("{source}\npub mod cpu;\n"));
+        fixture.assert_rejected("mod.rs module declarations changed");
+    }
+
+    #[test]
+    fn module_order_changes_fail_closed() {
+        let fixture = Fixture::new(false);
+        let source = real_source("mod.rs").replacen(
+            "pub mod api_detect;\npub mod cpu;\n", "pub mod cpu;\npub mod api_detect;\n", 1,
+        );
+        fixture.write_source("mod.rs", &source);
+        fixture.assert_rejected("mod.rs module declarations changed");
+    }
+
+    #[test]
+    fn declaration_block_must_still_match_exactly() {
+        let fixture = Fixture::new(false);
+        // Same declarations and order, but not the original contiguous exact anchor.
+        let source = real_source("mod.rs").replacen("pub mod cpu;\n", "pub mod cpu;\n\n", 1);
+        fixture.write_source("mod.rs", &source);
+        fixture.assert_rejected("mod.rs declaration block: expected exactly one original block, found 0");
+    }
+
+    #[test]
+    fn crlf_sources_are_normalized_before_exact_matching() {
+        let fixture = Fixture::new(true);
+        for (name, _) in REAL_SOURCES {
+            assert!(fs::read_to_string(fixture.hardware().join(name)).unwrap().contains("\r\n"));
+            assert_eq!(read_source(&fixture.hardware().join(name)).unwrap(), real_source(name));
+        }
+        prepare_at(&fixture.manifest, &fixture.output).unwrap();
+        let lhm = fixture.generated("lhm_native.rs");
+        assert_eq!(lhm, adapt_lhm(&real_source("lhm.rs")).unwrap());
+        assert_eq!(fixture.generated("presentmon_native.rs"), adapt_presentmon(&real_source("presentmon.rs")).unwrap());
+        assert_eq!(fixture.generated("hardware_mod.rs"), adapt_module(
+            &real_source("mod.rs"), &fixture.hardware(), &fixture.output,
+        ).unwrap());
+        assert!(GENERATED.iter().all(|name| !fixture.generated(name).contains('\r')));
+    }
+
+    #[test]
+    fn residual_framework_tokens_in_any_source_fail_closed() {
+        let fixture = Fixture::new(false);
+        for (name, _) in REAL_SOURCES {
+            let source = real_source(name);
+            for token in ["tauri::Runtime", "tauri ::Runtime", "wry::Runtime", "WebView"] {
+                fixture.write_source(name, &format!("{source}\nuse {token};\n"));
+                fixture.assert_rejected("still contains forbidden framework token");
+            }
+            fixture.write_source(name, &source);
+        }
+    }
+
+    #[test]
+    fn successful_transform_writes_only_three_out_dir_files() {
+        let fixture = Fixture::new(false);
+        fs::create_dir(&fixture.output).unwrap();
+        fs::write(fixture.output.join("unrelated.txt"), "must survive").unwrap();
+        for name in GENERATED {
+            fs::write(fixture.output.join(name), "stale generated output").unwrap();
+        }
+        let before = snapshot(&fixture.root);
+        prepare_at(&fixture.manifest, &fixture.output).unwrap();
+        let after = snapshot(&fixture.root);
+        let output_relative = fixture.output.strip_prefix(&fixture.root).unwrap();
+        let generated_paths: Vec<_> = GENERATED.iter().map(|name| output_relative.join(name)).collect();
+        let unchanged = |entries: BTreeMap<PathBuf, Option<Vec<u8>>>| entries.into_iter()
+            .filter(|(path, _)| !generated_paths.contains(path)).collect::<BTreeMap<_, _>>();
+        assert_eq!(unchanged(before), unchanged(after));
+        let mut outputs: Vec<_> = fs::read_dir(&fixture.output).unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+        outputs.sort();
+        assert_eq!(outputs, ["hardware_mod.rs", "lhm_native.rs", "presentmon_native.rs", "unrelated.txt"]);
+        assert!(GENERATED.iter().all(|name| fixture.generated(name) != "stale generated output"));
+    }
+
+    #[test]
+    fn failed_transform_preserves_existing_out_dir_files() {
+        let fixture = Fixture::new(false);
+        fs::create_dir(&fixture.output).unwrap();
+        for name in GENERATED { fs::write(fixture.output.join(name), "previous successful build").unwrap(); }
+        fixture.write_source("presentmon.rs", &format!("{}\nuse wry::Runtime;\n", real_source("presentmon.rs")));
+        fixture.assert_rejected("presentmon.rs adapted still contains forbidden framework token");
+    }
 }
 
 

@@ -3,6 +3,9 @@ param(
   [string]$ShortcutName = 'NanoStat（原生版）',
   [switch]$NoShortcuts
 )
+# Legacy implementation retained for audit only; do not use it to overwrite a daily installation.
+throw 'Legacy installer disabled: it bypasses candidate evidence, backup and version-directory rollback. Follow docs/MIGRATION.md; installation requires separate explicit authorization.'
+
 # 把原生版装成独立的一份，原 WebView2 版与其卸载器完全不动。
 #
 # 运行时需要三个文件在同一目录：主程序、lhm-bridge.exe、tools\PresentMon-2.6.0-x64.exe。

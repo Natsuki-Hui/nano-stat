@@ -5,7 +5,7 @@
   窗口会被系统按位图拉伸，字变糊。
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="NanoStat.Native" version="0.1.0.0" processorArchitecture="*"/>
+  <assemblyIdentity type="win32" name="NanoStat.Native" version="@VERSION@" processorArchitecture="*"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

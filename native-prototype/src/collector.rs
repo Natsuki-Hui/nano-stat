@@ -1,4 +1,6 @@
-//! Process-local native collector lifecycle. Never touches another NanoStat instance.
+//! Process-local native collector lifecycle; shutdown only touches resources held by this process.
+//! Normal-mode startup may reap strictly named sessions of confirmed-dead legacy owners.
+//! Hardware-only mode never enumerates or reaps legacy ETW sessions.
 //! Call start before polling hardware; join/stop polling threads before shutdown.
 
 use crate::hardware;
@@ -6,10 +8,9 @@ use once_cell::sync::Lazy;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const BRIDGE_PATHS: &[&str] = &[
-    "lhm-bridge/bin/Release/net8.0/win-x64/publish/lhm-bridge.exe",
-    "lhm-bridge.exe",
-];
+// Only an explicitly assembled runtime payload is eligible. A diagnostic rebuild
+// under the source tree must never silently supersede the preserved runtime bridge.
+const BRIDGE_PATHS: &[&str] = &["lhm-bridge.exe"];
 const PRESENTMON_PATHS: &[&str] = &["tools/PresentMon-2.6.0-x64.exe"];
 
 /// Configuration/launch information, not a promise that optional sensors or ETW samples exist.
@@ -39,7 +40,7 @@ static RUNTIME: Lazy<Mutex<RuntimeState>> = Lazy::new(|| Mutex::new(RuntimeState
 /// 参数：`resource_root` 由调用方显式给出的资源根，绝不由 cwd 推断或在 PATH 上搜索；
 /// `enable_game_capture` 为 false 时禁用游戏/帧采集（`--hardware-only`）。
 /// 返回：含提权状态、桥是否可用、PresentMon 是否配置成功以及若干提示语的 `RuntimeInfo`。
-/// 副作用：首次调用会创建 LHM 子进程、启动 ETW 会话并初始化运行时钟。
+/// 副作用：首次调用会尝试创建 LHM 子进程并初始化运行时钟；仅游戏采集模式回收旧 ETW 并启动新会话。
 /// 注意：重复调用是幂等的；以不同资源根/模式再调只记提示、不重配；关闭后再调一律拒绝。
 pub fn start(resource_root: &Path, enable_game_capture: bool) -> RuntimeInfo {
     let mut runtime = RUNTIME.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -97,15 +98,13 @@ pub fn start(resource_root: &Path, enable_game_capture: bool) -> RuntimeInfo {
             .push("LHM 已报告 PawnIO 缺失；本实例不安装驱动，硬件基础数据继续显示".into());
     }
 
-    // 回收被强杀实例遗留的自有 ETW 实时会话。放在游戏采集开关之前：
-    // 实时会话名额是系统级资源，哪怕这次以 --hardware-only 启动、不建新会话，
-    // 也不该把上一次强杀留下的名额继续占着。只停"确认已退出"的自有前缀会话，
-    // 权限不足一律放过，不误伤其他实例。
-    let reaped = crate::etw_reap::reap();
-    if !reaped.is_empty() {
-        info.notices
-            .push(format!("已回收残留 ETW 会话：{}", reaped.join("、")));
-    }
+    // 模式门控在调用回收器之前：硬件模式既不枚举，也不停止旧实例 ETW。
+    // 普通模式保留所有失败/部分结果/未知状态，不能把空 stopped 当成“无残留”。
+    reap_legacy_sessions(
+        enable_game_capture,
+        &mut info.notices,
+        crate::etw_reap::reap,
+    );
 
     if enable_game_capture {
         hardware::fps::ensure_fps_monitor();
@@ -130,6 +129,25 @@ pub fn start(resource_root: &Path, enable_game_capture: bool) -> RuntimeInfo {
     }
     runtime.info = info.clone();
     info
+}
+
+/// 把开关和报告投递集中到可注入的逻辑层，测试不调用真实采集或 ETW 清理。
+fn reap_legacy_sessions(
+    enable_game_capture: bool,
+    notices: &mut Vec<String>,
+    reap: impl FnOnce() -> crate::etw_reap::ReapReport,
+) {
+    if !enable_game_capture {
+        return;
+    }
+    let report = reap();
+    if !report.stopped.is_empty() {
+        notices.push(format!(
+            "已回收残留 ETW 会话：{}",
+            report.stopped.join("、")
+        ));
+    }
+    notices.extend(report.notices);
 }
 
 /// Permanently stop only this process's successfully created ETW handles and unique PM session,
@@ -253,16 +271,74 @@ fn token_elevated() -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unpublished_bridge_builds_cannot_replace_runtime_payload() {
+        let root = std::env::temp_dir().join(format!(
+            "nanostat-bridge-roots-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let publish = root.join("lhm-bridge/bin/Release/net8.0/win-x64/publish");
+        std::fs::create_dir_all(&publish).unwrap();
+        std::fs::write(publish.join("lhm-bridge.exe"), b"unverified build fixture").unwrap();
+        assert_eq!(find_resource(&[root.clone()], BRIDGE_PATHS).unwrap(), None);
+        let runtime = root.join("lhm-bridge.exe");
+        std::fs::write(&runtime, b"assembled runtime fixture").unwrap();
+        assert_eq!(
+            find_resource(&[root], BRIDGE_PATHS).unwrap(),
+            Some(runtime.canonicalize().unwrap())
+        );
+    }
+
+    #[test]
+    fn hardware_only_never_invokes_legacy_reaper() {
+        let mut notices = vec!["existing".into()];
+        reap_legacy_sessions(false, &mut notices, || {
+            panic!("hardware-only must not enumerate or stop ETW")
+        });
+        assert_eq!(notices, ["existing"]);
+    }
+
+    #[test]
+    fn normal_mode_keeps_reap_failures_unknowns_and_partial_results() {
+        let diagnostics = vec![
+            "枚举失败".into(),
+            "进程未知".into(),
+            "部分结果".into(),
+            "停止失败".into(),
+        ];
+        let mut notices = Vec::new();
+        let mut calls = 0;
+        reap_legacy_sessions(true, &mut notices, || {
+            calls += 1;
+            crate::etw_reap::ReapReport {
+                stopped: Vec::new(),
+                notices: diagnostics.clone(),
+            }
+        });
+        assert_eq!(calls, 1);
+        assert_eq!(notices, diagnostics);
+        assert!(!notices.iter().any(|notice| notice.contains("已回收")));
+
+        let mut notices = Vec::new();
+        reap_legacy_sessions(true, &mut notices, || crate::etw_reap::ReapReport {
+            stopped: vec!["NanoStatPM-22292-1-123".into()],
+            notices: diagnostics.clone(),
+        });
+        assert!(notices[0].contains("已回收残留 ETW 会话：NanoStatPM-22292-1-123"));
+        assert_eq!(&notices[1..], diagnostics.as_slice());
+    }
+
     /// 回归锁：资源路径必须是固定候选，不允许通过 PATH 或其它工具版本兜底。
     #[test]
     fn fixed_candidates_do_not_search_a_path_or_alternate_tool_version() {
-        assert_eq!(
-            BRIDGE_PATHS,
-            [
-                "lhm-bridge/bin/Release/net8.0/win-x64/publish/lhm-bridge.exe",
-                "lhm-bridge.exe",
-            ]
-        );
+        assert_eq!(BRIDGE_PATHS, ["lhm-bridge.exe"]);
         assert_eq!(PRESENTMON_PATHS, ["tools/PresentMon-2.6.0-x64.exe"]);
         assert!(find_resource(&[], BRIDGE_PATHS).unwrap().is_none());
     }
@@ -273,11 +349,7 @@ mod tests {
         // 由 build.rs 直接给出。早先这里从 `NANOSTAT_CORE_SOURCE_ROOT` 再 `../../..`
         // 上溯，会落到盘符根（`D:\`），测试必然失败——那不是资源缺失。
         let root = PathBuf::from(env!("NANOSTAT_CORE_RESOURCE_ROOT"));
-        assert!(
-            root.is_dir(),
-            "资源根必须是已存在目录：{}",
-            root.display()
-        );
+        assert!(root.is_dir(), "资源根必须是已存在目录：{}", root.display());
         let path = find_resource(&[root.clone()], PRESENTMON_PATHS)
             .unwrap()
             .expect("采集资源树里必须有固定版本的 PresentMon");

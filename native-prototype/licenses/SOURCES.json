@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-12",
+  "scope": "Newly restored direct license inputs only; not a complete distribution license audit.",
+  "inputs": [
+    {
+      "file": "Slint-Royalty-free-2.0.md",
+      "component": "slint",
+      "version": "1.19.1",
+      "source": "https://raw.githubusercontent.com/slint-ui/slint/v1.19.1/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md",
+      "acquisition": "Copied from installed Cargo registry slint-1.19.1 LICENSES after reading the versioned official text.",
+      "sha256": "5167F5056E850419106AB6265EFBDCA7CBA4D99C849D1445CA0BBF6A1E2315FE"
+    },
+    {
+      "file": "Lucide-LICENSE.txt",
+      "component": "lucide-react",
+      "version": "0.563.0",
+      "source": "https://unpkg.com/lucide-react@0.563.0/LICENSE",
+      "version_evidence": "31689e0f2d2dd2fb9c034e49a42f3453e47710b4:package-lock.json packages/node_modules/lucide-react",
+      "acquisition": "Downloaded version-pinned license body over HTTPS; no npm package installed or lifecycle script run. Icon-by-icon equivalence is not certified by this license file.",
+      "sha256": "668DCC52803480E0A026B31140A4CAE668772663CD764E5991D252EEF03F98DB"
+    },
+    {
+      "file": "Noto-Sans-SC-OFL.txt",
+      "component": "Noto Sans SC font license",
+      "version": "OFL-1.1",
+      "source": "repository:fonts/src/LICENSE",
+      "acquisition": "Byte-for-byte copy of the preserved repository license, including Google Inc. attribution. This does not certify the derivative font generation chain.",
+      "sha256": "18AABF190848725E2576EEFB5C29BA06AAC1029D02132252A7F312EAC2E50CF3"
+    },
+    {
+      "file": "NanoStat-MIT.txt",
+      "component": "NanoStat original source",
+      "version": "preserved-2026",
+      "source": "repository:LICENSE",
+      "acquisition": "Byte-for-byte copy of the original Evan Lau MIT notice; project maintainer identity does not replace the original copyright.",
+      "sha256": "B6EBA37E6D13041321D8809FE4A797DEF9C937584280D5F0C64A203A6D74393F"
+    }
+  ],
+  "remaining": [
+    "Regenerate and audit Rust compiled-dependency license coverage for the new build.",
+    "The restored bridge now has a locked diagnostic dependency baseline; resolve its source/protocol mismatch with the preserved EXE before auditing the chosen distribution.",
+    "Keep existing MIT, OFL, PresentMon license and notices; verify every actual payload input during packaging."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "nanostat-dev-tools",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "test": "bun test tools/tests",
+    "typecheck": "tsc --noEmit",
+    "verify:assets": "bun tools/verify-assets.ts",
+    "verify:evidence": "bun tools/evidence.ts",
+    "native:build": "cargo build --release --locked --manifest-path native-prototype/Cargo.toml",
+    "native:test": "cargo test --release --locked --manifest-path native-prototype/Cargo.toml"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "5.9.3"
+  }
+}

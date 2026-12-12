@@ -1,0 +1,122 @@
+# NanoStat 开发工具（Bun）
+
+产品是 **Rust + Slint**；Bun / TypeScript 只用于开发期检查，不进入产品 runtime 或 ZIP。
+没有 React、Vite、WebView、生产 npm 依赖或安装生命周期脚本；没有 `dev` / 原生启动脚本。
+
+## 还原与命令
+
+在仓库根目录使用既有 **Bun 1.4.5**（不安装全局工具）：
+
+```powershell
+# 首次还原并生成文本锁；禁止依赖生命周期脚本
+bun install --ignore-scripts
+# 后续还原必须符合已审阅的锁，不允许自动改锁
+bun install --ignore-scripts --frozen-lockfile
+
+bun test tools/tests/assets.test.ts   # 本资源工具的独立测试
+bun run typecheck                    # tsc --noEmit；只检查 tools/**/*.ts
+bun run verify:assets                # 只读检查资源；JSON 输出；失败 exit 1
+# verify:evidence 必须显式传入 repo、candidate、report，见下方
+bun test tools/tests                 # 所有开发工具测试（含证据负例与打包单元测试）
+
+# 以下只构建/测试原生工程，不启动应用；不是 GUI/游戏验收
+bun run native:build
+bun run native:test
+```
+
+[package.json](../package.json) 精确固定 `typescript@5.9.3` 和 `@types/bun@1.4.5`，
+[bun.lock](../bun.lock) 锁住传递依赖与 integrity。
+版本经 npm registry 查询确认；不用 latest 范围。TypeScript 7.0.2 虽已存在，
+但携带多平台原生可选包；此处采用无依赖的 5.9.3，保持工具层最小。
+安装只还原本地 `node_modules` 并使用 Bun 正常缓存，不改全局配置或既有运行时 EXE。
+
+## 资源检查的实际范围
+
+[verify-assets.ts](verify-assets.ts) 从自身位置定位仓库，**不依赖调用者当前目录**，不接受替代根参数。
+它只读取、求 SHA256、输出检查结果，不执行、复制、覆盖或下载资源。
+
+- [lhm-bridge.exe](../native/app/lhm-bridge.exe)：固定 SHA256
+  `D219BEDD51B40343A04D8297B81738EEA57778AF117CBC3E3E57C8CCC392187C`。
+- [PresentMon-2.6.0-x64.exe](../native/app/tools/PresentMon-2.6.0-x64.exe)：固定 SHA256
+  `B2A706BC6AD475749E3B7E3409263AA1E6906D45BDCF993F6DBC0F660188F1AF`。
+- 原生图标：[app.ico](../native-prototype/assets/app.ico)、
+  [128x128.png](../native-prototype/assets/icons/128x128.png)、
+  [32x32.png](../native-prototype/assets/icons/32x32.png)，以及
+  [common.slint](../native-prototype/ui/common.slint) 引用的 30 个 SVG（工具内明确列出，避免“空目录=通过”）。
+- 字体：[nanostat-sans-bold.ttf](../native-prototype/ui/fonts/nanostat-sans-bold.ttf)
+  仍被 [osd.rs](../native-prototype/src/osd.rs) 的 `include_bytes!` 用于测试字体契约。
+  正式 UI/OSD 使用系统字体；检查保留字体不等于证明其派生来源、授权或进入最终发行包。
+- 许可正文与说明：根 [LICENSE](../LICENSE)、[NanoStat-MIT.txt](../Licenses/NanoStat-MIT.txt)、
+  [PresentMon 许可](../native/app/tools/PresentMon-LICENSE.txt) 和
+  [PresentMon 第三方声明](../native/app/tools/PresentMon-THIRD-PARTY.txt)、
+  [MPL-2.0](../native-prototype/licenses/MPL-2.0.txt)、
+  [Apache-2.0](../native-prototype/licenses/Apache-2.0.txt)、
+  [Rust 第三方清单](../native-prototype/licenses/THIRD-PARTY-RUST.md) 与
+  [NOTICE](../native-prototype/NOTICE.md) 检查非空并输出实际哈希。
+- [SOURCES.json](../native-prototype/licenses/SOURCES.json)：验证当前 `schema_version: 1`、
+  `recorded_on`、`scope`、`remaining` 与非空 `inputs`；每条要求
+  `file/component/version/source/acquisition/sha256`，逐项核对文件和 SHA256。
+  必须包含 Slint / Lucide / Noto OFL / NanoStat MIT 四个已恢复许可记录，不硬编码总条目数；
+  额外输入也逐条核验。缺失、重复（大小写不敏感）、越界、空文件、无效字段、错误哈希均失败，
+  不下载补齐、不自动更新 expected hash、不把未核对内容标为通过。
+
+图标/字体/非 SOURCES 许可只检查存在、regular file、非空，并报告现值 SHA256；
+它们没有建立可信发行哈希基线。本工具不是图像/字体解析器，不宣称格式、来源或许可证合规已审计。
+固定资源集合如随源码改变，须一起审阅此检查器；这里不尝试解析或运行 Rust/Slint。
+
+## 路径与测试边界
+
+[lib/paths.ts](lib/paths.ts) 固定导出：
+
+```typescript
+resolveContainedFile(root: string, relativePath: string): Promise<string>
+```
+
+根必须是本机绝对目录；文件只接受规范 forward-slash 相对路径。
+拒绝绝对路径、盘符/UNC、反斜线、空段、`.`、`..`、Windows ADS/保留设备名及含糊尾部点/空格。
+根与目标都 `realpath`，以 canonical 根检查 containment（Windows 路径比较考虑大小写），
+拒绝越界链接和非 regular file；根内链接允许。它不是抵御并发文件系统替换的沙箱，
+检查期间应保持输入树不变；不修改 ACL、不提权。
+
+[tests/assets.test.ts](tests/assets.test.ts) 使用 Bun 原生 `bun:test` 和独占系统 temp fixture，
+只清理本次新建的唯一 temp 目录，不拿仓库资源做可写 fixture。
+覆盖合法/缺失/空资源、哈希错、相对根、路径遍历、Windows 大小写、内部链接与外部 symlink/junction、
+许可 schema/元数据/缺项/新增项/重复/遍历。
+系统若不给 symlink 权限，仅相关测试明确 **SKIP** 并输出原因，不伪装 PASS。
+不执行传感器、驱动、GUI、UAC、ETW 或真实 EXE。
+
+## 同候选证据与打包入口
+
+[evidence.ts](<evidence.ts>)只读验证 `schemaVersion = policyVersion = 1` 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L433>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
+
+以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
+
+```powershell
+$repo = 'C:\Users\16781\Documents\GitHub\nano-stat'
+bun tools/evidence.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'native-prototype/.runtime/acceptance-EXAMPLE/report.json'
+
+# 默认只读，不创建 dist 目录
+pwsh -NoProfile -File native-prototype/scripts/package-native.ps1 `
+  -Candidate 'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  -Report 'native-prototype/.runtime/acceptance-EXAMPLE/report.json'
+# 只有显式增加 -CreateArchive 才写 ZIP；输入若未全部通过则拒绝
+```
+
+[安全打包脚本](<../native-prototype/scripts/package-native.ps1>)打开只读共享句柄，校验原始 candidate/report hash、所有绑定文件和 ZIP 内的逐项 bytes/hash；只打包已验收 payload，不临时补资源、不重建。使用 CreateNew 和不覆盖重命名，碰到既有产物拒绝，失败 partial 保留。不安装、不启动产品、不公开上传。程序/配置分离回滚见 [迁移计划](<../docs/MIGRATION.md#L93>)。
+
+[证据测试](<tests/evidence.test.ts>)、[打包入口测试](<tests/package-script.test.ts>)仅使用独占临时夹具、合成 ZIP 和真实门禁负例；它们不生成真实 passed 验收，也不运行旧安装/前台脚本。门禁只证明本地字节绑定一致，不能验证截图内容、人工操作真实性或许可结论；必须先审查原始动作时间线。
+
+## 不是发布许可证
+
+**源码回归 ≠ 发布验收。** 即使 `ok: true`，报告也始终明确 `release: "blocked"`：
+桥的二进制来源/源码协议等价未解决；Rust/NativeAOT 完整许可与字体派生链需要单独审计；
+真实前台验收需要主人单独明确授权。不得把资源完整性通过解释成桥来源已证明、
+许可义务全满足、用户体验验收完成或允许发布。
+
+API 依据：Context7 查询 Bun 1.4.5，返回最近可用 1.4.2 文档（本机以 1.4.5 实测）：
+[TypeScript](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/guides/runtime/typescript.mdx)、
+[原生测试](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/test/writing-tests.mdx)、
+[禁用生命周期](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lifecycle.mdx)、
+[锁文件](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lockfile.mdx)。
