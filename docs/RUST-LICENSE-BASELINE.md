@@ -311,7 +311,7 @@ $collectorArgs = @(
 - 新 [库存 manifest](<../native-prototype/.runtime/rust-supplement-20261212-1526/bundle/SOURCES.json>) SHA-256 `00496B4018621B72EF881B8A401AC80F8C48B1B31D85E91CB286F166B98B6DD5`；[write](<../native-prototype/.runtime/rust-supplement-20261212-1526/write.log>)、[check](<../native-prototype/.runtime/rust-supplement-20261212-1526/check.log>)均 **exit 1**，按预期保持 blocked，不是输入错误或发行成功。
 - 322 组件、579 份 crate 原始文本保持不变；逐组件比较原生 files、selected_license、selected_body_candidates 与第 8 节一致。
 - 六个组件新增 **25 份按包归档的外部副本（17 份去重原文）**；root 对全部外部副本重新计算 SHA-256，与清单一致。
-- 现在为 **88 条阻塞、73 个组件**：9 项仍缺正文候选，6 项有外部正文待审，6 项新增外部适用/归属审阅，67 项 OR 未决。第 8 节的 82 是未接入外部审阅维度的历史计数；本轮不是增加六个缺失组件，也没有把找到材料伪装成通过。
+- 现在为 **88 条阻塞、73 个组件**：9 项仍缺正文候选，6 项有外部正文待审，6 项新增外部适用/归属审阅，67 项 OR 未决。第 8 节的 82 是未接入外部审阅维度的历史计数；本轮不是增加六个缺失组件，也没有把找到材料伪装成通过。虽另已为 NVML 两精确版本完成固定提交来源审阅并验证缓存原包 checksum 与 Cargo.lock 一致（详见 [NVML 来源绑定](<NVML-SOURCE-BINDING.md>)），NVML 材料未纳入本次 `SUPPLEMENT.json`；来源线索并非原始包内许可正文，9 项“本地未匹配正文”计数不变。
 
 复核可在第 7 节命令基础上将 out 改为本节独占 bundle，并追加：
 
