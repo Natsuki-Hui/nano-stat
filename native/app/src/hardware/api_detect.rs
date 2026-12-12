@@ -1,0 +1,897 @@
+//! 前台进程图形接口与帧生成配置证据。
+//!
+//! API 优先使用目标进程的 ETW provider 活动；只有单一图形模块时才采用有限的
+//! 模块证据。混合模块不能区分预加载、探测、包装层与渲染后端，保持未知或 DXGI。
+//! 安装目录仅说明部署了什么，不参与 API 判定，也不证明 FG 已开启。
+//!
+//! FG 状态表示已识别配置中的明确开关，不表示运行时已生效或正在产出生成帧。
+//! 模组配置可能需要重启，游戏也可能拒绝该配置；SDK、安装记录不代替开关。
+//! 模块及配置探测按 PID 有限节流，成功、关闭和未知均定期刷新；ETW 每次读取。
+
+use once_cell::sync::Lazy;
+use std::collections::HashSet;
+use std::path::Path;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE,
+};
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, MODULEENTRY32W, TH32CS_SNAPMODULE,
+    TH32CS_SNAPMODULE32,
+};
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+
+use super::fps;
+
+const REFRESH_INTERVAL: Duration = Duration::from_secs(3);
+const MAX_CONFIG_BYTES: u64 = 64 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct FgConfig {
+    enabled: Option<bool>,
+    selected_type: Option<&'static str>,
+}
+
+impl FgConfig {
+    /// 只有配置明确开启时才返回已识别的技术选择。
+    fn enabled_type(self) -> Option<&'static str> {
+        if self.enabled == Some(true) {
+            self.selected_type
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct InstallEvidence {
+    // 仅用于诊断：即使只有一家 SDK，也不能据此推出开启或所选技术。
+    deployment_candidates: Vec<&'static str>,
+    config: FgConfig,
+    config_source: Option<&'static str>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Snapshot {
+    module_api: Option<&'static str>,
+    /// 能明确标识主渲染器的模块，比同进程内的辅助 API 运行时事件更可靠。
+    renderer_api: Option<&'static str>,
+    install: Option<InstallEvidence>,
+    /// 进程内 FG 运行库证据，与配置层独立。
+    fg_module: Option<FgModule>,
+}
+
+/// 帧生成模块证据：只证明对应 FG 运行库已加载，不证明本帧真的插了帧。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FgModule {
+    Dlss,
+    Fsr,
+    Xess,
+}
+
+impl FgModule {
+    fn label(self) -> &'static str {
+        match self {
+            FgModule::Dlss => "DLSS FG",
+            FgModule::Fsr => "FSR FG",
+            FgModule::Xess => "XeSS FG",
+        }
+    }
+}
+
+/// 帧生成结论来源，调用方据此决定证据强度。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FgEvidence {
+    /// 第三方模组配置明确写出的开关：只说明配置，不代表运行时已插帧。
+    Config,
+    /// 进程内已加载对应 FG 运行库：运行时证据。
+    Module,
+}
+
+#[derive(Default)]
+struct ProbeCache {
+    pid: Option<u32>,
+    sampled_at: Option<Instant>,
+    snapshot: Snapshot,
+}
+
+impl ProbeCache {
+    /// PID 变化或节流到期时重新采集模块及配置。
+    fn due(&self, pid: u32, now: Instant) -> bool {
+        self.pid != Some(pid)
+            || self.sampled_at.map_or(true, |last| {
+                now.saturating_duration_since(last) >= REFRESH_INTERVAL
+            })
+    }
+
+    /// 原子更新同一 PID 对应的缓存快照。
+    fn store(&mut self, pid: u32, now: Instant, snapshot: Snapshot) {
+        self.pid = Some(pid);
+        self.sampled_at = Some(now);
+        self.snapshot = snapshot;
+    }
+}
+
+static CACHE: Lazy<Mutex<ProbeCache>> = Lazy::new(|| Mutex::new(ProbeCache::default()));
+
+#[derive(Clone, Copy, Debug, Default)]
+struct RuntimeHits {
+    d3d12: bool,
+    d3d11: bool,
+    d3d9: bool,
+    present: bool,
+}
+
+/// 获取当前目标的近期运行时活动线索，不将其当作主交换链证明。
+fn runtime_hits() -> RuntimeHits {
+    // 这些标记由 fps 随目标 PID 切换重置；调用方须先设置同一目标 PID。
+    RuntimeHits {
+        d3d12: fps::d3d12_provider_hit(),
+        d3d11: fps::d3d11_provider_hit(),
+        d3d9: fps::d3d9_provider_hit(),
+        present: fps::present_provider_hit(),
+    }
+}
+
+/// ETW 运行时活动优先，模块单一只作降级线索；不接收目录 SDK 作为 API 证据。
+fn select_api(hits: RuntimeHits, module_api: Option<&'static str>) -> Option<&'static str> {
+    if hits.d3d12 && (hits.d3d11 || hits.d3d9) {
+        // 混合活动既可能是包装层，也可能是能力探测；没有主渲染链归因就不猜 DX12。
+        hits.present.then_some("DXGI")
+    } else if hits.d3d12 {
+        Some("DX12")
+    } else if hits.d3d11 && hits.d3d9 {
+        // 两种运行时都有活动且无 D3D12 证据，缺少主渲染链路归属，不能猜。
+        hits.present.then_some("DXGI")
+    } else if hits.d3d11 {
+        Some("DX11")
+    } else if hits.d3d9 {
+        Some("DX9")
+    } else {
+        module_api.or_else(|| hits.present.then_some("DXGI"))
+    }
+}
+
+/// 少数包装器会明确提供主渲染器模块；这比同时加载的 DXGI/D3D 兼容层更有判别力。
+/// Longshot 的 `longshot_vk.dll` 是其 Vulkan 渲染器（其运行日志也标记 renderer Vulkan）。
+fn explicit_renderer_api(module: &str) -> Option<&'static str> {
+    match module.to_ascii_lowercase().as_str() {
+        "longshot_vk.dll" => Some("Vulkan"),
+        _ => None,
+    }
+}
+
+/// 明确的渲染器模块优先于同一进程中为互操作/辅助功能加载的 API 运行时。
+fn select_api_with_renderer(
+    hits: RuntimeHits,
+    module_api: Option<&'static str>,
+    renderer_api: Option<&'static str>,
+) -> Option<&'static str> {
+    renderer_api.or_else(|| select_api(hits, module_api))
+}
+
+/// 返回 (图形接口线索, 已识别 FG 配置)。ETW 不缓存，配置最多沿用一个节流窗口。
+fn ensure(pid: Option<u32>) -> (Option<&'static str>, FgConfig) {
+    let (api, config, _) = ensure_full(pid);
+    (api, config)
+}
+
+/// 在配置结论之外附带证据来源与模块命中的技术，供调用方区分证据强度。
+fn ensure_full(
+    pid: Option<u32>,
+) -> (
+    Option<&'static str>,
+    FgConfig,
+    Option<(FgModule, FgEvidence)>,
+) {
+    let Some(pid) = pid.filter(|p| *p != 0 && *p != std::process::id()) else {
+        *CACHE.lock().unwrap() = ProbeCache::default();
+        return (None, FgConfig::default(), None);
+    };
+    let snapshot = {
+        // 合并 PID、时间和结果为一把锁，避免并发调用把不同 PID 的缓存拼接。
+        let mut cache = CACHE.lock().unwrap();
+        let now = Instant::now();
+        if cache.due(pid, now) {
+            let (module_api, renderer_api, fg_module) = scan_modules(pid);
+            let snapshot = Snapshot {
+                module_api,
+                renderer_api,
+                install: scan_install_dir(pid),
+                fg_module,
+            };
+            cache.store(pid, now, snapshot);
+        }
+        cache.snapshot.clone()
+    };
+    let config = snapshot.install.map(|e| e.config).unwrap_or_default();
+    // 配置明确开启时以配置为准；仅有模块命中时给出更弱的运行时证据。
+    let evidence = match (config.enabled_type(), snapshot.fg_module) {
+        (Some(name), _) => module_from_label(name).map(|module| (module, FgEvidence::Config)),
+        (None, Some(module)) => Some((module, FgEvidence::Module)),
+        (None, None) => None,
+    };
+    (
+        select_api_with_renderer(runtime_hits(), snapshot.module_api, snapshot.renderer_api),
+        config,
+        evidence,
+    )
+}
+
+/// 检测目标进程的 API 线索；ETW provider 活动也不保证它是唯一主渲染后端。
+/// 无命中且模块混合或不可读时返回 None；仅 Present 命中时可退回 DXGI。
+pub fn detect(pid: Option<u32>) -> Option<&'static str> {
+    ensure(pid).0
+}
+
+/// 已识别配置中的 FG 开关：明确开启/关闭为 true/false，缺失、无效为 None。
+/// 这不是运行时生效检测；例如模组关闭不能证明游戏原生 FG 管线也已关闭。
+pub fn fg_enabled(pid: Option<u32>) -> Option<bool> {
+    ensure(pid).1.enabled
+}
+
+/// 仅配置明确开启、且明确选择已识别技术时返回类型；不由 DLL 名称补全。
+/// 开关为关、selector 未知或无法读取配置时返回 None，不承诺实际产出生成帧。
+pub fn fg_type(pid: Option<u32>) -> Option<&'static str> {
+    ensure(pid).1.enabled_type()
+}
+
+/// 帧生成的证据结论；原生 FG（无模组配置文件）只能落到 Module 这一档。
+/// 返回 None 表示既无可读配置、也不在进程模块里见到任何 FG 运行库。
+pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
+    let (_, config, evidence) = ensure_full(pid);
+    // 显式配置为关时不下沉到模块证据：用户关的就是关的。
+    if config.enabled == Some(false) && config.enabled_type().is_none() {
+        return None;
+    }
+    evidence.map(|(module, source)| (module.label(), source))
+}
+
+/// 配置里写明的技术名映射回模块枚举，供证据来源统一。
+fn module_from_label(label: &'static str) -> Option<FgModule> {
+    match label {
+        "DLSS FG" => Some(FgModule::Dlss),
+        "FSR FG" => Some(FgModule::Fsr),
+        "XeSS FG" => Some(FgModule::Xess),
+        _ => None,
+    }
+}
+
+/// 诊断通道分开报告模块线索、部署候选、配置开关和目标 ETW 活动，不混称实测渲染。
+#[doc(hidden)]
+#[allow(dead_code)]
+pub fn diag_channels(pid: u32) -> String {
+    let (modules, renderer_api, fg_module) = scan_modules(pid);
+    let dir = scan_install_dir(pid);
+    let hits = runtime_hits();
+    let signal = fg_signal(Some(pid));
+    format!(
+        "modules={:?} renderer_api={:?} fg_module={:?} fg_signal={:?} install_dir={:?} fg_config_source={:?} fg_config={:?} d3d12_hit={} d3d11_hit={} d3d9_hit={} present_hit={} api={:?} fg_semantics=configured_or_module_not_perframe",
+        modules, renderer_api, fg_module, signal, dir.as_ref().map(|e| &e.deployment_candidates),
+        dir.as_ref().and_then(|e| e.config_source), dir.as_ref().map(|e| e.config),
+        hits.d3d12, hits.d3d11, hits.d3d9, hits.present,
+        select_api_with_renderer(hits, modules, renderer_api),
+    )
+}
+
+/// 模块加载不是逐帧渲染证据；仅一种候选时给有限线索，多种候选不设优先级。
+fn classify_modules(
+    has_vulkan: bool,
+    has_d3d12: bool,
+    has_d3d11: bool,
+    has_d3d9: bool,
+    has_opengl: bool,
+) -> Option<&'static str> {
+    let candidates = [
+        (has_vulkan, "Vulkan"),
+        (has_d3d12, "DX12"),
+        (has_d3d11, "DX11"),
+        (has_d3d9, "DX9"),
+        (has_opengl, "OpenGL"),
+    ];
+    let mut loaded = candidates.iter().filter(|(present, _)| *present);
+    let api = loaded.next()?.1;
+    if loaded.next().is_none() {
+        Some(api)
+    } else {
+        None
+    }
+}
+
+/// 枚举已加载模块；快照失败或枚举失败保持未知，磁盘 SDK / 代理文件存在不参与本通道。
+/// 返回的渲染器标记仅认明确的已知后端模块；普通 Vulkan/D3D 模块组合仍保持未知。
+fn scan_modules(pid: u32) -> (Option<&'static str>, Option<&'static str>, Option<FgModule>) {
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
+        if snap.is_null() || snap == INVALID_HANDLE_VALUE {
+            return (None, None, None);
+        }
+        let mut entry = MODULEENTRY32W {
+            dwSize: std::mem::size_of::<MODULEENTRY32W>() as u32,
+            ..std::mem::zeroed()
+        };
+        let mut has_vulkan = false;
+        let mut has_d3d12 = false;
+        let mut has_d3d11 = false;
+        let mut has_d3d9 = false;
+        let mut has_opengl = false;
+        let mut renderer_api = None;
+        // 一家命中即算该技术已加载；同时加载多家时不猜主用哪家。
+        let mut fg_dlss = false;
+        let mut fg_fsr = false;
+        let mut fg_xess = false;
+        if Module32FirstW(snap, &mut entry) != 0 {
+            loop {
+                match module_name(&entry).as_str() {
+                    "vulkan-1.dll" => has_vulkan = true,
+                    "d3d12.dll" => has_d3d12 = true,
+                    // D3D10 保留现有 DX11 显示分组，但不将 d3d11on12.dll 包装层当 D3D11。
+                    "d3d11.dll" | "d3d10.dll" | "d3d10_1.dll" => has_d3d11 = true,
+                    "d3d9.dll" => has_d3d9 = true,
+                    "opengl32.dll" => has_opengl = true,
+                    // FG 运行库：加载即说明游戏启动了该技术的帧生成管线。
+                    "nvngx_dlssg.dll" | "sl.dlss_g.dll" => fg_dlss = true,
+                    "amd_fidelityfx_framegeneration_dx12.dll" => fg_fsr = true,
+                    "libxess_fg.dll" => fg_xess = true,
+                    // Longshot 日志确认该模块是主 Vulkan 渲染器；其 NGX/互操作可能
+                    // 同时加载 D3D 运行库，不能据此覆盖 Vulkan 判定。
+                    "longshot_vk.dll" => renderer_api = explicit_renderer_api("longshot_vk.dll"),
+                    _ => {}
+                }
+                if Module32NextW(snap, &mut entry) == 0 {
+                    // 中途枚举失败不是完整模块集合，不能将残缺的单一候选当依据。
+                    if GetLastError() != ERROR_NO_MORE_FILES {
+                        let _ = CloseHandle(snap);
+                        return (None, None, None);
+                    }
+                    break;
+                }
+            }
+        }
+        let _ = CloseHandle(snap);
+        // 只认唯一候选：多家具名加载时无法确定实际插帧方，保持未知不猜。
+        let fg_module = match (fg_dlss, fg_fsr, fg_xess) {
+            (true, false, false) => Some(FgModule::Dlss),
+            (false, true, false) => Some(FgModule::Fsr),
+            (false, false, true) => Some(FgModule::Xess),
+            _ => None,
+        };
+        (
+            classify_modules(has_vulkan, has_d3d12, has_d3d11, has_d3d9, has_opengl),
+            renderer_api,
+            fg_module,
+        )
+    }
+}
+
+/// 读取模块名，不读取目标内存内容。
+fn module_name(entry: &MODULEENTRY32W) -> String {
+    let len = entry
+        .szModule
+        .iter()
+        .position(|&c| c == 0)
+        .unwrap_or(entry.szModule.len());
+    String::from_utf16_lossy(&entry.szModule[..len]).to_lowercase()
+}
+
+/// 读取公开 exe 路径和少量已知配置；失败不伪造 API 或 FG 状态。
+fn scan_install_dir(pid: u32) -> Option<InstallEvidence> {
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() || h == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+        let _ = CloseHandle(h);
+        if ok == 0 || len == 0 {
+            return None;
+        }
+        let exe = String::from_utf16_lossy(&buf[..len as usize]);
+        Some(scan_dir_evidence(Path::new(&exe).parent()?))
+    }
+}
+
+/// 分别收集部署候选及已知配置，不让文件枚举失败抹掉可读配置。
+fn scan_dir_evidence(dir: &Path) -> InstallEvidence {
+    let mut names = HashSet::new();
+    // 目录枚举是独立的部署通道；枚举失败不能挡住已知配置路径的读取。
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries {
+            let Ok(entry) = entry else { continue };
+            names.insert(entry.file_name().to_string_lossy().to_lowercase());
+        }
+    }
+    install_evidence(&names, scan_parent_fg_config(dir))
+}
+
+/// 部署候选与配置互不补全；无配置保持未知，明确的 0 不会被 SDK 存在覆盖。
+fn install_evidence(
+    names: &HashSet<String>,
+    config: Option<(FgConfig, Option<&'static str>)>,
+) -> InstallEvidence {
+    let (config, source) = config.unwrap_or_default();
+    InstallEvidence {
+        deployment_candidates: classify_install_dir(names),
+        config,
+        config_source: source,
+    }
+}
+
+/// 只读已知小型配置文件，不递归扫描游戏内容，也不跟踪运行时内存。
+fn read_config(path: &Path) -> Option<String> {
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_CONFIG_BYTES {
+        return None;
+    }
+    std::fs::read_to_string(path).ok()
+}
+
+/// 查找 exe 目录及上方两层中的 Longshot 游戏开关，最近配置优先（包括关闭或无效）。
+/// 同层/父层模组配置只在未发现游戏配置时使用，不能覆盖明确的游戏关闭项。
+fn scan_parent_fg_config(dir: &Path) -> Option<(FgConfig, Option<&'static str>)> {
+    let layers = dir.ancestors().take(3).map(|d| {
+        let load = |name: &str, parse: fn(&str) -> FgConfig| {
+            let path = d.join(name);
+            // 存在但不可读同样是未知，不退回祖先旧设置或 SDK 候选。
+            path.exists()
+                .then(|| read_config(&path).map(|s| parse(&s)).unwrap_or_default())
+        };
+        let game = load("longshot_options.ini", parse_longshot_config);
+        let mod_config = if game.is_none() {
+            load("dlssg_sm86.ini", parse_sm86_config)
+        } else {
+            None
+        };
+        (game, mod_config)
+    });
+    choose_parent_fg_config(layers)
+}
+
+/// 纯配置层选择：输入从近到远，游戏开关优先；无效的最近文件仍阻止旧文件兜底。
+fn choose_parent_fg_config(
+    layers: impl IntoIterator<Item = (Option<FgConfig>, Option<FgConfig>)>,
+) -> Option<(FgConfig, Option<&'static str>)> {
+    let mut nearest_mod = None;
+    for (game, mod_config) in layers {
+        if let Some(config) = game {
+            return Some((config, Some("longshot_options.ini")));
+        }
+        if nearest_mod.is_none() {
+            nearest_mod = mod_config.map(|config| (config, Some("dlssg_sm86.ini")));
+        }
+    }
+    nearest_mod
+}
+
+/// 安装目录只报告部署类型候选；单家 SDK、模组目录和代理 DLL 均不表示实际开启。
+fn classify_install_dir(names: &HashSet<String>) -> Vec<&'static str> {
+    let has = |n: &str| names.contains(n);
+    let mut candidates = Vec::new();
+    if has("nvngx_dlssg.dll") || has("sl.dlss_g.dll") {
+        candidates.push("DLSS FG SDK");
+    }
+    if has("amd_fidelityfx_framegeneration_dx12.dll") {
+        candidates.push("FSR FG SDK");
+    }
+    if has("libxess_fg.dll") {
+        candidates.push("XeSS FG SDK");
+    }
+    if has("dlssg_sm86") || has("dlssg_sm86.dll") || has("dlssg_sm86.ini") {
+        candidates.push("SM86 mod");
+    }
+    if has("dlssg_to_fsr3.ini") || has("dlssg_to_fsr3_amd_is_better.dll") {
+        candidates.push("DLSSG-to-FSR3 mod");
+    }
+    if has(".rtx-fg-v3") {
+        candidates.push("RTX FG deployment");
+    }
+    if has("d3d12.dll") {
+        candidates.push("D3D12 local DLL");
+    }
+    if has("vulkan-1.dll") {
+        candidates.push("Vulkan local DLL");
+    }
+    candidates
+}
+
+/// 提取最后一个同名 INI 键，支持等号空格、大小写、BOM 与行尾注释。
+/// section=None 用于已知 Longshot 文件的唯一键；模组键必须限定明确节名。
+fn ini_value<'a>(text: &'a str, section: Option<&str>, key: &str) -> Option<&'a str> {
+    let mut current_section = "";
+    let mut value = None;
+    for raw in text.lines() {
+        let line = raw.trim().trim_start_matches('\u{feff}');
+        let end = [line.find(';'), line.find('#'), line.find("//")]
+            .into_iter()
+            .flatten()
+            .min()
+            .unwrap_or(line.len());
+        let line = line[..end].trim();
+        if line.starts_with('[') && line.ends_with(']') {
+            current_section = line[1..line.len() - 1].trim();
+            continue;
+        }
+        let Some((name, val)) = line.split_once('=') else {
+            continue;
+        };
+        if name.trim().eq_ignore_ascii_case(key)
+            && section.map_or(true, |s| current_section.eq_ignore_ascii_case(s))
+        {
+            // 保留空值/无效值，避免被上一条开启配置掩盖。
+            value = Some(val.trim());
+        }
+    }
+    value
+}
+
+/// 解析 Longshot 的明确开关和已有技术选择编码，未知编码不猜。
+fn parse_longshot_config(text: &str) -> FgConfig {
+    let enabled = ini_value(text, None, "frame_generation")
+        .and_then(|v| v.parse::<u32>().ok())
+        .map(|n| n > 0);
+    // 仅映射已有明确格式的 0/1，不将缺失、负数或新 selector 当 FSR。
+    let selected_type = match ini_value(text, None, "frame_generation_by") {
+        Some("0") => Some("DLSS FG"),
+        Some("1") => Some("FSR FG"),
+        _ => None,
+    };
+    FgConfig {
+        enabled,
+        selected_type,
+    }
+}
+
+/// 本机 SM86 配置明确提供 [General] Enabled 与 [FrameGeneration] Engine。
+/// Enabled 是模组开关；Engine 与实际 SDK 文件可能不同，不能由文件名覆盖。
+fn parse_sm86_config(text: &str) -> FgConfig {
+    let enabled = match ini_value(text, Some("General"), "Enabled") {
+        Some("0") => Some(false),
+        Some("1") => Some(true),
+        _ => None,
+    };
+    let selected_type = ini_value(text, Some("FrameGeneration"), "Engine").and_then(|v| {
+        if v.eq_ignore_ascii_case("DLSS") {
+            Some("DLSS FG")
+        } else if v.eq_ignore_ascii_case("XeSS") {
+            Some("XeSS FG")
+        } else {
+            None
+        }
+    });
+    FgConfig {
+        enabled,
+        selected_type,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn set(names: &[&str]) -> HashSet<String> {
+        names.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn mixed_modules_are_not_a_render_backend() {
+        assert_eq!(classify_modules(false, true, true, false, true), None);
+        assert_eq!(classify_modules(false, true, true, false, false), None);
+        assert_eq!(classify_modules(true, false, true, false, false), None);
+        assert_eq!(classify_modules(true, true, false, false, false), None);
+        assert_eq!(classify_modules(false, false, false, false, false), None);
+    }
+
+    #[test]
+    fn single_module_is_only_fallback_evidence() {
+        assert_eq!(
+            classify_modules(false, true, false, false, false),
+            Some("DX12")
+        );
+        assert_eq!(
+            classify_modules(false, false, true, false, false),
+            Some("DX11")
+        );
+        assert_eq!(
+            classify_modules(false, false, false, true, false),
+            Some("DX9")
+        );
+        assert_eq!(
+            classify_modules(true, false, false, false, false),
+            Some("Vulkan")
+        );
+        assert_eq!(
+            classify_modules(false, false, false, false, true),
+            Some("OpenGL")
+        );
+    }
+
+    #[test]
+    fn runtime_precedes_modules_and_mixed_fallback_is_unknown_or_dxgi() {
+        let dx12 = RuntimeHits {
+            d3d12: true,
+            d3d11: true,
+            ..Default::default()
+        };
+        assert_eq!(select_api(dx12, Some("DX11")), None);
+        assert_eq!(
+            select_api(
+                RuntimeHits {
+                    present: true,
+                    ..dx12
+                },
+                Some("DX11")
+            ),
+            Some("DXGI")
+        );
+        assert_eq!(
+            select_api(
+                RuntimeHits {
+                    d3d12: true,
+                    ..Default::default()
+                },
+                None
+            ),
+            Some("DX12")
+        );
+        let dx11 = RuntimeHits {
+            d3d11: true,
+            ..Default::default()
+        };
+        assert_eq!(select_api(dx11, Some("DX12")), Some("DX11"));
+        assert_eq!(select_api(RuntimeHits::default(), None), None);
+        let present = RuntimeHits {
+            present: true,
+            ..Default::default()
+        };
+        assert_eq!(select_api(present, None), Some("DXGI"));
+        let conflict = RuntimeHits {
+            d3d11: true,
+            d3d9: true,
+            ..Default::default()
+        };
+        assert_eq!(select_api(conflict, Some("DX11")), None);
+        assert_eq!(
+            select_api(
+                RuntimeHits {
+                    present: true,
+                    ..conflict
+                },
+                None
+            ),
+            Some("DXGI")
+        );
+    }
+
+    #[test]
+    fn explicit_longshot_vulkan_renderer_wins_over_auxiliary_d3d12_activity() {
+        let module_api = classify_modules(true, true, true, false, false);
+        assert_eq!(
+            module_api, None,
+            "generic Vulkan+D3D modules remain ambiguous"
+        );
+        let renderer_api = explicit_renderer_api("longshot_vk.dll");
+        assert_eq!(renderer_api, Some("Vulkan"));
+        assert_eq!(explicit_renderer_api("vulkan-1.dll"), None);
+
+        // Longshot's Vulkan renderer uses NGX/D3D interop; those D3D runtime events
+        // must not relabel the explicitly identified primary renderer as DX12.
+        let hits = RuntimeHits {
+            d3d12: true,
+            d3d11: true,
+            present: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            select_api_with_renderer(hits, module_api, renderer_api),
+            Some("Vulkan")
+        );
+        // Without the exact renderer marker, keep existing conservative mixed-API behavior.
+        assert_eq!(
+            select_api_with_renderer(hits, module_api, None),
+            Some("DXGI")
+        );
+    }
+
+    #[test]
+    fn all_disk_sdks_are_only_deployment_candidates() {
+        let names = set(&[
+            "d3d12.dll",
+            "vulkan-1.dll",
+            "nvngx_dlssg.dll",
+            "sl.dlss_g.dll",
+            "amd_fidelityfx_framegeneration_dx12.dll",
+            "libxess_fg.dll",
+            "dlssg_sm86",
+            ".rtx-fg-v3",
+        ]);
+        let evidence = install_evidence(&names, None);
+        assert!(evidence.deployment_candidates.contains(&"DLSS FG SDK"));
+        assert!(evidence.deployment_candidates.contains(&"FSR FG SDK"));
+        assert!(evidence.deployment_candidates.contains(&"XeSS FG SDK"));
+        assert_eq!(select_api(RuntimeHits::default(), None), None);
+        assert_eq!(evidence.config.enabled, None);
+        assert_eq!(evidence.config.enabled_type(), None);
+        assert!(classify_install_dir(&set(&["nvngx_dlss.dll", "game.exe"])).is_empty());
+    }
+
+    #[test]
+    fn parent_game_zero_overrides_disk_sdks_and_local_mod_on() {
+        let game_off = parse_longshot_config("frame_generation = 0\nframe_generation_by=0");
+        let mod_on = parse_sm86_config("[General]\nEnabled=1\n[FrameGeneration]\nEngine=XeSS");
+        // exe/bin 层只有模组；父目录 Longshot 关闭是已知游戏设置，不能被模组覆盖。
+        let selected = choose_parent_fg_config([(None, Some(mod_on)), (Some(game_off), None)]);
+        assert_eq!(selected, Some((game_off, Some("longshot_options.ini"))));
+        let evidence = install_evidence(
+            &set(&[
+                "nvngx_dlssg.dll",
+                "libxess_fg.dll",
+                "amd_fidelityfx_framegeneration_dx12.dll",
+                "d3d12.dll",
+            ]),
+            selected,
+        );
+        assert_eq!(evidence.config.enabled, Some(false));
+        assert_eq!(evidence.config.enabled_type(), None);
+        // 最近文件键无效不能退回父目录开启项；只有模组时选最近模组。
+        let unknown = FgConfig::default();
+        assert_eq!(
+            choose_parent_fg_config([(Some(unknown), None), (Some(game_off), None)]),
+            Some((unknown, Some("longshot_options.ini")))
+        );
+        assert_eq!(
+            choose_parent_fg_config([(None, Some(mod_on)), (None, Some(game_off))]),
+            Some((mod_on, Some("dlssg_sm86.ini")))
+        );
+    }
+
+    #[test]
+    fn public_unknown_targets_do_not_use_global_runtime_hits() {
+        for pid in [None, Some(0), Some(std::process::id())] {
+            assert_eq!(detect(pid), None);
+            assert_eq!(fg_enabled(pid), None);
+            assert_eq!(fg_type(pid), None);
+        }
+    }
+
+    #[test]
+    fn longshot_equals_whitespace_comments_and_disabled_override() {
+        let text = "\u{feff}; frame_generation=9\n[Graphics]\n frame_generation = 4 ; 倍率\n frame_generation_by = 0 # 方法\n";
+        let config = parse_longshot_config(text);
+        assert_eq!(config.enabled, Some(true));
+        assert_eq!(config.enabled_type(), Some("DLSS FG"));
+        let disabled = parse_longshot_config(
+            "frame_generation=4\nframe_generation = 0 // 关闭\nframe_generation_by=0",
+        );
+        assert_eq!(disabled.enabled, Some(false));
+        assert_eq!(disabled.enabled_type(), None);
+    }
+
+    #[test]
+    fn unknown_or_missing_selector_never_defaults_to_fsr() {
+        for selector in ["", "2", "99", "-1", "banana"] {
+            let config = parse_longshot_config(&format!(
+                "frame_generation=2\nframe_generation_by={selector}"
+            ));
+            assert_eq!(config.enabled, Some(true));
+            assert_eq!(config.enabled_type(), None);
+        }
+        assert_eq!(
+            parse_longshot_config("frame_generation=2").enabled_type(),
+            None
+        );
+        assert_eq!(
+            parse_longshot_config("frame_generation=2\nframe_generation_by=1").enabled_type(),
+            Some("FSR FG")
+        );
+    }
+
+    #[test]
+    fn invalid_or_missing_switch_is_unknown_not_an_implicit_zero() {
+        for text in [
+            "frame_generation_by=0",
+            "frame_generation=garbage",
+            "frame_generation=",
+            "frame_generation=-1",
+            "frame_generation=2\nframe_generation=",
+        ] {
+            assert_eq!(parse_longshot_config(text).enabled, None);
+            assert_eq!(parse_longshot_config(text).enabled_type(), None);
+        }
+    }
+
+    #[test]
+    fn sm86_engine_selection_overrides_dll_brand_and_honors_sections() {
+        let text = "[General]\n Enabled = 1 ; 模组开关\n[FrameGeneration]\n Engine = XeSS # 技术\n[Other]\nEnabled=0\nEngine=DLSS";
+        let config = parse_sm86_config(text);
+        assert_eq!(config.enabled, Some(true));
+        assert_eq!(config.enabled_type(), Some("XeSS FG"));
+        assert_eq!(
+            parse_sm86_config("[general]\nenabled=1\n[framegeneration]\nengine=dlss")
+                .enabled_type(),
+            Some("DLSS FG")
+        );
+        assert_eq!(
+            parse_sm86_config("[Other]\nEnabled=1\nEngine=XeSS").enabled,
+            None
+        );
+    }
+
+    #[test]
+    fn sm86_disabled_and_invalid_switches_do_not_enable_fg() {
+        let off =
+            parse_sm86_config("[General]\nEnabled=1\nEnabled = 0\n[FrameGeneration]\nEngine=XeSS");
+        assert_eq!(off.enabled, Some(false));
+        assert_eq!(off.enabled_type(), None);
+        for switch in ["", "2", "-1", "unknown"] {
+            let cfg = parse_sm86_config(&format!(
+                "[General]\nEnabled={switch}\n[FrameGeneration]\nEngine=DLSS"
+            ));
+            assert_eq!(cfg.enabled, None);
+            assert_eq!(cfg.enabled_type(), None);
+        }
+        for engine in ["", "FSR", "Auto", "NewEngine"] {
+            let cfg = parse_sm86_config(&format!(
+                "[General]\nEnabled=1\n[FrameGeneration]\nEngine={engine}"
+            ));
+            assert_eq!(cfg.enabled, Some(true));
+            assert_eq!(cfg.enabled_type(), None);
+        }
+    }
+
+    #[test]
+    fn same_pid_cache_refreshes_success_disabled_and_unknown() {
+        let now = Instant::now();
+        let mut cache = ProbeCache::default();
+        assert!(cache.due(42, now));
+        let snapshot = |text: &str| Snapshot {
+            module_api: None,
+            renderer_api: None,
+            fg_module: None,
+            install: Some(InstallEvidence {
+                config: parse_longshot_config(text),
+                ..Default::default()
+            }),
+        };
+        cache.store(
+            42,
+            now,
+            snapshot("frame_generation=2\nframe_generation_by=0"),
+        );
+        assert!(!cache.due(42, now + Duration::from_secs(1)));
+        assert!(cache.due(42, now + REFRESH_INTERVAL));
+        let later = now + REFRESH_INTERVAL;
+        cache.store(
+            42,
+            later,
+            snapshot("frame_generation=0\nframe_generation_by=0"),
+        );
+        assert_eq!(
+            cache.snapshot.install.as_ref().unwrap().config.enabled,
+            Some(false)
+        );
+        assert!(cache.due(42, later + REFRESH_INTERVAL));
+        cache.store(
+            42,
+            later + REFRESH_INTERVAL,
+            snapshot("frame_generation=3\nframe_generation_by=1"),
+        );
+        assert_eq!(
+            cache
+                .snapshot
+                .install
+                .as_ref()
+                .unwrap()
+                .config
+                .enabled_type(),
+            Some("FSR FG")
+        );
+        cache.store(42, later + REFRESH_INTERVAL, Snapshot::default());
+        assert!(cache.due(42, later + REFRESH_INTERVAL * 2));
+        assert!(cache.due(43, later + REFRESH_INTERVAL));
+    }
+}

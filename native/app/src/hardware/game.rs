@@ -1,0 +1,277 @@
+//! 前台游戏窗口启发式筛选：同一 HWND/PID 快照完成判定，不混用两次前台读取。
+use windows_sys::Win32::Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE};
+// MonitorFromWindow/GetMonitorInfoW 不再使用：覆盖率分母改用 GetSystemMetrics
+// （与 GetWindowRect 同为 DPI 逻辑坐标），避免 125%/150% 缩放下的物理/逻辑错配。
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
+    IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
+};
+
+/// 已知非游戏进程；名单外仍依赖窗口覆盖率，不宣称完整游戏识别。
+const NON_GAME_PROCESSES: &[&str] = &[
+    "explorer",
+    "chrome",
+    "msedge",
+    "firefox",
+    "opera",
+    "brave",
+    "vivaldi",
+    "iexplore",
+    "safari",
+    "code",
+    "devenv",
+    "idea",
+    "pycharm",
+    "webstorm",
+    "sublime_text",
+    "atom",
+    "notepad",
+    "notepad++",
+    "powershell",
+    "pwsh",
+    "cmd",
+    "windowsterminal",
+    "terminal",
+    "wt",
+    "gitbash",
+    "bash",
+    "sh",
+    "discord",
+    "qq",
+    "wechat",
+    "weixin",
+    "telegram",
+    "slack",
+    "dingtalk",
+    "feishu",
+    "lark",
+    "zoom",
+    "teams",
+    "skype",
+    "spotify",
+    "steam",
+    "wegame",
+    "gamepp",
+    "gamepplite",
+    "deepseek harness",
+    "deepseek",
+    "harness",
+    "dsh",
+    "agent",
+    "python",
+    "pythonw",
+    "node",
+    "magpie",
+    "fairy",
+    "taskmgr",
+    "regedit",
+    "mmc",
+    "control",
+    "settings",
+    "systemsettings",
+    "applicationframehost",
+    "shellexperiencehost",
+    "searchhost",
+    "startmenuexperiencehost",
+];
+
+/// 同一前台窗口的身份及游戏判定。
+pub struct ForegroundSnapshot {
+    pub pid: Option<u32>,
+    pub is_game_active: bool,
+    hwnd: HWND,
+}
+impl ForegroundSnapshot {
+    /// 发布前检查采样目标是否仍是前台**进程**。
+    ///
+    /// 只比对进程（PID），不比对窗口句柄：全屏独占游戏在切换前台的瞬间，前台
+    /// 窗口可能短暂变成系统遮罩窗口（DWM 默认窗口），但进程没变。只要进程还是
+    /// 当初采样的那个游戏，就认为目标没切走；真正切到别的程序（PID 变了）才作废。
+    /// 旧实现要求窗口句柄也相等，导致全屏游戏切前台那一帧把渲染模式字段清空。
+    pub fn still_current(&self) -> bool {
+        let Some(target) = self.pid else {
+            return false;
+        };
+        unsafe {
+            let current = GetForegroundWindow();
+            if current.is_null() {
+                return false;
+            }
+            let mut pid = 0;
+            GetWindowThreadProcessId(current, &mut pid);
+            pid != 0 && pid == target
+        }
+    }
+}
+
+/// 对照身份，未知目标不被误当成稳定游戏目标。
+fn same_target(window: usize, pid: Option<u32>, current_window: usize, current_pid: u32) -> bool {
+    window != 0 && window == current_window && pid == Some(current_pid) && current_pid != 0
+}
+
+/// 读取进程名；不可读时不把未知进程强行判定成游戏。
+fn process_name(pid: u32) -> Option<String> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut length = buf.len() as u32;
+        let ok =
+            QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut length);
+        CloseHandle(handle);
+        if ok == 0 || length == 0 {
+            return None;
+        }
+        let full = String::from_utf16_lossy(&buf[..length as usize]);
+        std::path::Path::new(&full)
+            .file_name()
+            .map(|name| name.to_string_lossy().to_lowercase())
+    }
+}
+
+/// 检查固定非游戏名单，允许版本后缀但不误匹配任意同前缀游戏。
+fn is_non_game_name(stem: &str) -> bool {
+    let lower = stem.to_lowercase();
+    let name = lower.trim_end_matches(".exe");
+    NON_GAME_PROCESSES
+        .iter()
+        .any(|known| name == *known || name.starts_with(&format!("{known}-")))
+}
+
+/// 只读取一次前台 HWND；基于同一个 PID、可见性与窗口矩形判断覆盖率。
+pub fn foreground_snapshot() -> ForegroundSnapshot {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        let mut snapshot = ForegroundSnapshot {
+            pid: None,
+            is_game_active: false,
+            hwnd,
+        };
+        if hwnd.is_null() || IsWindowVisible(hwnd) == 0 {
+            return snapshot;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 || pid == std::process::id() {
+            return snapshot;
+        }
+        snapshot.pid = Some(pid);
+        snapshot.is_game_active = is_game_window(hwnd, pid);
+        snapshot
+    }
+}
+
+/// 两次快照是否仍指向同一个前台窗口（同一 HWND 且同一 PID）。
+pub fn same_window(a: &ForegroundSnapshot, b: &ForegroundSnapshot) -> bool {
+    a.hwnd == b.hwnd && !a.hwnd.is_null() && a.pid.is_some() && a.pid == b.pid
+}
+
+/// 按窗口自身属性判断是否算游戏，不再要求"读完仍是前台"。
+///
+/// 覆盖率以该窗口覆盖的**显示器**为分母（而不是主屏）：副屏全屏游戏等于覆盖，
+/// 多显示器下也不会因为主屏尺寸不同而误判。进程名不可读、命中已知非游戏名单、
+/// 矩形读不到，一律不算——不把未知硬判成游戏。
+/// 覆盖率判定（纯函数，便于不依赖真实窗口即可测试）。
+///
+/// 分母与 `GetWindowRect` 必须同源（同为 DPI 逻辑坐标）：125%/150% 缩放下全屏
+/// 独占游戏窗口矩形是逻辑值，与 `MonitorInfo.rcMonitor` 物理值不同源会误判。
+fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32) -> bool {
+    if width <= 0 || height <= 0 || screen_width <= 0 || screen_height <= 0 {
+        return false;
+    }
+    width as f32 / screen_width as f32 >= 0.95 && height as f32 / screen_height as f32 >= 0.95
+}
+
+fn is_game_window(hwnd: HWND, pid: u32) -> bool {
+    unsafe {
+        match process_name(pid) {
+            Some(name) if !is_non_game_name(&name) => {}
+            _ => return false,
+        }
+        let mut rect = windows_sys::Win32::Foundation::RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if GetWindowRect(hwnd, &mut rect) == 0 {
+            return false;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        // 用 GetSystemMetrics（逻辑桌面坐标）作分母，与 GetWindowRect 同一坐标系。
+        covers_screen(width, height, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN))
+    }
+}
+
+/// 采集之间的过渡帧：读到的窗口已不是前台，但它恰是最近确认的游戏窗口。
+///
+/// 用在上层决定"这一轮是否沿用上一次的游戏结论"：同一个 HWND 才沿用。
+/// 前台真的换成别的程序（别的窗口号）就绝不沿用，不拿旧数据冒充当前游戏。
+pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
+    unsafe { GetForegroundWindow() as usize == last.hwnd as usize }
+}
+
+/// 兼容诊断调用：获取有效前台 PID，排除自身窗口。
+pub fn get_foreground_pid() -> Option<u32> {
+    foreground_snapshot().pid
+}
+/// 兼容诊断调用：当前窗口是否符合游戏启发式筛选。
+pub fn is_game_active() -> bool {
+    foreground_snapshot().is_game_active
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// 非游戏名单大小写、扩展名与版本后缀匹配。
+    #[test]
+    fn non_game_process_filter() {
+        for name in [
+            "DeepSeek Harness",
+            "chrome",
+            "msedge.exe",
+            "Code",
+            "explorer",
+            "windowsterminal",
+            "GamePPLite",
+            "chrome-1234",
+        ] {
+            assert!(is_non_game_name(name));
+        }
+        for name in ["ZenlessZoneZero", "longshot", "Game"] {
+            assert!(!is_non_game_name(name));
+        }
+    }
+    /// HWND 或 PID 在采样间隙变化时拒绝跨目标组合。
+    #[test]
+    fn foreground_switch_never_matches_old_game_snapshot() {
+        assert!(same_target(10, Some(100), 10, 100));
+        assert!(!same_target(10, Some(100), 20, 200));
+        assert!(!same_target(10, Some(100), 10, 200));
+        assert!(!same_target(0, None, 0, 0));
+    }
+    /// 渲染模式不消失的覆盖率语义：分母与窗口矩形同源（同为 DPI 逻辑坐标）。
+    /// 125% 缩放下全屏独占游戏窗口矩形为逻辑值（1536×864 对逻辑桌面 1536×864），
+    /// 应判定为覆盖全屏（旧实现拿物理 1920×1080 作分母得 0.80 误判为非全屏，
+    /// 渲染模式字段被清空，即"识别到游戏进程就消失"）。
+    #[test]
+    fn coverage_uses_logical_screen_not_physical() {
+        // 125% DPI：全屏独占游戏窗口逻辑 1536×864，逻辑桌面 1536×864 → 覆盖。
+        assert!(covers_screen(1536, 864, 1536, 864));
+        // 同窗口对物理桌面 1920×1080 → 0.80 不覆盖（旧错误路径）。
+        assert!(!covers_screen(1536, 864, 1920, 1080));
+        // 100% DPI 正常全屏。
+        assert!(covers_screen(1920, 1080, 1920, 1080));
+        // 非全屏窗口（半屏）不覆盖。
+        assert!(!covers_screen(960, 540, 1920, 1080));
+        // 零/负值一律不覆盖，不把未知硬判成游戏。
+        assert!(!covers_screen(0, 0, 1920, 1080));
+        assert!(!covers_screen(1920, 1080, 0, 0));
+    }
+}

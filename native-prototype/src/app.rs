@@ -1,0 +1,1013 @@
+use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
+use crate::{
+    collector, hardware, native_ui, osd, presentation, settings, ui_bridge, AppData,
+    MainWindow, MonitorData, NativeTray, Options, Theme,
+};
+use serde_json::json;
+use slint::ComponentHandle;
+use std::{
+    cell::{Cell, RefCell},
+    collections::VecDeque,
+    fs::{File, OpenOptions},
+    io::Write,
+    rc::Rc,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Condvar, Mutex,
+    },
+    time::Duration,
+};
+
+// Publication lock order: active -> latest (copy, then release) -> OSD sender.
+// No UI callback/property setter may run while either mutex is held.
+fn publish_settings<T>(
+    active: &Mutex<MonitorSettings>,
+    replacement: Option<MonitorSettings>,
+    publish: impl FnOnce(&MonitorSettings) -> T,
+) -> T {
+    let mut current = active.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(replacement) = replacement {
+        *current = replacement;
+    }
+    publish(&current)
+}
+
+struct DraftCheckpoint {
+    settings: MonitorSettings,
+    was_dirty: bool,
+}
+impl DraftCheckpoint {
+    /// 把新设置写进草稿并标记为脏，同时留下可用于回滚的快照。
+    ///
+    /// 参数：`draft` 为界面草稿，`dirty` 为脏标记，`next` 为要应用的新设置。
+    /// 返回：改动前的快照，供 `finish` 在保存失败时回滚。
+    fn apply(draft: &RefCell<MonitorSettings>, dirty: &Cell<bool>, next: MonitorSettings) -> Self {
+        let before = Self {
+            settings: draft.borrow().clone(),
+            was_dirty: dirty.get(),
+        };
+        *draft.borrow_mut() = next;
+        dirty.set(true);
+        before
+    }
+    /// 根据保存结果决定保留新草稿还是回滚到改动前状态。
+    ///
+    /// 参数：`saved` 为是否已成功落盘；`draft`/`dirty` 为要恢复的目标。
+    /// 返回：原样返回 `saved`，方便直接作为保存结果使用。
+    fn finish(self, saved: bool, draft: &RefCell<MonitorSettings>, dirty: &Cell<bool>) -> bool {
+        if !saved {
+            *draft.borrow_mut() = self.settings;
+            dirty.set(self.was_dirty);
+        }
+        saved
+    }
+}
+
+/// 执行一次“先保存、再退出”的请求。
+///
+/// 参数：`flush` 负责保存（返回是否成功），`recover` 在保存失败时恢复窗口，`quit` 真正退出。
+/// 返回：成功退出为 `true`；保存失败为 `false`，此时窗口必须保持可用。
+/// 注意：顺序是硬约束——保存失败绝不能走到退出，否则用户改动会静默丢失。
+fn request_exit(flush: impl FnOnce() -> bool, recover: impl FnOnce(), quit: impl FnOnce()) -> bool {
+    if !flush() {
+        recover();
+        return false;
+    }
+    quit();
+    true
+}
+
+/// 采集线程收尾：记录失败原因、清空当前样本、通知界面，再执行清理。
+///
+/// 参数：`failure` 为共享的失败信息槽；`error` 为本次失败原因（可为 `None`）；
+/// `clear` 清空界面样本；`notify` 把错误文本推给界面；`cleanup` 做实际清理。
+/// 返回：`cleanup` 的返回值。
+/// 注意：即使 `cleanup` 阻塞或失败，也必须先清样本再通知，否则界面会显示过期数据。
+fn retire_sampler<T>(
+    failure: &Mutex<Option<String>>,
+    error: Option<&str>,
+    clear: impl FnOnce(),
+    notify: impl FnOnce(&str),
+    cleanup: impl FnOnce() -> T,
+) -> T {
+    if let Some(error) = error {
+        *failure.lock().unwrap_or_else(|p| p.into_inner()) = Some(error.to_owned());
+    }
+    // This ordering must hold even if cleanup blocks or fails.
+    clear();
+    if let Some(error) = error {
+        notify(error);
+    }
+    cleanup()
+}
+
+/// 决定界面是否要显示“数据不可信”的提示。
+///
+/// 参数：`fresh` 为样本新鲜度（`None` 表示还没有样本），`failure` 为采集失败原因。
+/// 返回：需要提示时返回文案，否则为 `None`。
+/// 注意：启动初期没有样本不算失败，不能误报成采集故障。
+fn stale_message<'a>(fresh: Option<bool>, failure: Option<&'a str>) -> Option<&'a str> {
+    if let Some(error) = failure {
+        Some(error)
+    } else if fresh == Some(false) {
+        Some("样本过期，等待采集恢复")
+    } else {
+        None // No sample at startup is not a collector failure.
+    }
+}
+
+/// 悬浮面板要贴住的窗口客户区。
+///
+/// `forced` 是 `--osd-anchor-pid` 指定的诊断窗口，用来在没有游戏时验证贴合效果；
+/// 正常运行时为 `None`，只认采集层归因到的游戏进程，且必须处于游戏激活状态。
+fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd::Anchor> {
+    let pid = forced.or_else(|| {
+        stats
+            .filter(|s| s.is_game_active)
+            .and_then(|s| s.game_pid)
+    })?;
+    osd::window_client_rect(pid)
+}
+
+struct Editor {
+    store: Arc<Mutex<settings::SettingsStore>>,
+    active: Arc<Mutex<MonitorSettings>>,
+    draft: Rc<RefCell<MonitorSettings>>,
+    latest: Arc<Mutex<Option<RealtimeStats>>>,
+    dirty: Cell<bool>,
+    force_osd: Arc<AtomicBool>,
+    sender: osd::OverlaySender,
+    wake: Arc<(Mutex<bool>, Condvar)>,
+    timer: Rc<slint::Timer>,
+    /// `--osd-anchor-pid` 指定的诊断窗口；`None` 表示跟随真实游戏进程。
+    forced_anchor: Option<u32>,
+}
+impl Editor {
+    /// 由当前设置与最新样本合成一份 OSD 配置。
+    ///
+    /// 参数：`s` 为要采用的监控设置。
+    /// 返回：含启用状态、贴靠锚点与样式的 `OverlayConfig`。
+    /// 注意：`--show-osd` 只是临时强制开启，不写回配置。
+    fn config(&self, s: &MonitorSettings) -> osd::OverlayConfig {
+        let mut c = presentation::overlay_config(s);
+        c.enabled |= self.force_osd.load(Ordering::Acquire);
+        let stats = self
+            .latest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        c.anchor = anchor_for(stats.as_ref(), self.forced_anchor);
+        c
+    }
+    /// 把草稿设置与最新样本同步到界面控件。
+    ///
+    /// 参数：`ui` 为主窗口。
+    /// 注意：会重建传感器列表模型，拖拽进行中不应调用（会打断正被按住的芯片）。
+    fn sync(&self, ui: &MainWindow) {
+        let stats = self
+            .latest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let draft = self.draft.borrow().clone();
+        ui_bridge::sync_settings(ui, &draft, stats.as_ref());
+    }
+    /// 发布当前生效设置，并按新配置刷新一帧 OSD。
+    ///
+    /// 参数：`replacement` 为 `Some` 时替换生效设置，`None` 表示只重放当前设置。
+    /// 返回：OSD 更新失败时返回错误文本。
+    /// 注意：持有发布锁期间不得调用任何界面属性设置器，避免锁序反转。
+    fn publish(&self, replacement: Option<MonitorSettings>) -> Result<(), String> {
+        publish_settings(&self.active, replacement, |current| {
+            let stats = self
+                .latest
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
+            let now = chrono::Utc::now().timestamp_millis();
+            let frame = stats
+                .as_ref()
+                .filter(|v| presentation::snapshot_is_fresh(v, current.refresh_interval, now))
+                .map(|v| presentation::osd_frame(v, current, now))
+                .unwrap_or_default();
+            self.sender.update(frame, self.config(current))
+        })
+    }
+    /// 把草稿提交到磁盘并发布。
+    ///
+    /// 参数：`ui` 为主窗口（失败时用于显示错误）。
+    /// 返回：保存并发布成功为 `true`；失败时 `false`，且草稿保持不变。
+    /// 副作用：停止延迟提交计时器、写配置文件、唤醒采集线程。
+    fn commit(&self, ui: &MainWindow) -> bool {
+        self.timer.stop();
+        let candidate = self.draft.borrow().clone();
+        let result = self
+            .store
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .commit(candidate.clone());
+        match result {
+            Ok(()) => {
+                self.dirty.set(false);
+                let update = self.publish(Some(candidate));
+                let global = ui.global::<MonitorData>();
+                global.set_save_error(
+                    update
+                        .err()
+                        .map(|e| format!("设置已保存，但窗口切换失败：{e}"))
+                        .unwrap_or_default()
+                        .into(),
+                );
+                self.wake.1.notify_all();
+                true
+            }
+            Err(error) => {
+                ui.global::<MonitorData>()
+                    .set_save_error(format!("保存失败：{error}").into());
+                false
+            }
+        }
+    }
+    /// 有未保存改动时先提交，否则直接视为成功。
+    ///
+    /// 参数：`ui` 为主窗口。
+    /// 返回：无需保存或保存成功为 `true`。
+    fn flush(&self, ui: &MainWindow) -> bool {
+        !self.dirty.get() || self.commit(ui)
+    }
+
+    /// 从磁盘重新读取设置并刷新界面。
+    ///
+    /// 参数：`ui` 为主窗口。
+    /// 副作用：覆盖内存中的存储与草稿，并重新发布 OSD 配置。
+    /// 注意：读取前会先 `flush`；若存在未保存改动且保存失败，则整体放弃重载。
+    fn reload(&self, ui: &MainWindow) {
+        if !self.flush(ui) {
+            return;
+        }
+        let path = self
+            .store
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .path
+            .clone();
+        let Some(parent) = path.parent() else {
+            return;
+        };
+        let (loaded, warning) = settings::SettingsStore::open(parent);
+        if let Some(error) = warning {
+            ui.global::<MonitorData>().set_save_error(error.into());
+            return;
+        }
+        let candidate = loaded.current.clone();
+        *self.store.lock().unwrap_or_else(|p| p.into_inner()) = loaded;
+        let update = self.publish(Some(candidate.clone()));
+        *self.draft.borrow_mut() = candidate;
+        self.sync(ui);
+        ui.global::<MonitorData>()
+            .set_save_error(update.err().unwrap_or_default().into());
+        self.wake.1.notify_all();
+    }
+    /// 应用一次设置改动，并按需立即提交或延迟提交。
+    ///
+    /// 参数：`ui` 为主窗口；`next` 为变更结果（`Err` 时把错误显示到界面）；
+    /// `immediate` 为真时立即提交（用于开关类操作），否则 250ms 后合并提交（滑杆/拖拽）。
+    /// 注意：立即提交失败时只回滚本次改动，之前未保存的改动与错误信息保留供重试。
+    fn edit(
+        self: &Rc<Self>,
+        ui: &MainWindow,
+        next: Result<MonitorSettings, String>,
+        immediate: bool,
+    ) {
+        match next {
+            Ok(next) => {
+                let before = DraftCheckpoint::apply(&self.draft, &self.dirty, next);
+                self.sync(ui);
+                if immediate {
+                    if !before.finish(self.commit(ui), &self.draft, &self.dirty) {
+                        // Revert only this attempted operation. Keep previous pending
+                        // changes and the commit error available for an explicit retry.
+                        self.sync(ui);
+                    }
+                } else {
+                    let edit = self.clone();
+                    let weak = ui.as_weak();
+                    let delay = 250;
+                    self.timer.start(
+                        slint::TimerMode::SingleShot,
+                        Duration::from_millis(delay),
+                        move || {
+                            if let Some(ui) = weak.upgrade() {
+                                edit.commit(&ui);
+                            }
+                        },
+                    );
+                }
+            }
+            Err(error) => ui.global::<MonitorData>().set_save_error(error.into()),
+        }
+    }
+}
+/// 按 `--trace` 参数创建跟踪文件。
+///
+/// 参数：`path` 为 `None` 时不跟踪；否则必须是绝对路径。
+/// 返回：`Ok(None)` 表示不跟踪；`Ok(Some(File))` 为已创建的文件。
+/// 副作用：会创建父目录，并以 `create_new` 方式新建文件（已存在则报错，不覆盖旧记录）。
+fn trace_file(path: Option<std::path::PathBuf>) -> Result<Option<File>, String> {
+    path.map(|path| {
+        if !path.is_absolute() {
+            return Err("--trace 必须是绝对路径".into());
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(path)
+            .map_err(|e| e.to_string())
+    })
+    .transpose()
+}
+
+/// 向跟踪文件追加一行 JSON 并立即 flush。
+///
+/// 参数：`file` 为跟踪文件（`None` 时静默跳过），`value` 按需构造要记录的事件。
+/// 返回：序列化或写入失败时返回错误文本。
+/// 注意：每行一条记录且强制 flush，保证进程崩溃时已写内容仍可读。
+fn record(file: &mut Option<File>, value: impl FnOnce() -> serde_json::Value) -> Result<(), String> {
+    if let Some(file) = file {
+        serde_json::to_writer(&mut *file, &value()).map_err(|e| e.to_string())?;
+        file.write_all(b"\n")
+            .and_then(|_| file.flush())
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 启动主界面与采集线程，运行事件循环直到退出。
+///
+/// 参数：`options` 为已解析的命令行选项（配置目录、资源根、跟踪文件等）。
+/// 返回：正常退出返回 `Ok`；任一环节失败返回中文错误文本（取首个失败原因）。
+/// 副作用：创建窗口与托盘、启动采集线程与 OSD 浮层、写配置与跟踪文件。
+/// 注意：退出前必须依次完成“保存设置 → 停止采集 → 关闭 OSD”，任何一步失败都会
+/// 通过返回值上报，不会被静默吞掉。
+pub(super) fn run(options: Options) -> Result<(), String> {
+    let resources = options.resources()?;
+    let state_dir = options.state()?;
+    let (store, warning) = settings::SettingsStore::open(&state_dir);
+    let initial = store.current.clone();
+    let force_osd = Arc::new(AtomicBool::new(options.show_osd));
+    let forced_anchor = options.osd_anchor_pid;
+    let active = Arc::new(Mutex::new(initial.clone()));
+    let latest = Arc::new(Mutex::new(None::<RealtimeStats>));
+    let sampler_failure = Arc::new(Mutex::new(None::<String>));
+    let overview_state = Arc::new(Mutex::new(None::<HardwareOverview>));
+    let signal = Arc::new((Mutex::new(false), Condvar::new()));
+    let refresh = Arc::new(AtomicBool::new(false));
+    let mut trace = trace_file(options.trace)?;
+    let game_capture = !options.hardware_only;
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .select()
+        .map_err(|e| e.to_string())?;
+    let ui = MainWindow::new().map_err(|e| e.to_string())?;
+    // 版本号只有真实来源：Cargo 包版本（与 assets/app.rc 的资源版本同步维护）。
+    ui.global::<AppData>()
+        .set_about_version(concat!("v", env!("CARGO_PKG_VERSION")).into());
+    // Ask the OS once, before any page binds a font family, so the Slint UI and
+    // the Win32 OSD render the same face the user has configured.
+    ui.global::<Theme>()
+        .set_ui_font(native_ui::system_ui_font_family().into());
+    let theme_store = Rc::new(RefCell::new(native_ui::ThemeStore::open(&state_dir)));
+    ui.global::<Theme>()
+        .set_dark(theme_store.borrow().actual_dark());
+    ui.global::<AppData>()
+        .set_theme_mode(theme_store.borrow().mode);
+    let overlay = Rc::new(RefCell::new(osd::NativeOverlay::new()?));
+    let editor = Rc::new(Editor {
+        dirty: Cell::new(false),
+        force_osd: force_osd.clone(),
+        store: Arc::new(Mutex::new(store)),
+        active: active.clone(),
+        draft: Rc::new(RefCell::new(initial)),
+        latest: latest.clone(),
+        sender: overlay.borrow().sender(),
+        wake: signal.clone(),
+        timer: Rc::new(slint::Timer::default()),
+        forced_anchor: options.osd_anchor_pid,
+    });
+    editor.sync(&ui);
+    if let Some(warning) = warning {
+        ui.global::<MonitorData>().set_save_error(warning.into());
+    }
+
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.global::<MonitorData>().on_change(move |field, value| {
+        if let Some(ui) = weak.upgrade() {
+            if field.as_str() == "enabled" {
+                edit.force_osd.store(false, Ordering::Release);
+            }
+            let next = ui_bridge::mutate(&edit.draft.borrow(), field.as_str(), value);
+            edit.edit(&ui, next, field.as_str() == "enabled");
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.global::<MonitorData>().on_toggle_item(move |key| {
+        if let Some(ui) = weak.upgrade() {
+            let next = ui_bridge::toggle(&edit.draft.borrow(), key.as_str());
+            edit.edit(&ui, next, true);
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.global::<MonitorData>().on_drag_item(move |key, index| {
+        if let Some(ui) = weak.upgrade() {
+            // Slint 报的是「可见芯片里的第几格」，reorder 要的是完整 item_order 的位置。
+            // 两者之间隔着不显示的展开子项（如 fg_type），必须换算，否则每跨过
+            // 一个隐形项就少走一格——实测一次拖 3 格只移动 2 格。
+            let order_index = ui_bridge::visible_index_to_order(&edit.draft.borrow(), index);
+            let next = ui_bridge::reorder(&edit.draft.borrow(), key.as_str(), order_index);
+            if std::env::var("NANOSTAT_DRAG_TRACE").is_ok() {
+                eprintln!(
+                    "[drag-item] key={:?} visible={} order={} changed={}",
+                    key.as_str(),
+                    index,
+                    order_index,
+                    next.item_order != edit.draft.borrow().item_order
+                );
+            }
+            // 指针仍停在同一格时 reorder 会原样返回：此时顺序没有变，不能走 edit()。
+            // edit() 里无条件 sync(ui)，而 sync_settings 每次都 set_sensors(list(..))，
+            // 也就是每次都换一个全新的 VecModel——Slint 会据此销毁并重建整排芯片，
+            // 正被按住的 TouchArea 随之复位。拖到格子边上轻微回弹就会落到这里，
+            // 表现为"松手弹回原位/拖到一半跳掉"。顺序没变就不该碰模型。
+            if next.item_order == edit.draft.borrow().item_order {
+                return;
+            }
+            edit.edit(&ui, Ok(next), false);
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.global::<MonitorData>().on_drag_committed(move || {
+        // 松手即落定：拖动中的 drag-item 走 250ms 延迟提交，用户拖完立刻切页/关窗
+        // 会让最后一格停留在内存 draft 里，界面下次重建就"弹回原位"。
+        if let Some(ui) = weak.upgrade() {
+            edit.commit(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.global::<MonitorData>().on_refresh_settings(move || {
+        if let Some(ui) = weak.upgrade() {
+            edit.reload(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    let themes = theme_store.clone();
+    ui.global::<AppData>().on_theme(move |mode| {
+        if let Some(ui) = weak.upgrade() {
+            let result = themes.borrow_mut().change(mode);
+            ui.global::<AppData>().set_theme_mode(themes.borrow().mode);
+            ui.global::<Theme>().set_dark(themes.borrow().actual_dark());
+            ui.global::<AppData>()
+                .set_theme_error(result.err().unwrap_or_default().into());
+        }
+    });
+    let weak = ui.as_weak();
+    let reload = refresh.clone();
+    let wake = signal.clone();
+    ui.global::<AppData>().on_refresh(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<AppData>().set_loading(true);
+            reload.store(true, Ordering::Release);
+            wake.1.notify_all();
+        }
+    });
+    let weak = ui.as_weak();
+    let info = overview_state.clone();
+    ui.global::<AppData>().on_copy_info(move || {
+        if let Some(ui) = weak.upgrade() {
+            if let Some(info) = info.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
+                match native_ui::copy_text(&ui_bridge::hardware_text(info)) {
+                    Ok(()) => {
+                        ui.global::<AppData>().set_copied(true);
+                        let w = ui.as_weak();
+                        slint::Timer::single_shot(Duration::from_secs(2), move || {
+                            if let Some(ui) = w.upgrade() {
+                                ui.global::<AppData>().set_copied(false);
+                            }
+                        });
+                    }
+                    Err(e) => ui.global::<AppData>().set_error(e.into()),
+                }
+            }
+        }
+    });
+    let weak = ui.as_weak();
+    ui.global::<AppData>().on_open_link(move |url| {
+        if let Some(ui) = weak.upgrade() {
+            if let Err(e) = native_ui::open_link(url.as_str()) {
+                ui.global::<AppData>().set_error(e.into());
+            }
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.on_window_action(move |action| {
+        if let Some(ui) = weak.upgrade() {
+            match action.as_str() {
+                "minimize" => ui.window().set_minimized(true),
+                "maximize" => {
+                    let m = !ui.window().is_maximized();
+                    ui.window().set_maximized(m);
+                    ui.set_window_maximized(m);
+                }
+                "hide" => {
+                    // 保存失败时窗口保持打开：错误文字显示在监控页的 save-error 上。
+                    if edit.flush(&ui) {
+                        let _ = ui.hide();
+                    }
+                }
+                _ => {}
+            }
+        }
+    });
+    // Match the original close-to-tray behavior, with a real native tray recovery path.
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    ui.window().on_close_requested(move || {
+        if let Some(ui) = weak.upgrade() {
+            if !edit.flush(&ui) {
+                return slint::CloseRequestResponse::KeepWindowShown;
+            }
+        }
+        slint::CloseRequestResponse::HideWindow
+    });
+    // F1 and the tray "关于" entry navigate the main window to the About page
+    // instead of opening a second window.
+    let weak = ui.as_weak();
+    ui.on_show_about(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_page(2);
+            ui.window().set_minimized(false);
+            let _ = ui.show();
+        }
+    });
+    let tray = NativeTray::new().map_err(|e| e.to_string())?;
+    let weak = ui.as_weak();
+    tray.on_show_main(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.window().set_minimized(false);
+            let _ = ui.show();
+        }
+    });
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    tray.on_exit_app(move || {
+        if let Some(ui) = weak.upgrade() {
+            request_exit(
+                || edit.flush(&ui),
+                || {
+                    ui.window().set_minimized(false);
+                    let _ = ui.show();
+                },
+                || {
+                    let _ = slint::quit_event_loop();
+                },
+            );
+        } else {
+            let _ = slint::quit_event_loop();
+        }
+    });
+    let weak = ui.as_weak();
+    tray.on_show_about(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_page(2);
+            ui.window().set_minimized(false);
+            let _ = ui.show();
+        }
+    });
+
+    let weak = ui.as_weak();
+    let run_settings = active.clone();
+    let samples = latest.clone();
+    let signal_worker = signal.clone();
+    let info_cache = overview_state.clone();
+    let reload = refresh.clone();
+    let sender = editor.sender.clone();
+    let runtime_osd = force_osd.clone();
+    let failure_worker = sampler_failure.clone();
+    let worker = std::thread::Builder::new().name("native-hardware-sampler".into()).spawn(move || -> Result<(), String> {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), String> {
+            let info = collector::start(&resources, game_capture);
+            record(&mut trace, || json!({"event":"collector-start","pid":std::process::id(),"elevated":info.elevated,"bridge_started":info.bridge_available,"presentmon_configured":info.presentmon_configured,"notices":info.notices}))?;
+            let overview = hardware::get_hardware_overview();
+            let mut gpu_available = overview.gpu.is_some();
+            *info_cache.lock().unwrap_or_else(|p| p.into_inner()) = Some(overview.clone());
+            weak.upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview)).map_err(|e| e.to_string())?;
+            let mut history: [VecDeque<f32>; 3] = std::array::from_fn(|_| VecDeque::new());
+            loop {
+                if *signal_worker.0.lock().unwrap_or_else(|p| p.into_inner()) { break; }
+                if reload.swap(false, Ordering::AcqRel) {
+                    let overview = hardware::get_hardware_overview();
+                    gpu_available = overview.gpu.is_some();
+                    *info_cache.lock().unwrap_or_else(|p| p.into_inner()) = Some(overview.clone());
+                    let _ = weak.upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview));
+                }
+                // Hardware I/O is outside the gate; acquire the current settings
+                // only after collection and hold them through the actual update.
+                let stats = hardware::get_realtime_stats();
+                let (update, interval) = publish_settings(&run_settings, None, |settings| {
+                    *samples.lock().unwrap_or_else(|p| p.into_inner()) = Some(stats.clone());
+                    let mut config = presentation::overlay_config(settings);
+                    config.enabled |= runtime_osd.load(Ordering::Acquire);
+                    // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
+                    config.anchor = anchor_for(Some(&stats), forced_anchor);
+                    let update = sender.update(
+                        presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
+                        config,
+                    );
+                    (update, settings.refresh_interval)
+                });
+                if let Err(e) = update {
+                    let _ = weak.upgrade_in_event_loop(move |ui| ui.global::<MonitorData>().set_save_error(format!("窗口更新失败：{e}").into()));
+                }
+                for (h, v) in history.iter_mut().zip([stats.cpu_usage, stats.gpu_usage, stats.memory_usage]) {
+                    if v.is_finite() && (0.0..=100.0).contains(&v) {
+                        if h.len() >= 60 { h.pop_front(); }
+                        h.push_back(v);
+                    }
+                }
+                let h = std::array::from_fn(|i| history[i].iter().copied().collect::<Vec<_>>());
+                record(&mut trace, || json!({"event":"sample","stats":&stats}))?;
+                if weak.upgrade_in_event_loop(move |ui| ui_bridge::readings(&ui, &stats, h, gpu_available)).is_err() { break; }
+                let guard = signal_worker.0.lock().unwrap_or_else(|p| p.into_inner());
+                if *guard { break; }
+                let _ = signal_worker.1.wait_timeout(guard, Duration::from_millis(interval as u64)).unwrap_or_else(|p| p.into_inner());
+            }
+            Ok(())
+        }));
+        let result = match result {
+            Ok(result) => result,
+            Err(_) => Err("采集线程发生异常，旧数值已隐藏".into()),
+        };
+        let cleanup = retire_sampler(
+            &failure_worker,
+            result.as_ref().err().map(String::as_str),
+            || {
+                publish_settings(&run_settings, None, |settings| {
+                    *samples.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                    let _ = sender.update(osd::OsdFrame::default(), presentation::overlay_config(settings));
+                });
+            },
+            |error| {
+                let error = error.to_owned();
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    ui_bridge::clear_stale(&ui, &error);
+                    ui.global::<AppData>().set_loading(false);
+                });
+            },
+            collector::shutdown,
+        );
+        let _ = record(&mut trace, || json!({"event":"collector-stop","result":result.as_ref().err(),"cleanup_error":cleanup.as_ref().err()}));
+        result.and(cleanup)
+    }).map_err(|e| e.to_string())?;
+    let timer = slint::Timer::default();
+    let weak = ui.as_weak();
+    let themes = theme_store.clone();
+    let osd_owner = overlay.clone();
+    let editing = editor.clone();
+    let failure_ui = sampler_failure.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(250),
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_window_maximized(ui.window().is_maximized());
+                ui.global::<AppData>().set_date_time(
+                    chrono::Local::now()
+                        .format("%Y/%m/%d %H:%M")
+                        .to_string()
+                        .into(),
+                );
+                if themes.borrow().mode == 2 {
+                    ui.global::<Theme>().set_dark(themes.borrow().actual_dark());
+                }
+                let current = editing.draft.borrow().clone();
+                let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
+                let (stats, message) = publish_settings(&editing.active, None, |settings| {
+                    let stats = editing
+                        .latest
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .clone();
+                    let fresh = stats.as_ref().map(|stats| {
+                        presentation::snapshot_is_fresh(
+                            stats,
+                            settings.refresh_interval,
+                            chrono::Utc::now().timestamp_millis(),
+                        )
+                    });
+                    let message = stale_message(fresh, failure.as_deref()).map(str::to_owned);
+                    if message.is_some() && osd_owner.borrow().diagnostics().visible {
+                        let _ = editing
+                            .sender
+                            .update(osd::OsdFrame::default(), editing.config(settings));
+                    }
+                    (stats, message)
+                });
+                // UI work is deliberately outside both publication/cache locks.
+                if let Some(message) = message {
+                    ui_bridge::clear_stale(&ui, &message);
+                    ui.global::<AppData>().set_loading(false);
+                }
+                ui_bridge::sync_preview(&ui, &current, stats.as_ref());
+            }
+        },
+    );
+    if let Some(seconds) = options.auto_close {
+        slint::Timer::single_shot(Duration::from_secs(seconds), || {
+            let _ = slint::quit_event_loop();
+        });
+    }
+    // Fit the window to this screen before showing it.
+    //
+    // The layout is designed at 1380×800 with a 1200×720 minimum, which does not
+    // fit a 1366×768 laptop once the taskbar is excluded. Size against the work
+    // area instead of assuming a large display, and scale down proportionally
+    // when the preferred size does not fit, never going below a floor that keeps
+    // the layout usable.
+    let fit = {
+        let weak = ui.as_weak();
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let Some((_, _, area_w, area_h)) = native_ui::primary_work_area() else { return };
+            let scale = ui.window().scale_factor();
+            // Leave room for the title bar and a small margin.
+            let usable_w = (area_w as f32 / scale) - 16.0;
+            let usable_h = (area_h as f32 / scale) - 16.0;
+            if usable_w <= 0.0 || usable_h <= 0.0 {
+                return;
+            }
+            let preferred = (1380.0_f32, 800.0_f32);
+            let floor = (960.0_f32, 600.0_f32);
+            let width = preferred.0.min(usable_w).max(floor.0.min(usable_w));
+            let height = preferred.1.min(usable_h).max(floor.1.min(usable_h));
+            ui.window()
+                .set_size(slint::WindowSize::Logical(slint::LogicalSize::new(width, height)));
+        }
+    };
+    // Open centred on the primary monitor.
+    //
+    // `show()` returns before the backend has laid the window out, so `size()`
+    // still reports the minimum size at that moment and centring on it lands the
+    // window off-centre. Centre after the resize has been applied.
+    let centre = {
+        let weak = ui.as_weak();
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let Some((mx, my, mw, mh)) = native_ui::primary_monitor_rect() else { return };
+            let size = ui.window().size();
+            if size.width == 0 || size.height == 0 {
+                return;
+            }
+            let x = mx + (mw as i32 - size.width as i32) / 2;
+            let y = my + (mh as i32 - size.height as i32) / 2;
+            ui.window().set_position(slint::WindowPosition::Physical(
+                slint::PhysicalPosition::new(x.max(mx), y.max(my)),
+            ));
+        }
+    };
+    let result = ui
+        .show()
+        .map(|()| {
+            fit();
+            slint::Timer::single_shot(Duration::from_millis(120), centre);
+        })
+        .map_err(|e| e.to_string())
+        .and_then(|_| slint::run_event_loop_until_quit().map_err(|e| e.to_string()));
+    timer.stop();
+    let final_save = if editor.flush(&ui) {
+        Ok(())
+    } else {
+        Err(ui.global::<MonitorData>().get_save_error().to_string())
+    };
+    editor.timer.stop();
+    *signal.0.lock().unwrap_or_else(|p| p.into_inner()) = true;
+    signal.1.notify_all();
+    let _ = ui.hide();
+    drop(tray);
+    let worker_result = worker
+        .join()
+        .map_err(|_| "采集线程 join 失败".to_string())
+        .and_then(|r| r);
+    let osd_result = overlay.borrow_mut().shutdown();
+    result.and(final_save).and(worker_result).and(osd_result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{mpsc, TryLockError};
+
+    // Pure in-memory fixtures: these tests start no GUI/collector and create no files.
+    fn configuration(enabled: bool) -> MonitorSettings {
+        let mut settings = MonitorSettings::default();
+        settings.enabled = enabled;
+        settings
+    }
+
+    #[test]
+    /// 回归锁：生效设置的发布顺序必须与替换顺序一致，读方不得看到中间态。
+    fn active_gate_holds_through_update_and_orders_replacement() {
+        let active = Arc::new(Mutex::new(configuration(true)));
+        let published = Arc::new(Mutex::new(Vec::new()));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let sampling_active = active.clone();
+        let sampling_sink = published.clone();
+        let sampler = std::thread::spawn(move || {
+            publish_settings(&sampling_active, None, |settings| {
+                entered_tx.send(()).unwrap();
+                release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+                sampling_sink.lock().unwrap().push(settings.enabled);
+            });
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let held_during_update = matches!(active.try_lock(), Err(TryLockError::WouldBlock));
+        let (attempt_tx, attempt_rx) = mpsc::channel();
+        let (done_tx, done_rx) = mpsc::channel();
+        let commit_active = active.clone();
+        let commit_sink = published.clone();
+        let commit = std::thread::spawn(move || {
+            attempt_tx.send(()).unwrap();
+            publish_settings(&commit_active, Some(configuration(false)), |settings| {
+                commit_sink.lock().unwrap().push(settings.enabled);
+            });
+            done_tx.send(()).unwrap();
+        });
+        attempt_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let commit_waited = matches!(done_rx.try_recv(), Err(mpsc::TryRecvError::Empty));
+        release_tx.send(()).unwrap();
+        if commit_waited {
+            done_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        }
+        sampler.join().unwrap();
+        commit.join().unwrap();
+        assert!(
+            held_during_update,
+            "the publication callback must own active"
+        );
+        assert!(
+            commit_waited,
+            "replacement must not overtake an in-flight update"
+        );
+        assert_eq!(*published.lock().unwrap(), vec![true, false]);
+        assert!(!active.lock().unwrap().enabled);
+    }
+
+    /// 延迟提交必须发布“提交时”的设置，而不是采样前的旧设置。
+    #[test]
+    fn delayed_sample_publishes_current_not_pre_collection_settings() {
+        let active = Arc::new(Mutex::new(configuration(true)));
+        let (collecting_tx, collecting_rx) = mpsc::channel();
+        let (collected_tx, collected_rx) = mpsc::channel();
+        let sampling_active = active.clone();
+        let sampler = std::thread::spawn(move || {
+            collecting_tx.send(()).unwrap();
+            collected_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            publish_settings(&sampling_active, None, |settings| settings.enabled)
+        });
+        collecting_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let committed = publish_settings(&active, Some(configuration(false)), |settings| {
+            settings.enabled
+        });
+        collected_tx.send(()).unwrap();
+        assert!(!committed);
+        assert!(
+            !sampler.join().unwrap(),
+            "collection finishing after disable must not re-enable OSD"
+        );
+    }
+    /// 立即提交失败时，草稿与脏标记都要回滚到改动前状态。
+
+    #[test]
+    fn failed_immediate_edit_restores_previous_draft_and_dirty_state() {
+        for was_dirty in [false, true] {
+            let mut before = configuration(false);
+            before.font_size = 18;
+            before.item_rows.insert("gpu".into(), 2);
+            let expected = serde_json::to_value(&before).unwrap();
+            let draft = RefCell::new(before);
+            let dirty = Cell::new(was_dirty);
+            let next = ui_bridge::mutate(&draft.borrow(), "enabled", 1).unwrap();
+            let checkpoint = DraftCheckpoint::apply(&draft, &dirty, next);
+            assert!(draft.borrow().enabled);
+            assert!(dirty.get());
+            assert!(!checkpoint.finish(false, &draft, &dirty));
+            assert_eq!(serde_json::to_value(&*draft.borrow()).unwrap(), expected);
+            assert_eq!(dirty.get(), was_dirty);
+        }
+    }
+
+    /// 立即提交成功时不得把草稿回滚成旧值。
+    #[test]
+    fn successful_immediate_edit_does_not_restore_old_draft() {
+        let draft = RefCell::new(configuration(false));
+        let dirty = Cell::new(false);
+        let next = ui_bridge::mutate(&draft.borrow(), "enabled", 1).unwrap();
+        let expected = serde_json::to_value(&next).unwrap();
+        let checkpoint = DraftCheckpoint::apply(&draft, &dirty, next);
+        dirty.set(false); // Editor::commit marks a successfully persisted candidate clean.
+        assert!(checkpoint.finish(true, &draft, &dirty));
+        assert_eq!(serde_json::to_value(&*draft.borrow()).unwrap(), expected);
+        assert!(!dirty.get());
+    }
+
+    /// 托盘退出必须先保存；保存失败则恢复窗口而不是退出。
+    #[test]
+    fn tray_exit_flushes_first_and_recovers_instead_of_quitting_on_failure() {
+        for (saved, expected) in [
+            (false, vec!["flush", "recover"]),
+            (true, vec!["flush", "quit"]),
+        ] {
+            let calls = RefCell::new(Vec::new());
+            let exited = request_exit(
+                || {
+                    calls.borrow_mut().push("flush");
+                    saved
+                },
+                || {
+                    calls.borrow_mut().push("recover");
+                },
+                || {
+                    calls.borrow_mut().push("quit");
+                },
+            );
+            assert_eq!(exited, saved);
+            assert_eq!(*calls.borrow(), expected);
+        }
+    }
+
+    /// 采集失败时必须先清样本并通知界面，再执行可能阻塞的清理。
+    #[test]
+    fn sampler_failure_clears_and_notifies_before_blocking_cleanup() {
+        let failure = Arc::new(Mutex::new(None));
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let (cleanup_tx, cleanup_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let worker_failure = failure.clone();
+        let worker_events = events.clone();
+        let worker = std::thread::spawn(move || {
+            retire_sampler(
+                &worker_failure,
+                Some("trace write failed"),
+                || {
+                    worker_events.lock().unwrap().push("clear");
+                },
+                |error| {
+                    assert_eq!(error, "trace write failed");
+                    worker_events.lock().unwrap().push("notify");
+                },
+                || {
+                    cleanup_tx.send(()).unwrap();
+                    release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+                    worker_events.lock().unwrap().push("cleanup");
+                    Err::<(), String>("cleanup failed".into())
+                },
+            )
+        });
+        cleanup_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(
+            failure.lock().unwrap().as_deref(),
+            Some("trace write failed")
+        );
+        assert_eq!(*events.lock().unwrap(), vec!["clear", "notify"]);
+        release_tx.send(()).unwrap();
+        assert_eq!(worker.join().unwrap(), Err("cleanup failed".to_string()));
+        assert_eq!(*events.lock().unwrap(), vec!["clear", "notify", "cleanup"]);
+    }
+
+    /// 启动初期没有样本时界面保持安静，但采集失败仍要显示。
+    #[test]
+    fn timer_none_is_quiet_at_startup_but_keeps_sampler_failure() {
+        assert_eq!(stale_message(None, None), None);
+        assert_eq!(stale_message(Some(true), None), None);
+        assert_eq!(
+            stale_message(Some(false), None),
+            Some("样本过期，等待采集恢复")
+        );
+        assert_eq!(
+            stale_message(None, Some("trace write failed")),
+            Some("trace write failed")
+        );
+        assert_eq!(
+            stale_message(Some(true), Some("trace write failed")),
+            Some("trace write failed")
+        );
+    }
+}

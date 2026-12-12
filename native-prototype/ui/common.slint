@@ -1,0 +1,213 @@
+// Exact color tokens and typography from the read-only WebView source.
+export global Theme {
+    in-out property <bool> dark: true;
+    // Resolved from the OS by Rust (SystemParametersInfoW); never hard-coded here.
+    in-out property <string> ui-font: "Segoe UI";
+    out property <color> bg: dark ? #101513 : #edf0e9;
+    out property <color> sidebar: dark ? #0d1210 : #e5eae0;
+    out property <color> card: dark ? #171f1b : #f8faf5;
+    out property <color> hover: dark ? #1b2620 : #ffffff;
+    out property <color> input: dark ? #111815 : #e9eee5;
+    out property <color> border: dark ? #2b3830 : #d0d9cb;
+    out property <color> border-light: dark ? #425248 : #abb9a6;
+    out property <color> text: dark ? #edf3e9 : #20291f;
+    out property <color> secondary: dark ? #a9b7aa : #4c5b4b;
+    out property <color> muted: dark ? #718076 : #738171;
+    out property <color> accent: dark ? #c9f36a : #5b7c2c;
+    out property <color> soft: dark ? #c9f36a1c : #5b7c2c1a;
+    out property <color> success: dark ? #a9dc58 : #5b7c2c;
+    out property <color> warning: dark ? #e5ad58 : #a66a19;
+    out property <color> danger: dark ? #e16d5c : #b34234;
+}
+export struct DiskView { name: string, mount: string, kind: string, total: string, used: string, available: string, usage: float }
+export struct NetworkView { name: string, download: string, upload: string }
+export struct SensorView { key: string, sensor: string, label: string, enabled: bool, row: int }
+export struct PreviewSegment { text: string, ink: color }
+export struct PreviewBlock { segments: [PreviewSegment] }
+export struct PreviewRow { blocks: [PreviewBlock] }
+export global AppData {
+    in-out property <bool> loading: true;
+    in-out property <color> osd-green: transparent;
+    in-out property <color> osd-yellow: transparent;
+    in-out property <color> osd-red: transparent;
+    in-out property <color> osd-blue: transparent;
+    in-out property <string> error;
+    in-out property <string> date-time;
+    in-out property <string> theme-error;
+    in-out property <int> theme-mode: 0; // dark/light/system
+    in-out property <bool> copied: false;
+    // 关于页只显示版本号；由 Rust 从 CARGO_PKG_VERSION 注入。
+    in-out property <string> about-version;
+    in-out property <string> cpu-name: "--";
+    in-out property <string> cpu-cores: "--";
+    in-out property <string> cpu-threads: "--";
+    in-out property <string> cpu-base-frequency: "--";
+    in-out property <string> cpu-profile-usage: "--";
+    in-out property <string> cpu-frequency: "--";
+    in-out property <string> cpu-usage: "--";
+    in-out property <float> cpu-load: 0;
+    in-out property <int> cpu-load-tone: -1;
+    in-out property <string> cpu-temp: "N/A";
+    in-out property <float> cpu-temperature: 0;
+    in-out property <int> cpu-temperature-tone: -1;
+    in-out property <bool> driver-missing: false;
+    in-out property <image> cpu-chart;
+    in-out property <bool> gpu-available: false;
+    in-out property <string> gpu-name: "未检测到可用 GPU";
+    in-out property <string> gpu-usage: "--";
+    in-out property <float> gpu-load: 0;
+    in-out property <int> gpu-load-tone: -1;
+    in-out property <string> vram-usage: "--";
+    in-out property <float> vram-load: 0;
+    in-out property <int> vram-load-tone: -1;
+    in-out property <string> vram-total: "--";
+    in-out property <string> vram-used: "--";
+    in-out property <string> gpu-temp: "--";
+    // `gpu-temp` 是展示用的字符串（"--" 或 "50"），无法参与数值比较。
+    // 这里单独给一个摄氏数值，供「温度按 OSD 阈值变色」使用；无数据时为 0。
+    in-out property <float> gpu-temperature: 0;
+    in-out property <int> gpu-temperature-tone: -1;
+    in-out property <string> gpu-power: "--";
+    in-out property <string> gpu-clock: "--";
+    in-out property <string> gpu-driver: "--";
+    in-out property <string> gpu-bus: "--";
+    in-out property <image> gpu-chart;
+    in-out property <string> memory-type: "DDR4";
+    in-out property <string> memory-total: "--";
+    in-out property <string> memory-used: "--";
+    in-out property <string> memory-available: "--";
+    in-out property <string> memory-usage: "--";
+    in-out property <float> memory-load: 0;
+    in-out property <int> memory-load-tone: -1;
+    in-out property <[DiskView]> disks;
+    in-out property <int> disk-count: 0;
+    in-out property <string> resolution: "--";
+    in-out property <string> refresh-rate: "--";
+    in-out property <[NetworkView]> networks;
+    in-out property <string> download: "--";
+    in-out property <string> upload: "--";
+    in-out property <string> total-rx: "--";
+    in-out property <string> total-tx: "--";
+    callback refresh();
+    callback copy-info();
+    callback theme(int);
+    callback open-link(string);
+}
+export global MonitorData {
+    in-out property <bool> enabled: false;
+    in-out property <int> position: 0; // 0 topcenter 1 bottomcenter 2 topleft 3 topright 4 bottomleft 5 bottomright 6 leftcenter 7 rightcenter
+    in-out property <int> font-size: 14;
+    in-out property <int> gap: 10;
+    in-out property <int> opacity: 30;
+    in-out property <int> refresh: 1000;
+    in-out property <[SensorView]> sensors;
+    in-out property <[PreviewRow]> preview;
+    in-out property <string> collector-error;
+    in-out property <string> save-error;
+    // 显示项芯片的最长标签。芯片统一宽度后才能在 Slint 里精确算出拖拽命中位置：
+    // FlexboxLayout 的自动换行位置读不出来，只能自己按已知宽度摆放。
+    in-out property <string> widest-label;
+    callback change(string, int);
+    callback toggle-item(string);
+    callback drag-item(string, int);
+    // 一次拖动结束（松手）时发一次：拖动过程中的 drag-item 是延迟提交的，
+    // 若不在这里落定，快速拖完立刻切走页面会丢掉最后一格。
+    callback drag-committed();
+    callback refresh-settings();
+}
+export component Icon inherits Image {
+    in property <string> name;
+    in property <color> ink: Theme.secondary;
+    width: 16px; height: 16px; colorize: ink; image-fit: contain;
+    source: name == "activity" ? @image-url("icons/activity.svg") : name == "cpu" ? @image-url("icons/cpu.svg") : name == "gpu" ? @image-url("icons/gpu.svg") : name == "memory" ? @image-url("icons/memory.svg") : name == "disk" ? @image-url("icons/disk.svg") : name == "monitor" ? @image-url("icons/monitor.svg") : name == "wifi" ? @image-url("icons/wifi.svg") : name == "clock" ? @image-url("icons/clock.svg") : name == "refresh" ? @image-url("icons/refresh.svg") : name == "settings" ? @image-url("icons/settings.svg") : name == "minus" ? @image-url("icons/minus.svg") : name == "square" ? @image-url("icons/square.svg") : name == "close" ? @image-url("icons/close.svg") : name == "copy" ? @image-url("icons/copy.svg") : name == "check" ? @image-url("icons/check.svg") : name == "left" ? @image-url("icons/left.svg") : name == "right" ? @image-url("icons/right.svg") : name == "down" ? @image-url("icons/down.svg") : name == "up" ? @image-url("icons/up.svg") : name == "arrowdown" ? @image-url("icons/arrowdown.svg") : name == "eye" ? @image-url("icons/eye.svg") : name == "eyeoff" ? @image-url("icons/eyeoff.svg") : name == "grip" ? @image-url("icons/grip.svg") : name == "sun" ? @image-url("icons/sun.svg") : name == "moon" ? @image-url("icons/moon.svg") : name == "laptop" ? @image-url("icons/laptop.svg") : name == "package" ? @image-url("icons/package.svg") : name == "download" ? @image-url("icons/download.svg") : name == "github" ? @image-url("icons/github.svg") : @image-url("icons/cloud.svg");
+}
+// Zero-width focus proxy: keyboard behavior without changing the copied artwork.
+export component ButtonKeys inherits FocusScope {
+    in property <bool> available: true;
+    callback triggered();
+    x: 0px; y: 0px; width: 0px; height: 0px;
+    enabled: root.available;
+    key-pressed(event) => {
+        if event.text == Key.Space || event.text == Key.Return { root.triggered(); return accept; }
+        return reject;
+    }
+}
+export component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <color> ink: Theme.secondary;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <bool> filled: false;
+    in property <string> label: text;
+    callback clicked();
+    min-height: 30px; min-width: 24px;
+    forward-focus: key-input;
+    key-input := ButtonKeys { triggered => { root.clicked(); } }
+    background: active ? Theme.soft : area.has-hover ? Theme.hover : filled ? Theme.card : transparent;
+    border-width: 1px; border-color: active ? Theme.accent : Theme.border; border-radius: 6px;
+    opacity: enabled ? 1 : 0.4;
+    accessible-role: button; accessible-label: label; accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    HorizontalLayout { x: 0px; y: 0px; width: root.width; height: root.height; padding-left: 10px; padding-right: 10px; spacing: 6px; alignment: center; cross-axis-alignment: center;
+        if root.icon != "": Icon { name: root.icon; ink: root.ink; width: 14px; height: 14px; horizontal-stretch: 0; }
+        if root.text != "": Text { text: root.text; color: root.ink; font-size: 12px; vertical-alignment: center; horizontal-stretch: 0; }
+    }
+    area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+export component Hairline inherits Rectangle { height: 1px; background: Theme.border; }
+export component Meter inherits Rectangle {
+    in property <float> value;
+    in property <color> ink;
+    height: 6px; border-radius: 4px; background: Theme.border;
+    Rectangle { x: 0px; y: 0px; height: parent.height; width: max(0, min(100,root.value)) / 100 * parent.width; background: root.ink; border-radius: 4px; }
+}
+// Shared preview markup; Rust supplies explicitly marked example samples only.
+component PreviewText inherits Text {
+    font-family: Theme.ui-font;
+    font-size: MonitorData.font-size * 1px;
+    font-weight: 700;
+    height: MonitorData.font-size * 1.409px;
+    wrap: no-wrap;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    vertical-alignment: center;
+}
+component PreviewBlockView inherits HorizontalLayout {
+    in property <[PreviewSegment]> segments;
+    spacing: MonitorData.gap * 1px;
+    cross-axis-alignment: center;
+    for seg in root.segments: PreviewText { text: seg.text; color: seg.ink; }
+}
+export component OsdPreview inherits Rectangle {
+    in property <length> wrap-width: 0px;
+    private property <length> natural-width: measure.preferred-width + 2 * MonitorData.gap * 1px;
+    preferred-width: root.wrap-width > 0px ? min(root.wrap-width, root.natural-width) : root.natural-width;
+    preferred-height: content.preferred-height;
+    background: #000000.with-alpha(MonitorData.opacity * 0.01);
+    border-radius: 3px;
+    clip: true;
+    measure := VerticalLayout {
+        x: -10000px; y: 0px; height: self.preferred-height; spacing: 0px;
+        for row in MonitorData.preview: HorizontalLayout {
+            spacing: MonitorData.gap * 1px;
+            for block in row.blocks: PreviewBlockView { segments: block.segments; }
+        }
+    }
+    content := VerticalLayout {
+        x: 0px; y: 0px; width: root.width; height: self.preferred-height;
+        padding-left: MonitorData.gap * 1px;
+        padding-right: MonitorData.gap * 1px;
+        spacing: MonitorData.gap * 1px;
+        alignment: start;
+        for row in MonitorData.preview: FlexboxLayout {
+            width: max(0px, parent.width - 2 * MonitorData.gap * 1px);
+            spacing: MonitorData.gap * 1px;
+            alignment: start;
+            cross-axis-alignment: center;
+            cross-axis-line-alignment: start;
+            flex-wrap: wrap;
+            for block in row.blocks: PreviewBlockView { segments: block.segments; }
+        }
+    }
+}

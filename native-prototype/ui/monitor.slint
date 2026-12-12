@@ -1,0 +1,394 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, AppData, MonitorData, Icon, ActionButton, Hairline, OsdPreview } from "common.slint";
+
+// MonitorData.position is fixed: 0 TC, 1 BC, 2 TL, 3 TR, 4 BL, 5 BR, 6 LC, 7 RC.
+// The visual grid is TL / TC / TR, LC / empty / RC, BL / BC / BR.
+export component PositionPicker inherits Rectangle {
+    in property <bool> compact: false;
+    in property <bool> enabled: true;
+    callback picked();
+    width: compact ? 57px : 132px;
+    height: compact ? 45px : 80px;
+    background: compact ? transparent : Theme.input;
+    border-width: compact ? 0px : 1px;
+    border-color: Theme.border;
+    border-radius: compact ? 0px : 6px;
+    for position[index] in [2, 0, 3, 6, -1, 7, 4, 1, 5]: Rectangle {
+        x: (root.compact ? 0px : 8px) + mod(index, 3) * (self.width + (root.compact ? 3px : 4px));
+        y: (root.compact ? 0px : 8px) + floor(index / 3) * (self.height + (root.compact ? 3px : 4px));
+        width: root.compact ? 17px : (root.width - 24px) / 3;
+        height: root.compact ? 13px : (root.height - 24px) / 3;
+        border-width: 1px;
+        border-radius: 2px;
+        border-color: position == MonitorData.position ? Theme.accent : area.has-hover ? Theme.border-light : Theme.border;
+        background: position == MonitorData.position ? Theme.soft : transparent;
+        opacity: position < 0 ? 0.35 : 1;
+        accessible-role: button;
+        accessible-label: position < 0 ? "中心不提供悬浮位置" : ["顶部中间", "底部中间", "左上角", "右上角", "左下角", "右下角", "左侧中间", "右侧中间"][position];
+        accessible-enabled: position >= 0 && root.enabled;
+        accessible-action-default => { if position >= 0 && root.enabled { MonitorData.change("position", position); root.picked(); } }
+        if position < 0: Rectangle { x: 3px; y: (parent.height - 1px) / 2; width: parent.width - 6px; height: 1px; background: Theme.border; }
+        area := TouchArea { x: 0px; y: 0px;
+            enabled: root.enabled && position >= 0;
+            mouse-cursor: pointer;
+            clicked => { MonitorData.change("position", position); root.picked(); }
+        }
+    }
+}
+
+component StepButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 21px; height: 21px;
+    border-width: 1px; border-radius: 4px;
+    border-color: touch.has-hover && enabled ? Theme.accent : Theme.border;
+    background: Theme.card;
+    opacity: enabled ? 1 : 0.35;
+    accessible-role: button; accessible-label: text; accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.text; color: touch.has-hover ? Theme.accent : Theme.secondary; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    touch := TouchArea { x: 0px; y: 0px; enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component ConfigCell inherits Rectangle {
+    in property <int> field;
+    in property <string> label;
+    in property <string> value;
+    in property <bool> expanded;
+    callback toggle();
+    callback fold();
+    horizontal-stretch: 1; min-width: 0px;
+    preferred-height: cell-layout.preferred-height; vertical-stretch: 0;
+    background: expanded ? Theme.input : trigger.has-hover ? Theme.input.with-alpha(0.55) : transparent;
+    cell-layout := VerticalLayout { x: 0px; y: 0px; width: root.width; height: self.preferred-height;
+        padding-top: 12px; padding-bottom: 12px; padding-left: 10px; padding-right: 10px; spacing: 5px;
+        Rectangle {
+            height: 38px;
+            accessible-role: button;
+            accessible-label: root.label + "，当前 " + root.value;
+            accessible-action-default => { root.toggle(); }
+            Text { x: 0px; y: 0px; text: root.label; color: Theme.muted; font-size: 10px; height: 15px; }
+            Text { x: 0px; y: 20px; text: root.value; color: Theme.text; font-size: 12px; font-weight: 600; height: 18px; }
+            trigger := TouchArea { x: 0px; y: 0px; mouse-cursor: pointer; clicked => { root.toggle(); } }
+        }
+        if root.expanded: Rectangle {
+            height: root.field == 0 ? 48px : root.field == 4 ? refresh-chips.preferred-height + 3px : 24px; vertical-stretch: 0;
+            if root.field == 0: PositionPicker { x: 0px; compact: true; y: 3px; picked => { root.fold(); } }
+            if root.field > 0 && root.field < 4: HorizontalLayout { x: 0px;
+                y: 3px; height: 21px; spacing: 5px; alignment: start;
+                StepButton {
+                    text: "−";
+                    enabled: root.field == 1 ? MonitorData.font-size > 10 : root.field == 2 ? MonitorData.gap > 0 : MonitorData.opacity > 20;
+                    clicked => { if root.field == 1 { MonitorData.change("font_size", max(10, MonitorData.font-size - 1)); } else if root.field == 2 { MonitorData.change("item_gap", max(0, MonitorData.gap - 1)); } else { MonitorData.change("opacity", max(20, MonitorData.opacity - 5)); } }
+                }
+                Text { text: root.field == 1 ? "\{MonitorData.font-size}px" : root.field == 2 ? "\{MonitorData.gap}px" : "\{MonitorData.opacity}%"; min-width: 34px; color: Theme.muted; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; }
+                StepButton {
+                    text: "+";
+                    enabled: root.field == 1 ? MonitorData.font-size < 20 : root.field == 2 ? MonitorData.gap < 20 : MonitorData.opacity < 100;
+                    clicked => { if root.field == 1 { MonitorData.change("font_size", min(20, MonitorData.font-size + 1)); } else if root.field == 2 { MonitorData.change("item_gap", min(20, MonitorData.gap + 1)); } else { MonitorData.change("opacity", min(100, MonitorData.opacity + 5)); } }
+                }
+            }
+            refresh-chips := FlexboxLayout { x: 0px; width: parent.width; height: self.preferred-height;
+                visible: root.field == 4; y: 3px; spacing: 4px; alignment: start; cross-axis-line-alignment: start;
+                for interval in [500, 1000, 2000, 5000]: Rectangle {
+                    min-width: interval-text.preferred-width + 12px; height: 20px; horizontal-stretch: 0;
+                    border-radius: 4px; border-width: 1px;
+                    border-color: interval == MonitorData.refresh ? Theme.accent : chip-touch.has-hover ? Theme.border-light : Theme.border;
+                    background: interval == MonitorData.refresh ? Theme.soft : transparent;
+                    accessible-role: button; accessible-label: "采样刷新 \{interval} ms";
+                    accessible-action-default => { MonitorData.change("refresh_interval", interval); root.fold(); }
+                    interval-text := Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "\{interval}"; color: interval == MonitorData.refresh ? Theme.accent : Theme.muted; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; }
+                    chip-touch := TouchArea { x: 0px; y: 0px; mouse-cursor: pointer; clicked => { MonitorData.change("refresh_interval", interval); root.fold(); } }
+                }
+            }
+        }
+    }
+}
+
+export component MonitorPage inherits Rectangle {
+    // The shell may supply full window dimensions, matching CSS vh/media queries.
+    in property <length> window-width: root.width + 190px;
+    in property <length> window-height: root.height + 48px;
+    private property <int> editing: -1;
+    private property <length> page-padding: window-width <= 1390px ? 22px : 30px;
+    background: Theme.bg;
+    selected-probe := VerticalLayout { y: 0px; height: self.preferred-height;
+        x: -10000px; width: 1px; spacing: 0px;
+        for item in MonitorData.sensors: Rectangle { height: item.enabled ? 1px : 0px; width: 1px; }
+    }
+    page-scroll := ScrollView { x: 0px; y: 0px;
+        width: parent.width; height: parent.height;
+        horizontal-scrollbar-policy: always-off;
+        content-width: self.visible-width;
+        content-height: page-content.preferred-height;
+        page-content := VerticalLayout { x: 0px; y: 0px; height: self.preferred-height;
+            width: min(page-scroll.visible-width, root.width - 7px);
+            padding-left: root.page-padding; padding-right: root.page-padding;
+            padding-top: root.window-width <= 1390px ? 23px : 27px;
+            padding-bottom: root.window-width <= 1390px ? 30px : 36px;
+            spacing: 18px; alignment: start;
+            HorizontalLayout {
+                height: 77px; vertical-stretch: 0; spacing: 20px;
+                VerticalLayout {
+                    spacing: 0px;
+                    Text { text: "游戏内监控"; color: Theme.muted; font-size: 9px; font-weight: 650; height: 20px; }
+                    Text { text: "悬浮面板"; color: Theme.text; font-size: 25px; font-weight: 650; height: 39px; vertical-alignment: center; }
+                    Text { text: "预览当前布局，并确认帧率与硬件数据是否可信。"; color: Theme.muted; font-size: 12px; height: 18px; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Rectangle { width: 74px; height: 77px; ActionButton { x: 0px; text: "刷新"; icon: "refresh"; enabled: !AppData.loading; y: parent.height - self.height; height: 34px; width: 74px; border-radius: 8px; filled: true; clicked => { MonitorData.refresh-settings(); } } }
+            }
+            preview-card := Rectangle {
+                preferred-height: preview-card-content.preferred-height; vertical-stretch: 0;
+                background: Theme.card; border-width: 1px; border-color: Theme.border; border-radius: 12px;
+                preview-card-content := VerticalLayout { x: 0px; y: 0px; width: parent.width; height: self.preferred-height;
+                    padding: 17px; spacing: 0px;
+                    FlexboxLayout {
+                        flex-wrap: no-wrap; alignment: stretch; cross-axis-alignment: center;
+                        height: 54px; vertical-stretch: 0; padding-bottom: 14px; spacing: 11px;
+                        Rectangle { width: 32px; height: 32px; border-radius: 8px; border-width: 1px; border-color: Theme.accent.with-alpha(0.23); background: Theme.soft; Icon { name: "monitor"; ink: Theme.accent; width: 17px; height: 17px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                        VerticalLayout {
+                            spacing: 4px; alignment: start;
+                            Text { text: "悬浮面板预览"; color: Theme.text; font-size: 13px; font-weight: 650; }
+                            Text { text: "预览使用示例帧率，不能代表游戏测量结果。"; color: Theme.muted; font-size: 11px; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        Rectangle {
+                            width: 88px; height: 29px; border-radius: 99px; border-width: 1px; border-color: Theme.border;
+                            FlexboxLayout { x: 0px; y: (parent.height - self.height) / 2; width: parent.width; height: self.preferred-height; flex-wrap: no-wrap; cross-axis-alignment: center; padding-left: 9px; padding-right: 9px; spacing: 7px; Rectangle { width: 6px; height: 6px; border-radius: 3px; background: Theme.warning; } Text { text: "布局预览"; color: Theme.secondary; font-size: 10px; vertical-alignment: center; } }
+                        }
+                    }
+                    canvas := Rectangle {
+                        height: min(300px, max(190px, root.window-height * 0.3));
+                        background: @linear-gradient(100deg, #0b100e, #17231a, #0b100e);
+                        border-radius: 9px; border-width: 1px; border-color: #303c35; clip: true;
+                        for line in ceil(canvas.width / 26px): Rectangle { y: 0px; x: line * 26px; width: 1px; height: canvas.height; background: #c9f36a09; }
+                        for line in ceil(canvas.height / 26px): Rectangle { x: 0px; y: line * 26px; height: 1px; width: canvas.width; background: #c9f36a09; }
+                        HorizontalLayout {
+                            x: 12px; y: 9px; width: parent.width - 24px; height: 12px;
+                            Text { text: "游戏画面"; color: #5d6c60; font-size: 9px; }
+                            Rectangle { horizontal-stretch: 1; }
+                            Text { text: "1920 × 1080"; color: #5d6c60; font-size: 9px; }
+                        }
+                        stage := Rectangle {
+                            x: 12px; y: 29px; width: parent.width - 24px; height: parent.height - 40px;
+                            preview-scroll := ScrollView {
+                                width: min(stage.width * 0.94, osd.preferred-width);
+                                height: min(stage.height, osd.preferred-height);
+                                x: MonitorData.position == 2 || MonitorData.position == 4 || MonitorData.position == 6 ? 8px : MonitorData.position == 3 || MonitorData.position == 5 || MonitorData.position == 7 ? parent.width - self.width - 8px : (parent.width - self.width) / 2;
+                                y: MonitorData.position == 1 || MonitorData.position == 4 || MonitorData.position == 5 ? parent.height - self.height - 8px : MonitorData.position == 6 || MonitorData.position == 7 ? (parent.height - self.height) / 2 : 8px;
+                                content-width: osd.preferred-width; content-height: osd.preferred-height;
+                                osd := OsdPreview { x: 0px; y: 0px; wrap-width: stage.width * 0.94; width: self.preferred-width; height: self.preferred-height; }
+                            }
+                        }
+                    }
+                    Text { text: "面板位置按当前设置显示"; color: Theme.muted; font-size: 10px; height: 21px; vertical-alignment: bottom; horizontal-alignment: right; }
+                }
+            }
+            if MonitorData.collector-error != "": VerticalLayout {
+                height: self.preferred-height; vertical-stretch: 0; spacing: 10px; padding-bottom: 11px;
+                Rectangle {
+                    preferred-height: alert-layout.preferred-height; vertical-stretch: 0;
+                    border-width: 1px; border-color: Theme.danger.with-alpha(0.42); background: Theme.danger.with-alpha(0.09); border-radius: 8px;
+                    alert-layout := HorizontalLayout { x: 0px; y: 0px; width: parent.width; height: self.preferred-height; padding-left: 13px; padding-right: 13px; padding-top: 10px; padding-bottom: 10px; spacing: 8px; Text { text: "⚠"; color: Theme.danger; font-size: 15px; } Text { text: MonitorData.collector-error; color: Theme.danger; font-size: 12px; wrap: word-wrap; horizontal-stretch: 1; } }
+                }
+            }
+            config-card := Rectangle {
+                preferred-height: config-card-content.preferred-height; vertical-stretch: 0;
+                background: Theme.card; border-width: 1px; border-color: Theme.border; border-radius: 12px;
+                config-card-content := VerticalLayout { x: 0px; y: 0px; width: parent.width; height: self.preferred-height;
+                    padding: 17px; spacing: 0px;
+                    FlexboxLayout {
+                        flex-wrap: no-wrap; alignment: stretch; cross-axis-alignment: end;
+                        height: 60px; vertical-stretch: 0; padding-bottom: 14px;
+                        VerticalLayout { spacing: 5px; alignment: start; Text { text: "当前配置"; color: Theme.muted; font-size: 9px; font-weight: 650; height: 20px; } Text { text: "外观与显示项"; color: Theme.text; font-size: 14px; font-weight: 650; height: 21px; } }
+                        Rectangle { horizontal-stretch: 1; }
+                        // 悬浮面板开关：点一下切换启用状态。唯一 OSD 开关入口（设置弹窗已移除）。
+                        Rectangle {
+                            width: 128px; height: 28px; border-radius: 99px; border-width: 1px;
+                            border-color: MonitorData.enabled ? Theme.success.with-alpha(0.55) : toggle-area.has-hover ? Theme.border-light : Theme.border;
+                            background: MonitorData.enabled ? Theme.success.with-alpha(0.12) : toggle-area.has-hover ? Theme.input : transparent;
+                            accessible-role: switch; accessible-label: "悬浮面板";
+                            accessible-checked: MonitorData.enabled;
+                            accessible-action-default => { MonitorData.change("enabled", MonitorData.enabled ? 0 : 1); }
+                            FlexboxLayout {
+                                x: 0px; y: (parent.height - self.height) / 2; width: parent.width; height: self.preferred-height;
+                                flex-wrap: no-wrap; cross-axis-alignment: center; padding-left: 9px; padding-right: 9px; spacing: 7px;
+                                Rectangle { width: 7px; height: 7px; border-radius: 4px; background: MonitorData.enabled ? Theme.success : Theme.muted; }
+                                Text { text: MonitorData.enabled ? "悬浮面板已启用" : "悬浮面板已关闭"; color: MonitorData.enabled ? Theme.success : Theme.secondary; font-size: 10px; vertical-alignment: center; }
+                            }
+                            toggle-area := TouchArea { x: 0px; y: 0px; mouse-cursor: pointer; clicked => { MonitorData.change("enabled", MonitorData.enabled ? 0 : 1); } }
+                        }
+                    }
+                    Hairline { }
+                    config-grid := HorizontalLayout {
+                        height: self.preferred-height; vertical-stretch: 0; spacing: 0px;
+                        ConfigCell { width: (config-grid.width - 4px) / 5; field: 0; label: "显示位置"; value: ["顶部中间", "底部中间", "左上角", "右上角", "左下角", "右下角", "左侧中间", "右侧中间"][MonitorData.position]; expanded: root.editing == 0; toggle => { root.editing = root.editing == 0 ? -1 : 0; } fold => { root.editing = -1; } }
+                        Rectangle { width: 1px; background: Theme.border; }
+                        ConfigCell { width: (config-grid.width - 4px) / 5; field: 1; label: "字号"; value: "\{MonitorData.font-size} px"; expanded: root.editing == 1; toggle => { root.editing = root.editing == 1 ? -1 : 1; } }
+                        Rectangle { width: 1px; background: Theme.border; }
+                        ConfigCell { width: (config-grid.width - 4px) / 5; field: 2; label: "字段间距"; value: "\{MonitorData.gap} px"; expanded: root.editing == 2; toggle => { root.editing = root.editing == 2 ? -1 : 2; } }
+                        Rectangle { width: 1px; background: Theme.border; }
+                        ConfigCell { width: (config-grid.width - 4px) / 5; field: 3; label: "背景不透明度"; value: "\{MonitorData.opacity}%"; expanded: root.editing == 3; toggle => { root.editing = root.editing == 3 ? -1 : 3; } }
+                        Rectangle { width: 1px; background: Theme.border; }
+                        ConfigCell { width: (config-grid.width - 4px) / 5; field: 4; label: "采样刷新"; value: "\{MonitorData.refresh} ms"; expanded: root.editing == 4; toggle => { root.editing = root.editing == 4 ? -1 : 4; } fold => { root.editing = -1; } }
+                    }
+                    Hairline { }
+                    if MonitorData.save-error != "": Text { text: MonitorData.save-error; color: Theme.danger; font-size: 10px; wrap: word-wrap; min-height: 22px; vertical-alignment: bottom; }
+                    HorizontalLayout {
+                        height: 35px;
+                        Text { text: "显示项"; color: Theme.muted; font-size: 10px; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: "\{round(selected-probe.preferred-height / 1px)} / \{MonitorData.sensors.length} 项"; color: Theme.muted; font-size: 10px; vertical-alignment: center; }
+                    }
+                    // 显示项芯片：点击切换显示/隐藏，拖动改变顺序（顺序即 OSD 字段顺序）。
+                    //
+                    // 不用 FlexboxLayout：自动换行后的每个芯片位置读不出来，就无法判断拖到哪个位置。
+                    // 改成"统一宽度 + 自己算格子"，命中位置可以精确换算：
+                    //   col = floor(x / (chip-w + gap))，row = floor(y / (chip-h + gap))
+                    //   index = row * columns + col
+                    // 芯片宽度取最长标签的宽度，保证任何标签都不会被裁掉。
+                    chips := Rectangle {
+                        property <length> chip-gap: 6px;
+                        property <length> chip-h: 24px;
+                        property <int> count: MonitorData.sensors.length;
+                        property <length> chip-w: max(56px, widest-probe.preferred-width + 16px);
+                        property <int> columns: max(1, floor((self.width + chip-gap) / (chip-w + chip-gap)));
+                        property <int> rows: max(1, ceil(count / columns));
+                        property <int> drag-index: -1;
+                        // 按下时手指落在哪个格子上。按下后芯片不会即时重排，
+                        // 所以拖动过程中这个坐标一直有效，不依赖 self.pressed-x
+                        // 在重排后是否还跟得上。
+                        property <int> drag-origin: -1;
+                        // 单击判定专用：按下那一刻指针落在哪个格子。
+                        // drag-origin 只在越过 4px 拖动阈值后才设置，clicked 若拿它判断，
+                        // 普通单击永远不满足 >= 0，切换显示会整体失效。
+                        property <int> press-cell: -1;
+                        property <string> drag-key;
+                        in-out property <bool> dragging: false;
+                        // 这次拖完松开产生的 clicked：不当作切换。
+                        property <bool> suppress-click: false;
+                        property <int> hover-index: area.has-hover ? self.hit(area.mouse-x, area.mouse-y) : -1;
+                        width: parent.width;
+                        height: rows * (chip-h + chip-gap) - chip-gap;
+                        // 只用来量最长标签的宽度，不参与显示。
+                        widest-probe := Text { x: -10000px; y: 0px; text: MonitorData.widest-label; font-size: 10px; }
+                        // 把指针坐标换算成**格子**序号（行 × 列）；落在整块之外返回 -1。
+                        //
+                        // 不能按"最近的 index"算：2×n 排布时，第 1 列在视觉上跨了半行，
+                        // 它和左右邻居的距离与它和上下邻居的距离不同，按 index 夹会
+                        // 让拖动原地抖一下或跳两格。
+                        pure function cell(index: int) -> { x: length, y: length } {
+                            return {
+                                x: mod(index, columns) * (self.chip-w + self.chip-gap),
+                                y: floor(index / columns) * (self.chip-h + self.chip-gap),
+                            };
+                        }
+                        // 指针落点 -> 格子序号。落在芯片之间（gap）时返回 -1：
+                        // 旧实现用 floor(x / (chip-w + gap))，把每张芯片右侧 6px 的间隙
+                        // 判给了它自己，于是拖到目标右缘才松手会落回左边那一格，
+                        // 点在两张芯片之间也会误触前一张。gap 不属于任何芯片。
+                        pure function hit(mx: length, my: length) -> int {
+                            if self.count <= 0 || mx < 0px || my < 0px { return -1; }
+                            let pitch-x = self.chip-w + self.chip-gap;
+                            let pitch-y = self.chip-h + self.chip-gap;
+                            let col = floor(mx / pitch-x);
+                            let row = floor(my / pitch-y);
+                            if col < 0 || row < 0 || col >= self.columns || row >= self.rows {
+                                return -1;
+                            }
+                            // 列/行尾的空白与芯片之间的 gap 一样不算命中。
+                            if mx - col * pitch-x >= self.chip-w { return -1; }
+                            if my - row * pitch-y >= self.chip-h { return -1; }
+                            let idx = row * self.columns + col;
+                            return idx < self.count ? idx : -1;
+                        }
+                        for item[index] in MonitorData.sensors: Rectangle {
+                            x: mod(index, columns) * (chip-w + chip-gap);
+                            y: floor(index / columns) * (chip-h + chip-gap);
+                            width: chip-w; height: chip-h;
+                            border-width: 1px; border-radius: 6px;
+                            border-color: index == drag-index ? Theme.accent : item.enabled ? Theme.accent : index == hover-index ? Theme.border-light : Theme.border;
+                            background: item.enabled ? Theme.soft : index == hover-index ? Theme.input : transparent;
+                            opacity: index == drag-index ? 0.6 : 1;
+                            accessible-role: button;
+                            accessible-label: (item.enabled ? "隐藏" : "显示") + item.label;
+                            accessible-action-default => { MonitorData.toggle-item(item.key); }
+                            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: item.label; font-size: 10px; color: item.enabled ? Theme.accent : index == hover-index ? Theme.secondary : Theme.muted; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                        }
+                        // 覆盖整块区域的输入层：按住拖动=排序，单击=切换显示。
+                        //
+                        // PointerEvent 里没有坐标字段（只有 button/kind/modifiers），
+                        // 位置一律取 TouchArea 自己的 mouse-x/mouse-y 与 pressed-x/pressed-y。
+                        //
+                        // 关键：松开那一刻先把 dragging 记进 suppresses-click，再清 dragging。
+                        // Slint 的 clicked 在这次 pointer-up 之后才发，若只在 clicked 里读
+                        // dragging，它已被清成 false，拖完就会误触发一次切换。
+                        area := TouchArea {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            mouse-cursor: pointer;
+                            pointer-event(event) => {
+                                if event.kind == PointerEventKind.down {
+                                    chips.suppress-click = false;
+                                    chips.dragging = false;
+                                    chips.drag-index = -1;
+                                    chips.drag-origin = -1;
+                                    chips.press-cell = chips.hit(self.mouse-x, self.mouse-y);
+                                }
+                                if event.kind == PointerEventKind.up {
+                                    if chips.dragging { chips.suppress-click = true; }
+                                    // 拖动期间的 drag-item 是延迟提交的；在松手这一刻
+                                    // 立刻落定一次，避免快速拖完就切页/关窗丢掉最后一格。
+                                    if chips.dragging { MonitorData.drag-committed(); }
+                                    chips.dragging = false;
+                                    chips.drag-index = -1;
+                                    chips.drag-origin = -1;
+                                }
+                            }
+                            moved => {
+                                if !chips.dragging {
+                                    // 抖动 1-4px 不算拖拽，否则每次点击都会变成"拖一下"。
+                                    if abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px {
+                                        let origin = chips.hit(self.pressed-x, self.pressed-y);
+                                        if origin >= 0 {
+                                            chips.drag-index = origin;
+                                            chips.drag-origin = origin;
+                                            chips.dragging = true;
+                                            chips.drag-key = MonitorData.sensors[origin].key;
+                                        }
+                                    }
+                                } else {
+                                    let hovered = chips.hit(self.mouse-x, self.mouse-y);
+                                    if hovered >= 0 && hovered != chips.drag-index {
+                                        MonitorData.drag-item(chips.drag-key, hovered);
+                                        chips.drag-index = hovered;
+                                    }
+                                }
+                            }
+                            clicked => {
+                                let released = chips.hit(self.mouse-x, self.mouse-y);
+                                // 拖完松开的补发 click 一律忽略；只有按下与松开落在同一格子才切换。
+                                // press-cell 初值是 -1，必须显式要求两者都 >= 0，否则在块外
+                                // 按下又松开会走成 -1 == -1，去索引 sensors[-1]。
+                                if !chips.suppress-click && released >= 0 && chips.press-cell >= 0
+                                        && released == chips.press-cell {
+                                    MonitorData.toggle-item(MonitorData.sensors[released].key);
+                                }
+                                chips.suppress-click = false;
+                                chips.dragging = false;
+                                chips.drag-index = -1;
+                                chips.drag-origin = -1;
+                                chips.press-cell = -1;
+                            }
+                        }
+                    }
+                    Text {
+                        text: "拖动芯片可调整 OSD 字段顺序；单击切换显示。";
+                        color: Theme.muted; font-size: 10px; height: 20px; vertical-alignment: bottom;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,114 @@
+// 关于页：只保留版本、作者和一句许可说明。
+// AboutSlint 必须留在从顶层导航可达的 About 屏幕里（Slint Royalty-free 2.0 §2(a)），
+// 因此即使页面再精简，也不能把这个官方署名组件拿掉或只留一个超链接。
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { AppData, Theme, Icon } from "common.slint";
+
+component SectionLabel inherits Text {
+    font-size: 10px;
+    color: Theme.muted;
+    letter-spacing: 0.8px;
+    vertical-alignment: center;
+}
+
+// Rich text is the only place links are allowed; the URL still goes through the
+// Rust-side allowlist in `native_ui::open_link`, so markup here cannot open
+// arbitrary targets.
+component AboutText inherits StyledText {
+    in property <length> font-size: 12px;
+    in property <color> color: Theme.secondary;
+    default-font-family: Theme.ui-font;
+    default-font-size: font-size;
+    default-color: color;
+    vertical-alignment: center;
+    link-color: Theme.accent;
+    link-clicked(url) => { AppData.open-link(url); }
+}
+
+export component AboutPage inherits Rectangle {
+    background: Theme.bg;
+    in property <length> page-padding-x: 30px;
+
+    page-scroll := ScrollView {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        horizontal-scrollbar-policy: always-off;
+        content-width: self.visible-width;
+        content-height: page-content.preferred-height;
+        page-content := VerticalLayout {
+            x: 0px; y: 0px; height: self.preferred-height;
+            width: min(page-scroll.visible-width, root.width - 7px);
+            padding-left: root.page-padding-x; padding-right: root.page-padding-x;
+            padding-top: 24px; padding-bottom: 30px; spacing: 16px;
+
+            VerticalLayout {
+                height: 76px; vertical-stretch: 0; spacing: 0px;
+                SectionLabel { text: "System / about"; height: 16px; horizontal-alignment: left; }
+                Text { text: "关于 NanoStat"; color: Theme.text; font-size: 26px; font-weight: 700; height: 38px; vertical-alignment: center; }
+                Text { text: "原生桌面监控 · 无 WebView2"; color: Theme.secondary; font-size: 13px; height: 22px; vertical-alignment: center; }
+            }
+
+            Rectangle {
+                height: 190px; vertical-stretch: 0;
+                background: Theme.card; border-width: 1px; border-color: Theme.border; border-radius: 12px;
+                VerticalLayout {
+                    x: 0px; y: 0px; width: parent.width; height: parent.height;
+                    padding: 20px; spacing: 0px;
+                    HorizontalLayout {
+                        height: 54px; spacing: 12px;
+                        Rectangle { width: 42px; height: 42px; border-radius: 10px; background: Theme.soft; border-width: 1px; border-color: Theme.border-light;
+                            Icon { name: "activity"; ink: Theme.accent; width: 24px; height: 24px; x: 9px; y: 9px; }
+                        }
+                        VerticalLayout {
+                            spacing: 3px;
+                            Text { text: "NanoStat · 原生版"; color: Theme.text; font-size: 18px; font-weight: 650; height: 26px; }
+                            Text { text: AppData.about-version; color: Theme.secondary; font-family: "Consolas"; font-size: 12px; height: 18px; }
+                        }
+                    }
+                    Rectangle { height: 14px; }
+                    HorizontalLayout {
+                        height: 24px;
+                        Text { text: "原作者"; width: 76px; color: Theme.secondary; font-size: 12px; vertical-alignment: center; }
+                        Text { text: "Evan Lau（Chunyu33）"; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        Text { text: "本项目"; width: 76px; color: Theme.secondary; font-size: 12px; vertical-alignment: center; }
+                        Text { text: "Hui（Natsuki-Hui）"; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+                    }
+                    Rectangle { height: 8px; }
+                    HorizontalLayout {
+                        height: 22px; spacing: 4px;
+                        Text { text: "项目地址"; width: 76px; color: Theme.secondary; font-size: 12px; vertical-alignment: center; }
+                        AboutText {
+                            width: max(0px, parent.width - 76px); height: self.preferred-height;
+                            color: Theme.text;
+                            text: @markdown("github.com/[Natsuki-Hui/nano-stat](https://github.com/Natsuki-Hui/nano-stat)");
+                        }
+                    }
+                    Rectangle { height: 8px; }
+                    Text {
+                        text: "原项目以 MIT 许可发布，本项目在其基础上重写界面层。";
+                        color: Theme.muted; font-size: 11px; wrap: word-wrap; height: self.preferred-height;
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1; height: 120px; vertical-stretch: 0;
+                background: Theme.card; border-width: 1px; border-color: Theme.border; border-radius: 12px;
+                HorizontalLayout {
+                    x: 0px; y: 0px; width: parent.width; height: parent.height;
+                    padding: 16px; spacing: 20px;
+                    VerticalLayout {
+                        vertical-stretch: 1; spacing: 6px;
+                        Text { text: "界面引擎"; color: Theme.text; font-size: 13px; font-weight: 600; height: 18px; }
+                        Text { text: "以 Slint Royalty-free 2.0 构建"; color: Theme.muted; font-size: 11px; wrap: word-wrap; height: self.preferred-height; }
+                        Rectangle { vertical-stretch: 1; }
+                        Text { text: "完整许可正文见发行包 licenses/"; color: Theme.muted; font-size: 10px; wrap: word-wrap; height: self.preferred-height; }
+                    }
+                    AboutSlint { }
+                }
+            }
+        }
+    }
+}
