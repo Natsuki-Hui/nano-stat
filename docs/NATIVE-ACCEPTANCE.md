@@ -334,7 +334,7 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 
 | 字段 | 实际检查 |
 | --- | --- |
-| schemaVersion / policyVersion | 均为数字 `1`。 |
+| schemaVersion / policyVersion | 分别为数字 `1` / `2`；新策略强制带新字体许可及归属，拒绝旧策略报告。 |
 | source.revision | 40 位小写十六进制 Git revision，实际 HEAD 必须相同。 |
 | source.clean | 必须 `true`；还会实际检查 working tree clean，不能自报覆盖检查。 |
 | source.inputs | 非空 FileIdentity[]；包含所有 tracked 源文件和下述必需输入，不只 Cargo 锁。 |
@@ -372,6 +372,8 @@ licenses/Noto-Sans-SC-OFL.txt
 licenses/MPL-2.0.txt
 licenses/Apache-2.0.txt
 licenses/THIRD-PARTY-RUST.md
+licenses/OFL-1.1.txt
+licenses/FONT-ATTRIBUTION.txt
 tools/PresentMon-LICENSE.txt
 tools/PresentMon-THIRD-PARTY.txt
 ```
@@ -380,7 +382,7 @@ tools/PresentMon-THIRD-PARTY.txt
 
 | 字段 | 实际检查 |
 | --- | --- |
-| schemaVersion / policyVersion | 均为数字 `1`。 |
+| schemaVersion / policyVersion | 分别为数字 `1` / `2`；新策略强制带新字体许可及归属，拒绝旧策略报告。 |
 | candidateSha256 | 对实际 candidate JSON 原始字节的 SHA-256，不是重新序列化对象的 hash。 |
 | runId | 正则 `^[a-zA-Z0-9][a-zA-Z0-9_-]{7,100}$`，总长 8–101；不可复用旧 run。 |
 | startedAt / completedAt | 带时区；`frozenAt <= startedAt <= completedAt`，completedAt 不得超过验证时钟 60 秒。 |

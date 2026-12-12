@@ -1,0 +1,68 @@
+NanoStat Sans Native Bold — NEW reproducible derivative baseline 1
+
+License: SIL Open Font License 1.1 (OFL-1.1).
+The complete unmodified upstream license text is in OFL-1.1.txt beside this
+file. Distribute BOTH files with this font, including when embedded in a binary.
+No Windows system font has been copied into this baseline.
+
+Verified upstream
+-----------------
+Noto Sans SC variable TrueType font, Noto CJK tag Sans2.004.
+Repository: https://github.com/notofonts/noto-cjk
+Commit: 523d033d6cb47f4a80c58a35753646f5c3608a78
+Path: Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf
+SHA-256: d68bafcb48a2707749396aa12bbbd833cb70401f3a9a689fd2902c7e0d295964
+Noto CJK is distributed through the Noto/Google font project; this exact
+upstream font carries the Adobe/Source statements below. They have not been
+replaced by a fabricated Google copyright or the older font's metadata.
+
+Verbatim upstream name-table attribution (all present original records)
+---------------------------------------------------------------------
+name ID 0 — Copyright:
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+name ID 7 — Trademark:
+Source is a trademark of Adobe in the United States and/or other countries.
+
+name ID 8 — Manufacturer:
+Adobe
+
+name ID 9 — Designer:
+Ryoko NISHIZUKA 西塚涼子 (kana, bopomofo & ideographs); Paul D. Hunt (Latin, Greek & Cyrillic); Sandoll Communications 산돌커뮤니케이션, Soo-young JANG 장수영 & Joo-yeon KANG 강주연 (hangul elements, letters & syllables)
+
+name ID 10 — Description:
+Dr. Ken Lunde (project architect, glyph set definition & overall production); Masataka HATTORI 服部正貴 (production & ideograph elements)
+
+name ID 11 — Vendor URL:
+http://www.adobe.com/type/
+
+name ID 13 — License description:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software.
+
+name ID 14 — License URL:
+http://scripts.sil.org/OFL
+
+Modifications and naming
+------------------------
+The NanoStat project selected a fixed 911-codepoint subset, instantiated the
+variable weight at 700, renamed the static derivative to NanoStat Sans Native
+Bold, normalized style/name records and timestamps, and removed unused
+variable face identifiers. Every upstream attribution record above is retained
+in the derivative font, byte-for-byte for its original name encoding.
+
+Derivative family: NanoStat Sans Native
+Derivative PostScript name: NanoStatSansNative-Bold
+Derivative version: Version 2.004; NanoStat baseline 1
+Derivative SHA-256: a9ae1f7d5ebcc671ff11c7a9415449972d11961005f7a76453e3294b55954c07
+Neither Source nor Noto is used as the derivative's primary family name.
+No endorsement by Adobe, Google, the designers, or upstream is implied.
+The derivative remains licensed entirely under OFL-1.1, not the app's MIT.
+
+Historical distinction
+----------------------
+The previous NanoStat font (SHA-256
+ca8180d84dd5250fdc0efbba7c2ea54b146e253cf316959789926e82c6dd88e6)
+carried © 2014-2020 Adobe and “Noto is a trademark of Google Inc.”. Its complete
+name-table snapshot remains in legacy-name-table.json and its original bytes
+are retained in the Git checkpoint and task evidence backup. It is NOT an
+input to this new glyph build. No old/new glyph-equivalence claim is made.

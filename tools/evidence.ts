@@ -21,6 +21,7 @@ export const REQUIRED_PAYLOAD_FILES = [
   "NOTICE.md", "licenses/NanoStat-MIT.txt", "licenses/Slint-Royalty-free-2.0.md",
   "licenses/Lucide-LICENSE.txt", "licenses/Noto-Sans-SC-OFL.txt", "licenses/MPL-2.0.txt",
   "licenses/Apache-2.0.txt", "licenses/THIRD-PARTY-RUST.md",
+  "licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt",
   "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
 ] as const;
 const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;
@@ -92,7 +93,7 @@ function timestamp(value: unknown, label: string): number {
 export function validateBinding(candidateValue: unknown, reportValue: unknown, candidateHash: string): Binding {
   const candidate = obj(candidateValue, "candidate"), report = obj(reportValue, "report");
   need(candidate.schemaVersion === 1 && report.schemaVersion === 1, "unsupported schemaVersion");
-  need(candidate.policyVersion === 1 && report.policyVersion === 1, "unsupported policyVersion");
+  need(candidate.policyVersion === 2 && report.policyVersion === 2, "unsupported policyVersion");
   need(digest(report.candidateSha256, "candidateSha256") === digest(candidateHash, "actual candidate hash"), "candidate hash mismatch: stale or different payload");
   const source = obj(candidate.source, "source");
   const revision = text(source.revision, "source.revision");

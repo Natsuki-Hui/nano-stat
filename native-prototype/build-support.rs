@@ -351,11 +351,13 @@ const NATIVE_ENSURE_ALIVE: &str = r#"pub fn ensure_alive() {
         if state.shutdown {
             return;
         }
-        state.reader_finished || (state.h_process != 0 && unsafe {
-            windows::Win32::System::Threading::WaitForSingleObject(
-                HANDLE(state.h_process as *mut _), 0,
-            ) == windows::Win32::Foundation::WAIT_OBJECT_0
-        })
+        state.reader_finished || (state.h_process != 0 && (
+            bridge_communication_expired(&state, Instant::now()) || unsafe {
+                windows::Win32::System::Threading::WaitForSingleObject(
+                    HANDLE(state.h_process as *mut _), 0,
+                ) == windows::Win32::Foundation::WAIT_OBJECT_0
+            }
+        ))
     };
     if should_retire {
         if let Err(error) = release_owned_bridge() {
@@ -404,6 +406,12 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
     )?;
     replace_exact(
         &mut text,
+        "STARTF_USESTDHANDLES, STARTUPINFOW,",
+        "STARTF_USESTDHANDLES,",
+        "lhm.rs unused basic startup import",
+    )?;
+    replace_exact(
+        &mut text,
         ORIGINAL_FIND_BRIDGE,
         "",
         "lhm.rs resource locator",
@@ -428,7 +436,16 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
         "fn spawn_bridge(path: PathBuf) -> Result<(), String> {",
         "lhm.rs spawn result",
     )?;
-    replace_exact(&mut text, "    unsafe {\n        let mut stdout_r = HANDLE::default();", "    unsafe {\n        let mut job = create_bridge_job()?;\n        let mut stdout_r = HANDLE::default();", "lhm.rs kill-on-close job creation")?;
+    replace_exact(&mut text, "    unsafe {\n        let mut stdout_r = HANDLE::default();", r#"    unsafe {
+        let mut job = create_bridge_job()?;
+        // A private diagnostic sink keeps stderr out of the JSON protocol. Detailed stderr
+        // remains available when the bridge is run directly; control errors stay on stdout.
+        let stderr_sink = std::fs::OpenOptions::new().write(true).open("NUL")
+            .map_err(|error| format!("LHM stderr sink: {error}"))?;
+        let stderr_handle = HANDLE(stderr_sink.as_raw_handle());
+        SetHandleInformation(stderr_handle, HANDLE_FLAG_INHERIT.0, HANDLE_FLAG_INHERIT)
+            .map_err(|_| "LHM stderr 继承设置失败".to_string())?;
+        let mut stdout_r = HANDLE::default();"#, "lhm.rs kill-on-close job creation")?;
     replace_exact(&mut text, "        {\n            return;\n        }\n        if CreatePipe(", "        {\n            return Err(\"LHM stdout 管道创建失败\".into());\n        }\n        if CreatePipe(", "lhm.rs stdout pipe failure")?;
     replace_exact(&mut text, "            let _ = CloseHandle(stdout_w);\n            return;\n        }\n        // 句柄继承精确控制", "            let _ = CloseHandle(stdout_w);\n            return Err(\"LHM stdin 管道创建失败\".into());\n        }\n        // 句柄继承精确控制", "lhm.rs stdin pipe failure")?;
     replace_exact(
@@ -458,9 +475,9 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
         si.hStdInput = stdin_r;
         si.hStdOutput = stdout_w;
         si.hStdError = stdout_w;"#,
-        r#"        // Restrict inheritance to our two pipe endpoints; concurrent PM handles
-        // must not be inherited by this long-lived bridge.
-        let inherited_handles = [stdin_r, stdout_w];
+        r#"        // Only our stdin/stdout and private stderr sink are inherited; concurrent PM
+        // handles must not be inherited by this long-lived bridge.
+        let inherited_handles = [stdin_r, stdout_w, stderr_handle];
         let attributes = match BridgeAttributeList::new(&inherited_handles) {
             Ok(attributes) => attributes,
             Err(error) => {
@@ -476,7 +493,7 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
         si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
         si.StartupInfo.hStdInput = stdin_r;
         si.StartupInfo.hStdOutput = stdout_w;
-        si.StartupInfo.hStdError = stdout_w;
+        si.StartupInfo.hStdError = stderr_handle;
         si.lpAttributeList = attributes.list;"#,
         "lhm.rs explicit handle-list startup",
     )?;
@@ -488,7 +505,7 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
     )?;
     replace_exact(&mut text, "            PROCESS_CREATION_FLAGS(CREATE_NO_WINDOW.0),", "            PROCESS_CREATION_FLAGS(CREATE_NO_WINDOW.0 | windows::Win32::System::Threading::CREATE_SUSPENDED.0 | windows::Win32::System::Threading::EXTENDED_STARTUPINFO_PRESENT.0),", "lhm.rs suspended extended startup before child execution")?;
     replace_exact(&mut text, "            let _ = CloseHandle(stdin_w);\n            return;\n        }\n        // 子进程持有继承副本", "            let _ = CloseHandle(stdin_w);\n            return Err(\"LHM bridge 子进程创建失败（资源/权限不可用）\".into());\n        }\n        // 子进程持有继承副本", "lhm.rs process creation failure")?;
-    replace_exact(&mut text, "        // 子进程持有继承副本；父进程关闭 stdout 写端（避免读端 EOF 永不到来），", "        drop(attributes);\n        // 子进程持有继承副本；父进程关闭 stdout 写端（避免读端 EOF 永不到来），", "lhm.rs release startup attributes before closing parent handles")?;
+    replace_exact(&mut text, "        // 子进程持有继承副本；父进程关闭 stdout 写端（避免读端 EOF 永不到来），", "        drop(attributes);\n        drop(stderr_sink);\n        // 子进程持有继承副本；父进程关闭 stdout 写端（避免读端 EOF 永不到来），", "lhm.rs release startup attributes before closing parent handles")?;
     replace_exact(
         &mut text,
         r#"        let _ = CloseHandle(pi.hThread);
@@ -511,9 +528,8 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
             st.h_job = job.take().0 as isize;
             st.generation = st.generation.wrapping_add(1);
             st.reader_finished = false;
-            // New child's startup grace must not inherit the previous child's stale timestamp.
-            st.last_update = Instant::now();
-            st.snapshot = None;
+            // Only communication grace and values reset; a restart cannot prove driver recovery.
+            reset_bridge_stream(&mut st, Instant::now());
             st.generation
         };
         // Child is still suspended: establish ownership/Job before executing its first instruction.
@@ -529,27 +545,18 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
             return Err(cleanup.err().unwrap_or_else(|| "LHM bridge Job 绑定或恢复失败，已清理本实例子进程".into()));
         }
 
-        // Original JSON parsing/valid-temperature freshness rules are retained.
+        // Versioned control messages keep communication alive without refreshing sensor data.
         let reader = std::thread::Builder::new().name("nanostat-lhm".into()).spawn(move || {"#,
         "lhm.rs child ownership and reader creation",
     )?;
     replace_exact(
         &mut text,
-        r#"                    if let Ok(mut state) = LHM_STATE.lock() {
-                        state.driver_missing = true;"#,
-        r#"                    if let Ok(mut state) = LHM_STATE.lock() {
-                        if !snapshot_belongs_to(&state, generation) { break; }
-                        state.driver_missing = true;"#,
-        "lhm.rs driver marker generation",
-    )?;
-    replace_exact(
-        &mut text,
         r#"                if let Ok(mut state) = LHM_STATE.lock() {
-                    state.snapshot = Some(snap);"#,
+                    apply_bridge_message(&mut state, message, Instant::now());"#,
         r#"                if let Ok(mut state) = LHM_STATE.lock() {
                     if !snapshot_belongs_to(&state, generation) { break; }
-                    state.snapshot = Some(snap);"#,
-        "lhm.rs sensor generation",
+                    apply_bridge_message(&mut state, message, Instant::now());"#,
+        "lhm.rs message generation",
     )?;
     replace_exact(
         &mut text,
@@ -578,28 +585,6 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
     }
 }"#,
         "lhm.rs reader completion ownership",
-    )?;
-    replace_exact(&mut text, "pub fn get_cpu_temp() -> Option<f32> {\n    let mut state = LHM_STATE.lock().unwrap();", "pub fn get_cpu_temp() -> Option<f32> {\n    let _lifecycle = LHM_LIFECYCLE.lock().unwrap_or_else(|poison| poison.into_inner());\n    let mut state = LHM_STATE.lock().unwrap();", "lhm.rs stale retirement serialization")?;
-    replace_exact(
-        &mut text,
-        r#"            unsafe {
-                let _ = windows::Win32::System::Threading::TerminateProcess(
-                    HANDLE(state.h_process as *mut _),
-                    1,
-                );
-                let _ = windows::Win32::Foundation::CloseHandle(HANDLE(state.h_process as *mut _));
-            }
-            state.h_process = 0;
-            state.snapshot = None;"#,
-        r#"            state.snapshot = None;
-            drop(state);
-            if let Err(error) = release_owned_bridge() {
-                let mut state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
-                state.last_error = Some(error);
-                state.bridge_path = None;
-            }
-            return None;"#,
-        "lhm.rs stale child handle cleanup",
     )?;
     text.push_str(LHM_LIFECYCLE_SUPPORT);
     reject_framework(&text, "lhm.rs adapted")?;
@@ -777,7 +762,8 @@ pub fn shutdown() -> Result<(), String> {
 }
 
 pub fn last_error() -> Option<String> {
-    LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner()).last_error.clone()
+    let state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
+    state.last_error.clone().or_else(|| state.last_bridge_error.clone())
 }
 
 #[cfg(test)]
@@ -796,15 +782,171 @@ mod native_lifecycle_tests {
         state.h_process = 0;
         assert!(!snapshot_belongs_to(&state, 42));
     }
+    fn sample(cpu: &str, power: &str, igpu: &str) -> BridgeMessage {
+        parse_bridge_message(&format!(r##"{{"protocol_version":1,"status":"sample","cpu_temp":{cpu},"gpu_temp":null,"mb_temp":null,"cpu_power":{power},"igpu_power":{igpu},"timestamp":1723000000000}}"##)).unwrap()
+    }
+    fn retry(error: &str) -> BridgeMessage {
+        parse_bridge_message(&format!(r##"{{"protocol_version":1,"status":"retrying","error":"{error}","retry_after_ms":15000}}"##)).unwrap()
+    }
     #[test]
     fn original_optional_sensor_and_driver_json_contract_is_retained() {
-        let snap: TempSnapshot = serde_json::from_str(r##"{"cpu_temp":55.2,"cpu_power":20.1,"igpu_power":null,"unknown":42}"##).unwrap();
+        let BridgeMessage::Sample(snap) = parse_bridge_message(r##"{"cpu_temp":55.2,"cpu_power":20.1,"igpu_power":null,"unknown":42}"##).unwrap() else { panic!("legacy sample rejected"); };
         assert_eq!(snap.cpu_temp, Some(55.2));
         assert_eq!(snap.cpu_power, Some(20.1));
         assert_eq!(snap.igpu_power, None);
         assert_eq!(snap.gpu_temp, None);
-        let missing: TempSnapshot = serde_json::from_str(r##"{"error":"PAWNIO_NOT_INSTALLED"}"##).unwrap();
-        assert_eq!(missing.error.as_deref(), Some("PAWNIO_NOT_INSTALLED"));
+        assert!(matches!(parse_bridge_message(r##"{"error":"PAWNIO_NOT_INSTALLED"}"##), Some(BridgeMessage::Retrying(error)) if error == "PAWNIO_NOT_INSTALLED"));
+    }
+    #[test]
+    fn diagnostics_and_unknown_or_mixed_protocol_are_not_heartbeats() {
+        for invalid in [
+            "diagnostic line", "{}", "[]", r##"{"unrelated":1}"##,
+            r##"{"protocol_version":2,"status":"initializing"}"##,
+            r##"{"protocol_version":"1","status":"initializing"}"##,
+            r##"{"protocol_version":null,"cpu_temp":40}"##,
+            r##"{"status":"sample","cpu_temp":40}"##,
+            r##"{"protocol_version":1,"status":"ready"}"##,
+            r##"{"protocol_version":1,"status":"initializing","cpu_temp":null}"##,
+            r##"{"protocol_version":1,"status":"initializing","error":null}"##,
+            r##"{"error":"PAWNIO_NOT_INSTALLED","cpu_temp":42}"##,
+            r##"{"protocol_version":1,"status":"retrying","error":"BOGUS","retry_after_ms":15000}"##,
+            r##"{"protocol_version":1,"status":"retrying","error":"NO_SENSOR_DATA","retry_after_ms":999999}"##,
+            r##"{"protocol_version":1,"status":"retrying","error":"NO_SENSOR_DATA","retry_after_ms":15000,"cpu_power":null}"##,
+            r##"{"protocol_version":1,"status":"sample","cpu_temp":42}"##,
+        ] { assert!(parse_bridge_message(invalid).is_none(), "accepted {invalid}"); }
+    }
+    #[test]
+    fn new_samples_require_all_fields_and_numeric_timestamp() {
+        let valid = r##"{"protocol_version":1,"status":"sample","cpu_temp":null,"gpu_temp":null,"mb_temp":null,"cpu_power":null,"igpu_power":null,"timestamp":1723000000000}"##;
+        for field in ["cpu_temp", "gpu_temp", "mb_temp", "cpu_power", "igpu_power", "timestamp"] {
+            let mut value: serde_json::Value = serde_json::from_str(valid).unwrap();
+            value.as_object_mut().unwrap().remove(field);
+            assert!(parse_bridge_message(&value.to_string()).is_none(), "missing {field}");
+        }
+        assert!(parse_bridge_message(&valid.replace("1723000000000", "-1")).is_none());
+        assert!(parse_bridge_message(&valid.replace("1723000000000", "null")).is_none());
+        assert!(parse_bridge_message(valid).is_some());
+    }
+    #[test]
+    fn every_retry_reason_is_control_only_and_once_zero_is_supported() {
+        let mut state = LhmState::new();
+        let then = state.last_update;
+        for error in RETRY_ERRORS {
+            apply_bridge_message(&mut state, retry(error), then + Duration::from_secs(15));
+            assert_eq!(state.last_bridge_error.as_deref(), Some(error));
+            assert!(state.snapshot.is_none());
+            assert_eq!(state.last_update, then);
+        }
+        assert!(parse_bridge_message(r##"{"protocol_version":1,"status":"retrying","error":"INITIALIZATION_FAILED","retry_after_ms":0}"##).is_some());
+    }
+    #[test]
+    fn restarting_stream_preserves_missing_driver_and_error_until_valid_sample() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        apply_bridge_message(&mut state, retry("PAWNIO_NOT_INSTALLED"), start);
+        reset_bridge_stream(&mut state, start + Duration::from_secs(61));
+        assert!(state.driver_missing);
+        assert_eq!(state.last_bridge_error.as_deref(), Some("PAWNIO_NOT_INSTALLED"));
+        assert_eq!(state.last_update, start);
+        assert_eq!(state.last_message, start + Duration::from_secs(61));
+        assert!(state.snapshot.is_none());
+        apply_bridge_message(&mut state, BridgeMessage::Initializing, start + Duration::from_secs(62));
+        apply_bridge_message(&mut state, sample("null", "null", "null"), start + Duration::from_secs(63));
+        assert!(state.driver_missing);
+        apply_bridge_message(&mut state, sample("50", "null", "null"), start + Duration::from_secs(64));
+        assert!(!state.driver_missing);
+        assert!(state.last_bridge_error.is_none());
+    }
+    #[test]
+    fn retry_after_fifteen_seconds_does_not_expire_sixty_second_watchdog() {
+        let mut state = LhmState::new();
+        let start = state.last_message;
+        apply_bridge_message(&mut state, retry("PAWNIO_NOT_INSTALLED"), start);
+        assert!(!bridge_communication_expired(&state, start + Duration::from_secs(15)));
+        assert!(!bridge_communication_expired(&state, start + Duration::from_secs(60)));
+        assert!(bridge_communication_expired(&state, start + Duration::from_millis(60_001)));
+        let initialize = parse_bridge_message(r##"{"protocol_version":1,"status":"initializing"}"##).unwrap();
+        apply_bridge_message(&mut state, initialize, start + Duration::from_secs(15));
+        assert!(!bridge_communication_expired(&state, start + Duration::from_secs(65)));
+        assert!(state.driver_missing); // Beginning a probe is not proof of recovery.
+    }
+    #[test]
+    fn null_samples_clear_old_values_without_refreshing_sensor_timestamp() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        apply_bridge_message(&mut state, sample("55", "25", "0"), start);
+        apply_bridge_message(&mut state, sample("null", "null", "null"), start + Duration::from_secs(5));
+        assert_eq!(state.last_update, start);
+        assert_eq!(state.last_message, start + Duration::from_secs(5));
+        assert!(state.snapshot.as_ref().unwrap().cpu_temp.is_none());
+        assert!(state.snapshot.as_ref().unwrap().cpu_power.is_none());
+        assert!(state.snapshot.as_ref().unwrap().igpu_power.is_none());
+    }
+    #[test]
+    fn valid_sample_recovers_missing_driver_but_unknown_or_null_does_not() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        apply_bridge_message(&mut state, retry("PAWNIO_NOT_INSTALLED"), start);
+        apply_bridge_message(&mut state, retry("DRIVER_PROBE_FAILED"), start);
+        apply_bridge_message(&mut state, sample("null", "null", "null"), start);
+        assert!(state.driver_missing);
+        apply_bridge_message(&mut state, sample("null", "25", "0"), start + Duration::from_secs(16));
+        assert!(!state.driver_missing);
+        assert!(state.last_bridge_error.is_none());
+        assert_eq!(state.last_update, start + Duration::from_secs(16));
+        assert_eq!(state.snapshot.as_ref().unwrap().igpu_power, Some(0.0));
+    }
+    #[test]
+    fn invalid_power_does_not_substitute_or_refresh_values() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        apply_bridge_message(&mut state, sample("null", "-1", "-2"), start + Duration::from_secs(2));
+        assert_eq!(state.last_update, start);
+        assert!(state.snapshot.as_ref().unwrap().cpu_power.is_none());
+        assert!(state.snapshot.as_ref().unwrap().igpu_power.is_none());
+    }
+    #[test]
+    fn sensor_reads_expire_after_three_seconds_and_require_a_live_nonmissing_stream() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        state.h_process = 1; // Pure state only: no Win32 API consumes this value.
+        apply_bridge_message(&mut state, sample("42", "1", "0"), start);
+        assert_eq!(fresh_snapshot(&state, start + Duration::from_secs(3)).unwrap().cpu_temp, Some(42.0));
+        assert!(fresh_snapshot(&state, start + Duration::from_millis(3001)).is_none());
+        state.driver_missing = true;
+        assert!(fresh_snapshot(&state, start).is_none());
+        state.driver_missing = false;
+        state.h_process = 0;
+        assert!(fresh_snapshot(&state, start).is_none());
+    }
+    #[test]
+    fn malformed_sensor_types_do_not_advance_communication_or_freshness() {
+        let mut state = LhmState::new();
+        let start = state.last_message;
+        let valid = r##"{"protocol_version":1,"status":"sample","cpu_temp":null,"gpu_temp":null,"mb_temp":null,"cpu_power":null,"igpu_power":null,"timestamp":1}"##;
+        for field in SENSOR_KEYS {
+            for bad in [serde_json::json!(true), serde_json::json!("50"), serde_json::json!([]), serde_json::json!({})] {
+                let mut value: serde_json::Value = serde_json::from_str(valid).unwrap();
+                value[field] = bad;
+                let parsed = parse_bridge_message(&value.to_string());
+                assert!(parsed.is_none(), "accepted wrong type for {field}");
+                if let Some(message) = parsed { apply_bridge_message(&mut state, message, start + Duration::from_secs(10)); }
+                assert_eq!(state.last_message, start);
+            }
+        }
+        let update = state.last_update;
+        apply_bridge_message(&mut state, sample("1e100", "1e100", "1e100"), start + Duration::from_secs(1));
+        assert_eq!(state.last_update, update); // Finite JSON outside f32 range is unavailable, not a sensor value.
+        assert!(state.snapshot.as_ref().unwrap().cpu_temp.is_none());
+    }
+    #[test]
+    fn control_messages_discard_old_snapshot_immediately() {
+        let mut state = LhmState::new();
+        let start = state.last_update;
+        apply_bridge_message(&mut state, sample("42", "1", "null"), start);
+        apply_bridge_message(&mut state, BridgeMessage::Initializing, start + Duration::from_secs(1));
+        assert!(state.snapshot.is_none());
+        assert_eq!(state.last_update, start);
     }
     #[test]
     fn cleanup_waits_have_an_explicit_upper_bound() {
@@ -1033,6 +1175,27 @@ mod tests {
         for name in GENERATED {
             reject_framework(&fixture.generated(name), name).unwrap();
         }
+    }
+
+    #[test]
+    fn native_bridge_separates_diagnostics_and_protocol_watchdog() {
+        let fixture = Fixture::new(false);
+        prepare_at(&fixture.manifest, &fixture.output).unwrap();
+        let lhm = fixture.generated("lhm_native.rs");
+        assert!(lhm.contains("let inherited_handles = [stdin_r, stdout_w, stderr_handle];"));
+        assert!(lhm.contains("si.StartupInfo.hStdError = stderr_handle;"));
+        assert!(!lhm.contains("hStdError = stdout_w"));
+        assert!(lhm.contains("drop(stderr_sink);"));
+        let spawn = lhm.split_once("fn spawn_bridge(").unwrap().1.split_once("/// 获取 CPU 温度").unwrap().0;
+        assert!(spawn.contains("reset_bridge_stream(&mut st, Instant::now());"));
+        assert!(!spawn.contains("driver_missing = false"));
+        assert!(!spawn.contains("last_bridge_error = None"));
+        assert!(lhm.contains("bridge_communication_expired(&state, Instant::now())"));
+        assert!(lhm.contains("if !snapshot_belongs_to(&state, generation) { break; }\n                    apply_bridge_message"));
+        let getters = lhm.split_once("pub fn get_cpu_temp()").unwrap().1
+            .split_once("// Native adapter lifecycle only.").unwrap().0;
+        assert!(!getters.contains("TerminateProcess"));
+        assert!(!getters.contains("release_owned_bridge"));
     }
 
     #[test]

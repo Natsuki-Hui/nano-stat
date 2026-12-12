@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "date": "2026-12-12",
+  "repository_head": "7cde6d9eeaa0205fc9fa52f6aa09df184837199a",
+  "metadata": {
+    "sha256": "a9ae1f7d5ebcc671ff11c7a9415449972d11961005f7a76453e3294b55954c07",
+    "bytes": 298056,
+    "glyphs": 1327,
+    "cmap": 911,
+    "family": "NanoStat Sans Native",
+    "style": "Bold",
+    "version": "Version 2.004; NanoStat baseline 1",
+    "weight": 700,
+    "source_date_epoch": 1643266784,
+    "head_created": 3726111584,
+    "head_modified": 3726111584,
+    "attribution_records": 8,
+    "required_sample": "CPU GPU FPS D3D11 1% Low 61°C 4177 MHz 30W 17.0G/31.8G 内存显存渲染模式帧生成类型集显功耗网络硬盘当前时间运行时长 ↑↓ ℃ × · − ⚠ — …　",
+    "missing_sample": [],
+    "tables": [
+      "BASE",
+      "GPOS",
+      "GSUB",
+      "GlyphOrder",
+      "OS/2",
+      "cmap",
+      "glyf",
+      "head",
+      "hhea",
+      "hmtx",
+      "loca",
+      "maxp",
+      "name",
+      "post",
+      "vhea",
+      "vmtx"
+    ],
+    "python": "3.12.10",
+    "fonttools": "4.61.1"
+  },
+  "independent_builds": [
+    {
+      "output": "native-prototype/.runtime/font-baseline-20261212-132139-ae91/tests-03/a.ttf",
+      "pythonhashseed": "1",
+      "external_source_date_epoch": "0",
+      "sha256": "a9ae1f7d5ebcc671ff11c7a9415449972d11961005f7a76453e3294b55954c07"
+    },
+    {
+      "output": "native-prototype/.runtime/font-baseline-20261212-132139-ae91/tests-03/b.ttf",
+      "pythonhashseed": "987654",
+      "external_source_date_epoch": "2000000000",
+      "sha256": "a9ae1f7d5ebcc671ff11c7a9415449972d11961005f7a76453e3294b55954c07"
+    }
+  ],
+  "byte_identical": true,
+  "test_count": 14,
+  "tests": "passed",
+  "test_log": "native-prototype/.runtime/font-baseline-20261212-132139-ae91/tests-03.log",
+  "test_log_sha256": "3306dee1a2a3c426b4a93ea542c37c6a4c85bb812115e6d1804fac8cc7229644",
+  "gdi": {
+    "resource_added": true,
+    "font_count": 1,
+    "selected_face": "NanoStat Sans Native",
+    "sample": "CPU GPU FPS D3D11 1% Low 61°C 4177 MHz 30W 17.0G/31.8G 内存显存渲染模式帧生成类型集显功耗网络硬盘当前时间运行时长 ↑↓ ℃ × · − ⚠ — …　",
+    "missing_glyphs": [],
+    "window_created": false,
+    "global_font_installed": false,
+    "scope": "process-private memory DC only",
+    "resource_removed": true
+  },
+  "not_run": [
+    "Cargo",
+    "product EXE",
+    "GUI",
+    "packaging",
+    "visual/metric equivalence"
+  ],
+  "legacy_backup": {
+    "path": "native-prototype/.runtime/font-baseline-20261212-132139-ae91/original-nanostat-sans-bold.ttf",
+    "sha256": "ca8180d84dd5250fdc0efbba7c2ea54b146e253cf316959789926e82c6dd88e6"
+  },
+  "source_sha256_after_tests": "d68bafcb48a2707749396aa12bbbd833cb70401f3a9a689fd2902c7e0d295964",
+  "charset_sha256": "4215fc5a486d4667ac57b2c04a56aa7982daa1ddc41717d3119b3112222c2f45",
+  "build_script_sha256_lf": "6eb9325f61dfea41e0bd0b42099acfdfbdf337bc62f5b7f90ea25fb9efec7b4d",
+  "test_script_sha256_lf": "fce4c29e9147c510a1e47cb045c8fc2622245e4cdcc6f8bda575045b5e88a3c7"
+}

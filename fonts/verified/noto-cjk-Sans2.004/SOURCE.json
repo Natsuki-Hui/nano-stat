@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "purpose": "Verified inputs for a NEW reproducible NanoStat font baseline; not proof of the historical font's generation chain",
+  "retrieved_date": "2026-12-12",
+  "repository": "https://github.com/notofonts/noto-cjk",
+  "tag": "Sans2.004",
+  "commit": "523d033d6cb47f4a80c58a35753646f5c3608a78",
+  "commit_time_utc": "2022-01-27T06:59:44Z",
+  "commit_signed": false,
+  "verification_scope": "HTTPS official repository tag/commit metadata, exact Git blob SHA-1 and locally pinned SHA-256; not a cryptographic release signature",
+  "files": [
+    {
+      "path": "NotoSansSC-VF.ttf",
+      "upstream_path": "Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf",
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf",
+      "bytes": 17773132,
+      "git_blob_sha1": "5371a543be5fc670c7cdee9760c03554ee3e9b8e",
+      "sha256": "d68bafcb48a2707749396aa12bbbd833cb70401f3a9a689fd2902c7e0d295964"
+    },
+    {
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/LICENSE",
+      "bytes": 4301,
+      "git_blob_sha1": "d952d62c065f3f35fb83a173496e90b21525aef3",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    },
+    {
+      "path": "README.upstream.md",
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/README.md",
+      "bytes": 1197,
+      "git_blob_sha1": "0f4c113eb0aa20f5ba5e96e0b2d9c11546af3227",
+      "sha256": "8b0a84ca9765ef7b39f947be40b56a7d28439c6e3ae7b79099c6d5b28b96809d"
+    }
+  ],
+  "api_snapshots": [
+    {
+      "path": "upstream-tag.json",
+      "url": "https://api.github.com/repos/notofonts/noto-cjk/git/ref/tags/Sans2.004",
+      "sha256": "926803e621729990248e542933d9340f769817d1f6f8a40f56c800d28b45034b"
+    },
+    {
+      "path": "upstream-commit.json",
+      "url": "https://api.github.com/repos/notofonts/noto-cjk/git/commits/523d033d6cb47f4a80c58a35753646f5c3608a78",
+      "sha256": "18aca61cf2561d1cae99a7e9347ae8889591819d7cb7e3258f3032a4b3ece8dd"
+    },
+    {
+      "path": "upstream-font.json",
+      "url": "https://api.github.com/repos/notofonts/noto-cjk/contents/Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf?ref=523d033d6cb47f4a80c58a35753646f5c3608a78",
+      "sha256": "7b2477f8a870e707f888b5367c111a0e374143e8e2ef712bbe1c0c1ffaa71835"
+    },
+    {
+      "path": "upstream-license.json",
+      "url": "https://api.github.com/repos/notofonts/noto-cjk/contents/LICENSE?ref=523d033d6cb47f4a80c58a35753646f5c3608a78",
+      "sha256": "19af6b1a6302314cc9b26f83a3f4b87bbea7f175dab2d1d401f0cf5c8465e72c"
+    }
+  ],
+  "metadata_snapshot": {
+    "path": "name-table.json",
+    "generated_by": "fontTools 4.61.1 TTFont; every upstream name record decoded without modification",
+    "sha256": "a7445bcc49b8a5bf6e62210f9fe1ce068de0f84af158c4c78c42d3b67c6ddf72"
+  },
+  "copyright_verbatim": "© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+  "reserved_font_names": ["Source"],
+  "trademark_verbatim": "Source is a trademark of Adobe in the United States and/or other countries.",
+  "license": "OFL-1.1",
+  "derived_primary_family": "NanoStat Sans Native",
+  "tools": {
+    "python": "CPython 3.12.10",
+    "fonttools": "4.61.1",
+    "wheel": "fonttools-4.61.1-py3-none-any.whl",
+    "wheel_url": "https://files.pythonhosted.org/packages/c7/4e/ce75a57ff3aebf6fc1f4e9d508b8e5810618a33d900ad6c19eb30b290b97/fonttools-4.61.1-py3-none-any.whl",
+    "wheel_sha256": "17d2bf5d541add43822bcf0c43d7d847b160c9bb01d15d5007d84e2217aaa371",
+    "install_scope": "isolated task venv only; no dependencies or global package installation"
+  }
+}

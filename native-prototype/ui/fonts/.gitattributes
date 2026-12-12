@@ -1,0 +1,6 @@
+# Pinned byte hashes must survive Windows core.autocrlf=true checkouts.
+*.ttf binary
+*.json -text
+*.txt -text
+*.py text eol=lf
+.gitattributes text eol=lf

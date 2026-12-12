@@ -1,0 +1,408 @@
+[
+  {
+    "nameID": 265,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Weight"
+  },
+  {
+    "nameID": 266,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Thin"
+  },
+  {
+    "nameID": 267,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Thin"
+  },
+  {
+    "nameID": 268,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Light"
+  },
+  {
+    "nameID": 269,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Light"
+  },
+  {
+    "nameID": 270,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "DemiLight"
+  },
+  {
+    "nameID": 271,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-DemiLight"
+  },
+  {
+    "nameID": 272,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Regular"
+  },
+  {
+    "nameID": 273,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Regular"
+  },
+  {
+    "nameID": 274,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Medium"
+  },
+  {
+    "nameID": 275,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Medium"
+  },
+  {
+    "nameID": 276,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Bold"
+  },
+  {
+    "nameID": 277,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Bold"
+  },
+  {
+    "nameID": 278,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "Black"
+  },
+  {
+    "nameID": 279,
+    "platformID": 1,
+    "platEncID": 0,
+    "langID": 0,
+    "text": "NotoSansSC-Black"
+  },
+  {
+    "nameID": 0,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+  },
+  {
+    "nameID": 1,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Noto Sans SC"
+  },
+  {
+    "nameID": 2,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Regular"
+  },
+  {
+    "nameID": 3,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "2.004;ADBO;NotoSansSC-Thin;ADOBE"
+  },
+  {
+    "nameID": 4,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Noto Sans SC"
+  },
+  {
+    "nameID": 5,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603"
+  },
+  {
+    "nameID": 6,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Thin"
+  },
+  {
+    "nameID": 7,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Source is a trademark of Adobe in the United States and/or other countries."
+  },
+  {
+    "nameID": 8,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Adobe"
+  },
+  {
+    "nameID": 9,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Ryoko NISHIZUKA 西塚涼子 (kana, bopomofo & ideographs); Paul D. Hunt (Latin, Greek & Cyrillic); Sandoll Communications 산돌커뮤니케이션, Soo-young JANG 장수영 & Joo-yeon KANG 강주연 (hangul elements, letters & syllables)"
+  },
+  {
+    "nameID": 10,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Dr. Ken Lunde (project architect, glyph set definition & overall production); Masataka HATTORI 服部正貴 (production & ideograph elements)"
+  },
+  {
+    "nameID": 11,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "http://www.adobe.com/type/"
+  },
+  {
+    "nameID": 13,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software."
+  },
+  {
+    "nameID": 14,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "http://scripts.sil.org/OFL"
+  },
+  {
+    "nameID": 17,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Thin"
+  },
+  {
+    "nameID": 256,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Regular"
+  },
+  {
+    "nameID": 257,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Weight"
+  },
+  {
+    "nameID": 258,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Thin"
+  },
+  {
+    "nameID": 259,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Light"
+  },
+  {
+    "nameID": 260,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "DemiLight"
+  },
+  {
+    "nameID": 261,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Regular"
+  },
+  {
+    "nameID": 262,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Medium"
+  },
+  {
+    "nameID": 263,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Bold"
+  },
+  {
+    "nameID": 264,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Black"
+  },
+  {
+    "nameID": 265,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Weight"
+  },
+  {
+    "nameID": 266,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Thin"
+  },
+  {
+    "nameID": 267,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Thin"
+  },
+  {
+    "nameID": 268,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Light"
+  },
+  {
+    "nameID": 269,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Light"
+  },
+  {
+    "nameID": 270,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "DemiLight"
+  },
+  {
+    "nameID": 271,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-DemiLight"
+  },
+  {
+    "nameID": 272,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Regular"
+  },
+  {
+    "nameID": 273,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Regular"
+  },
+  {
+    "nameID": 274,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Medium"
+  },
+  {
+    "nameID": 275,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Medium"
+  },
+  {
+    "nameID": 276,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Bold"
+  },
+  {
+    "nameID": 277,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Bold"
+  },
+  {
+    "nameID": 278,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "Black"
+  },
+  {
+    "nameID": 279,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "text": "NotoSansSC-Black"
+  },
+  {
+    "nameID": 1,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 2052,
+    "text": "Noto Sans SC"
+  },
+  {
+    "nameID": 2,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 2052,
+    "text": "Regular"
+  },
+  {
+    "nameID": 4,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 2052,
+    "text": "Noto Sans SC"
+  },
+  {
+    "nameID": 17,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 2052,
+    "text": "Thin"
+  }
+]

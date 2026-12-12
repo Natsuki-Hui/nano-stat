@@ -1,0 +1,3 @@
+# Preserve downloaded upstream inputs and metadata byte-for-byte.
+** -text
+.gitattributes text eol=lf

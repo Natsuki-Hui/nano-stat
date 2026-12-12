@@ -87,7 +87,7 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 ## 同候选证据与打包入口
 
-[evidence.ts](<evidence.ts>)只读验证 `schemaVersion = policyVersion = 1` 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L433>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
+[evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2`（新增字体完整许可/归属为必需 payload，拒绝旧策略报告） 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L433>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
 
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
 
@@ -111,7 +111,7 @@ pwsh -NoProfile -File native-prototype/scripts/package-native.ps1 `
 ## 不是发布许可证
 
 **源码回归 ≠ 发布验收。** 即使 `ok: true`，报告也始终明确 `release: "blocked"`：
-桥的二进制来源/源码协议等价未解决；Rust/NativeAOT 完整许可与字体派生链需要单独审计；
+保全旧桥仍不冒称为新源产物；新桥和新字体已有独立来源基线，但新桥 AOT 兼容性与 Rust/NativeAOT 完整分发许可仍待解决；
 真实前台验收需要主人单独明确授权。不得把资源完整性通过解释成桥来源已证明、
 许可义务全满足、用户体验验收完成或允许发布。
 

@@ -1496,7 +1496,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         }
     }
 
-    /// 内嵌 OSD 字体字节（Noto Sans SC 700 子集，207 glyph / 171 cmap）。
+    /// 内嵌 OSD 字体字节（Noto Sans SC 700 子集，1327 glyph / 911 cmap）。
     ///
     /// 生成脚本 `scripts/build-osd-font.py` 保证其标准 name 表记录齐全；缺记录时
     /// `AddFontMemResourceEx` 会返回空句柄且 `GetLastError()` 仍报成功，所以该表是

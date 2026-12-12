@@ -1,8 +1,21 @@
-# LHM 桥源码恢复边界
+# LHM 桥来源与新基线边界
 
-恢复日期：2026-12-12。本目录是**旧源码恢复基线，不是现存二进制的等价源码声明**。
+更新日期：2026-12-12。**当前目录已从五键历史恢复件推进为新的、可追溯的六键候选基线，仍不是现存二进制的等价源码声明。**
 
-## 已核验来源
+## 当前候选：新实现，不冒充旧 EXE 复现
+
+- [Program.cs](<Program.cs>)现在只是入口；新增 [BridgeCore.cs](<BridgeCore.cs>)承载无硬件依赖的协议、传感器选择和生命周期；[LhmHardware.cs](<LhmHardware.cs>)承载 LHM/注册表适配。
+- 新增 `igpu_power`、`protocol_version=1`、`sample/initializing/retrying`、15 秒重试、初始化前启动 EOF watcher、单一 `finally` Close 所有权、stderr 诊断隔离。具体语义、取消边界及兼容风险见 [候选验证报告](<BASELINE-VALIDATION.md>)。
+- 原有五键源码仍可从下方历史 commit/blob 提取；当前源码**不再匹配**原 Program SHA-256/blob。新增测试仅链接纯核心，不引用 LHM，不会调用真实 `Computer.Open/Update`。
+- 产品框架/包版本/依赖锁没有升级：`net8.0`、LHM `0.9.6`、ILCompiler/ILLink `8.0.34`，产品锁 SHA-256 仍为 `7973D0A9E9040D7DAAC32B2CC7292A126402EB3A78F1535C9BB1215A5E9EE564`。
+- 原 [保全桥](<../lhm-bridge.exe>)仍为 9,413,120 字节、SHA-256 `D219BEDD51B40343A04D8297B81738EEA57778AF117CBC3E3E57C8CCC392187C`，没有覆盖、移动或执行。新候选仅发布到独占诊断目录，没有纳入自动运行路径。
+- 当前只证明纯测试与锁定编译；详细 AOT 告警仍存在，硬件运行与正式分发验收未做，**发布仍阻断**。不得用“可编译”替代 AOT 兼容性或清理保证。
+
+## 历史恢复与首次锁定诊断记录（下文均描述改造前状态）
+
+以下记录保留原证据、历史哈希及第一次诊断结果；其中“本轮”“恢复源码”“Program 哈希”均指首次恢复时，不是上节的新候选。旧五键、缺重试等事实现在作为差异依据，而非当前实现说明。
+
+### 已核验来源
 
 - commit：`31689e0f2d2dd2fb9c034e49a42f3453e47710b4`。
 - [Program.cs](<Program.cs>)来自历史路径 `src-tauri/lhm-bridge/Program.cs`；Git blob `3aaa6997dcde86b55eb6e179449919d8bbc117ba`。

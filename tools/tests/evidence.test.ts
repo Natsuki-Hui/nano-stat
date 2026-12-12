@@ -25,9 +25,9 @@ function fixture() {
   ];
   const tools = { rustc: "fixture", cargo: "fixture", bun: Bun.version, dotnet: "fixture", powershell: "fixture", windowsSdk: "fixture" };
   const now = Date.now();
-  const candidate = { schemaVersion: 1, policyVersion: 1, source: { revision: "b".repeat(40), clean: true, inputs }, payload, tools, frozenAt: new Date(now - 3000).toISOString() };
+  const candidate = { schemaVersion: 1, policyVersion: 2, source: { revision: "b".repeat(40), clean: true, inputs }, payload, tools, frozenAt: new Date(now - 3000).toISOString() };
   const report = {
-    schemaVersion: 1, policyVersion: 1, candidateSha256: HASH, runId,
+    schemaVersion: 1, policyVersion: 2, candidateSha256: HASH, runId,
     startedAt: new Date(now - 2000).toISOString(), completedAt: new Date(now - 1000).toISOString(),
     tools: { ...tools }, observedPayload: payload.map(({ role: _role, ...file }) => ({ ...file })),
     launch: { pid: 123, elevated: true, image: resolve(root, "candidate/app.exe"), resourceRoot: resolve(root, "candidate"), stateDir: `native-prototype/.runtime/${runId}/fixture/state` },
@@ -47,6 +47,18 @@ test("complete synthetic structure binds without implying a real acceptance run"
   expect(result.revision).toBe(candidate.source.revision);
   expect(result.runId).toBe(report.runId);
 });
+test("superseded policy 1 cannot certify the new font payload", () => {
+  const { candidate, report } = fixture();
+  candidate.policyVersion = report.policyVersion = 1;
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("unsupported policyVersion");
+});
+for (const suffix of ["licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt"]) {
+  test(`new payload cannot omit ${suffix}`, () => {
+    const { candidate, report } = fixture();
+    candidate.payload = candidate.payload.filter(file => file.path !== `candidate/${suffix}`);
+    expect(() => validateBinding(candidate, report, HASH)).toThrow(`missing required payload file ${suffix}`);
+  });
+}
 test("old baseline or malformed objects cannot become release evidence", () => {
   expect(() => validateBinding({}, {}, HASH)).toThrow("schemaVersion");
   expect(() => validateBinding(null, [], HASH)).toThrow("expected object");

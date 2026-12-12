@@ -1,4 +1,16 @@
-# 第三方组件与许可
+# 第三方组件与许可（历史表，不可用于发行）
+
+> **历史证据保留 / NOT RELEASE-READY — 2026-12-12**
+>
+> 下文全部保留为旧生成器的历史输出，不代表本次候选。旧链扫描历史 fingerprint、仅按名称匹配版本，空集回退全锁；因此“实际编译 327 项”、首选许可统计及“完整清单”均不能作为当前 release 证据。表格不是逐组件版权/许可正文交付。
+>
+> 旧 NuGet 分区含硬编码 ILCompiler 8.0.33，且“LibreHardwareMonitorLib 及其依赖为 MPL-2.0”“未修改”属于无效笼统结论：依赖必须逐项审阅，桥由独立证据链负责。保留这些行只为历史可追溯，不予重申。
+>
+> 新 [Rust 收集器](<../scripts/build-third-party-licenses.py>) 要求当次成功 release JSON 日志、对应 metadata、Cargo.lock 和 EXE，按完整 package_id 建立**本轮构建组件上界（含 build/proc-macro/fresh）**，不声称实际静态链接全集；默认只读校验，显式新目录才生成 bundle。详见 [Rust 基线与使用说明](<../../docs/RUST-LICENSE-BASELINE.md>)。
+>
+> 已用 2026-12-12 统一源码回归日志生成独立 Rust bundle：**322 个构建组件、576 份原始许可/通知文本；16 项缺候选正文。**机械预选 157 个 OR（MIT 123 / Apache-2.0 34）后，仍有 67 个未决 OR，合计 83 条 blocker / 74 个组件。两份包的逐字节只读 check 均返回 1（库存 blocked），不是发行放行；最终候选尚未冻结。有效新证据与哈希见 [本次真实运行结果](<../../docs/RUST-LICENSE-BASELINE.md#6-本次真实运行结果2026-12-12>)，下方旧表没有被重新认证。完整分发许可仍 **blocked**。
+
+## 以下为历史原文（所有当前性/完整性结论均已撤销）
 
 本文件由 `scripts/build-third-party-licenses.py` 从 `Cargo.lock`、本地 registry
 的 `license` 字段与随包 NuGet 组件生成，不手工维护。同一目录下的

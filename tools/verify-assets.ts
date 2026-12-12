@@ -10,7 +10,8 @@ const EXECUTABLE_HASHES = {
 } as const;
 const LICENSE_ROOT = "native-prototype/licenses";
 const SOURCES_FILE = `${LICENSE_ROOT}/SOURCES.json`;
-const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt"];
+const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"];
+const FONT_HASH = "A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07";
 const ICON_NAMES = [
   "activity", "cpu", "gpu", "memory", "disk", "monitor", "wifi", "clock", "refresh",
   "settings", "minus", "square", "close", "copy", "check", "left", "right", "down",
@@ -120,7 +121,8 @@ export async function verifyAssets(root: string): Promise<{
     }
   };
   for (const [relativePath, hash] of Object.entries(EXECUTABLE_HASHES)) await check(relativePath, hash);
-  for (const relativePath of REQUIRED_FILES) await check(relativePath);
+  for (const relativePath of REQUIRED_FILES) await check(relativePath,
+    relativePath === "native-prototype/ui/fonts/nanostat-sans-bold.ttf" ? FONT_HASH : undefined);
   await check(SOURCES_FILE);
   try {
     for (const evidence of await verifyLicenseSources(root)) {
@@ -135,7 +137,7 @@ export async function verifyAssets(root: string): Promise<{
     release: "blocked",
     releaseBlockers: [
       "Existing bridge binary source/protocol equivalence is unproven.",
-      "Full Rust/NativeAOT/font derivation license and distribution audit remains separate.",
+      "New font provenance is separately recorded; complete Rust/NativeAOT distribution licensing and bridge AOT compatibility remain unresolved.",
       "Real authorized foreground/GUI/sensor/ETW acceptance is not performed by this tool.",
     ],
     checks,

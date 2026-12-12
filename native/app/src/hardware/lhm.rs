@@ -3,12 +3,15 @@
 //! 管理 lhm-bridge 子进程的生命周期：
 //! - 懒启动：首次需要 CPU 温度时才拉起 bridge 子进程
 //! - bridge 持续输出 JSON Lines 温度流（每 1 秒一行），本模块后台线程解析缓存
-//! - 若 PawnIO 驱动未安装，bridge 输出错误标记退出，本模块标记 driver_missing，
-//!   上层回退到 WMI / N/A
+//! - 新桥通过 protocol_version=1 的 sample/initializing/retrying 区分遥测与控制状态。
+//! - 旧的无版本 sample / PAWNIO_NOT_INSTALLED 标记只作读取兼容，不证明旧桥来源。
+//! - 通信时间与有效数值时间分开；15 秒重试不靠虚构数值保活，遥测仍在 3 秒后过期。
+//! - 原生适配层以 60 秒无有效消息为进程看门狗；仅终止本实例持有的子进程。
 //!
 //! 协议（JSON Lines over stdout）：
-//!   {"cpu_temp":55.2,"gpu_temp":63.4,"mb_temp":42.0,"timestamp":1723000000000}
-//!   错误: {"error":"PAWNIO_NOT_INSTALLED"}  + exit code 2
+//!   {"protocol_version":1,"status":"sample","cpu_temp":55.2,"gpu_temp":null,
+//!    "mb_temp":null,"cpu_power":null,"igpu_power":null,"timestamp":1723000000000}
+//!   {"protocol_version":1,"status":"retrying","error":"PAWNIO_NOT_INSTALLED","retry_after_ms":15000}
 
 use once_cell::sync::Lazy;
 use serde::Deserialize;
@@ -46,8 +49,120 @@ struct TempSnapshot {
     /// CPU Graphics/iGPU 功耗，缺少对应传感器时为空
     #[serde(default)]
     igpu_power: Option<f32>,
-    #[serde(default)]
-    error: Option<String>,
+}
+
+const BRIDGE_COMMUNICATION_TIMEOUT: Duration = Duration::from_secs(60);
+const TELEMETRY_MAX_AGE: Duration = Duration::from_secs(3);
+const SENSOR_KEYS: [&str; 5] = ["cpu_temp", "gpu_temp", "mb_temp", "cpu_power", "igpu_power"];
+const RETRY_ERRORS: [&str; 5] = [
+    "PAWNIO_NOT_INSTALLED", "DRIVER_PROBE_FAILED", "INITIALIZATION_FAILED",
+    "UPDATE_FAILED", "NO_SENSOR_DATA",
+];
+
+#[derive(Debug)]
+enum BridgeMessage {
+    Sample(TempSnapshot),
+    Initializing,
+    Retrying(String),
+}
+
+/// Reject unrelated diagnostics, malformed controls and unknown protocol versions.
+/// Legacy samples are accepted only when they actually name a telemetry key.
+fn parse_bridge_message(line: &str) -> Option<BridgeMessage> {
+    let value: serde_json::Value = serde_json::from_str(line).ok()?;
+    let object = value.as_object()?;
+    match object.get("protocol_version") {
+        None => {
+            if object.contains_key("status") || object.contains_key("retry_after_ms") {
+                return None;
+            }
+            if let Some(error) = object.get("error") {
+                return (error.as_str() == Some("PAWNIO_NOT_INSTALLED")
+                    && !SENSOR_KEYS.iter().any(|key| object.contains_key(*key)))
+                    .then(|| BridgeMessage::Retrying("PAWNIO_NOT_INSTALLED".into()));
+            }
+            if !SENSOR_KEYS.iter().any(|key| object.contains_key(*key)) {
+                return None;
+            }
+        }
+        Some(version) if version.as_u64() == Some(1) => {
+            match object.get("status")?.as_str()? {
+                "initializing" => {
+                    return (!SENSOR_KEYS.iter().any(|key| object.contains_key(*key))
+                        && !object.contains_key("error") && !object.contains_key("retry_after_ms"))
+                        .then_some(BridgeMessage::Initializing);
+                }
+                "retrying" => {
+                    let error = object.get("error")?.as_str()?;
+                    let retry = object.get("retry_after_ms")?.as_u64()?;
+                    return (RETRY_ERRORS.contains(&error) && matches!(retry, 0 | 15_000)
+                        && !SENSOR_KEYS.iter().any(|key| object.contains_key(*key)))
+                        .then(|| BridgeMessage::Retrying(error.into()));
+                }
+                "sample" => {
+                    if !SENSOR_KEYS.iter().all(|key| object.contains_key(*key))
+                        || object.get("timestamp")?.as_u64().is_none()
+                        || object.contains_key("error") || object.contains_key("retry_after_ms") {
+                        return None;
+                    }
+                }
+                _ => return None,
+            }
+        }
+        Some(_) => return None,
+    }
+    let mut snapshot: TempSnapshot = serde_json::from_value(value).ok()?;
+    // Missing/nonfinite/negative power is unavailable, never a sentinel or cached old value.
+    snapshot.cpu_temp = snapshot.cpu_temp.filter(|value| value.is_finite());
+    snapshot.gpu_temp = snapshot.gpu_temp.filter(|value| value.is_finite());
+    snapshot.mb_temp = snapshot.mb_temp.filter(|value| value.is_finite());
+    snapshot.cpu_power = snapshot.cpu_power.filter(|value| value.is_finite() && *value >= 0.0);
+    snapshot.igpu_power = snapshot.igpu_power.filter(|value| value.is_finite() && *value >= 0.0);
+    Some(BridgeMessage::Sample(snapshot))
+}
+
+fn apply_bridge_message(state: &mut LhmState, message: BridgeMessage, now: Instant) {
+    state.last_message = now;
+    match message {
+        BridgeMessage::Sample(snapshot) => {
+            let has_value = snapshot.cpu_temp.is_some() || snapshot.gpu_temp.is_some()
+                || snapshot.cpu_power.is_some() || snapshot.igpu_power.is_some();
+            if has_value {
+                state.last_update = now;
+                state.driver_missing = false;
+                state.last_bridge_error = None;
+            }
+            // All-null is communication, not sensor health; replace old values with null immediately.
+            state.snapshot = Some(snapshot);
+        }
+        BridgeMessage::Initializing => state.snapshot = None,
+        BridgeMessage::Retrying(error) => {
+            if error == "PAWNIO_NOT_INSTALLED" { state.driver_missing = true; }
+            state.snapshot = None;
+            state.last_bridge_error = Some(error);
+        }
+    }
+}
+
+fn fresh_snapshot(state: &LhmState, now: Instant) -> Option<&TempSnapshot> {
+    if state.driver_missing || state.h_process == 0
+        || now.saturating_duration_since(state.last_update) > TELEMETRY_MAX_AGE
+    {
+        None
+    } else {
+        state.snapshot.as_ref()
+    }
+}
+
+fn reset_bridge_stream(state: &mut LhmState, now: Instant) {
+    state.last_message = now;
+    state.snapshot = None;
+    // Restart/probe is not evidence that the missing driver recovered.
+    // Preserve last_update and the last bridge error until real consumer data arrives.
+}
+
+fn bridge_communication_expired(state: &LhmState, now: Instant) -> bool {
+    now.saturating_duration_since(state.last_message) > BRIDGE_COMMUNICATION_TIMEOUT
 }
 
 /// LHM 桥接状态
@@ -58,8 +173,12 @@ struct LhmState {
     h_stdin_write: isize,
     /// 最近一次温度快照
     snapshot: Option<TempSnapshot>,
-    /// 快照时间（用于新鲜度检查）
+    /// 最近有效遥测时间，控制消息和全空快照绝不刷新。
     last_update: Instant,
+    /// 最近已识别协议消息时间，与遥测新鲜度分离。
+    last_message: Instant,
+    /// 来自桥协议的可解释故障，不把 stderr 诊断当成遥测。
+    last_bridge_error: Option<String>,
     /// PawnIO 驱动是否未安装（决定上层是否回退 WMI）
     driver_missing: bool,
     /// 缓存的 bridge 可执行文件路径（运行期自动重启用）
@@ -74,10 +193,10 @@ impl LhmState {
             h_process: 0,
             h_stdin_write: 0,
             snapshot: None,
-            // last_update 必须初始化为"现在"：
-            // 若初始化为过去（如 now-60s），首次 get_cpu_temp 会误判 stale>10s，
-            // 立刻杀掉刚 spawn 的 bridge，导致每次启动应用后温度永久丢失
+            // 启动宽限由 last_message 控制；无 snapshot 时不会输出任何旧值。
             last_update: Instant::now(),
+            last_message: Instant::now(),
+            last_bridge_error: None,
             driver_missing: false,
             bridge_path: None,
             last_start: None,
@@ -276,29 +395,11 @@ fn spawn_bridge(path: PathBuf) {
                 if trimmed.is_empty() {
                     continue;
                 }
-                let Ok(snap) = serde_json::from_str::<TempSnapshot>(trimmed) else {
+                let Some(message) = parse_bridge_message(trimmed) else {
                     continue;
                 };
-                if snap.error.as_deref() == Some("PAWNIO_NOT_INSTALLED") {
-                    if let Ok(mut state) = LHM_STATE.lock() {
-                        state.driver_missing = true;
-                        state.snapshot = None;
-                    }
-                    continue;
-                }
-                // 开机早期 PawnIO 设备未就绪时，bridge 会输出 cpu_temp=null 的快照。
-                // 关键：null 快照**不更新 last_update**——若更新，stale 判定被持续刷新，
-                // "数据断流自动重启 bridge"的逻辑永不触发，OSD 将永久显示 --°C。
-                // 只在收到**有效温度**时才认为数据链路健康。
-                let has_valid_temp = snap.cpu_temp.is_some()
-                    || snap.gpu_temp.is_some()
-                    || snap.cpu_power.is_some()
-                    || snap.igpu_power.is_some();
                 if let Ok(mut state) = LHM_STATE.lock() {
-                    state.snapshot = Some(snap);
-                    if has_valid_temp {
-                        state.last_update = Instant::now();
-                    }
+                    apply_bridge_message(&mut state, message, Instant::now());
                 }
             }
             // stdout 关闭 = bridge 退出（由 ensure_alive 下次轮询时自动重启）
@@ -311,63 +412,24 @@ fn spawn_bridge(path: PathBuf) {
 
 /// 获取 CPU 温度（来自 LHM），数据超过 3 秒视为过期返回 None
 pub fn get_cpu_temp() -> Option<f32> {
-    let mut state = LHM_STATE.lock().unwrap();
-    if state.driver_missing || state.h_process == 0 {
-        return None;
-    }
-    let stale = state.last_update.elapsed();
-    if stale > Duration::from_secs(3) {
-        // 数据断流：短暂断流（<10s）是 bridge 首帧未到，显示 --；
-        // 超过 10s 说明 bridge"活着但拿不到数据"（如开机驱动未就绪卡死），
-        // 杀掉让 ensure_alive 重启（bridge 侧有 15 秒驱动就绪重试）
-        if stale > Duration::from_secs(10) && state.h_process != 0 {
-            unsafe {
-                let _ = windows::Win32::System::Threading::TerminateProcess(
-                    HANDLE(state.h_process as *mut _),
-                    1,
-                );
-                let _ = windows::Win32::Foundation::CloseHandle(HANDLE(state.h_process as *mut _));
-            }
-            state.h_process = 0;
-            state.snapshot = None;
-        }
-        return None;
-    }
-    state.snapshot.as_ref()?.cpu_temp
+    let state = LHM_STATE.lock().unwrap();
+    fresh_snapshot(&state, Instant::now())?.cpu_temp
 }
 
 /// 获取 GPU 温度（来自 LHM，NVML 不可用时的补充数据源）
 pub fn get_gpu_temp() -> Option<f32> {
     let state = LHM_STATE.lock().unwrap();
-    if state.driver_missing || state.h_process == 0 {
-        return None;
-    }
-    if state.last_update.elapsed() > Duration::from_secs(3) {
-        return None;
-    }
-    state.snapshot.as_ref()?.gpu_temp
+    fresh_snapshot(&state, Instant::now())?.gpu_temp
 }
 
 /// 获取 CPU 封装功耗（W，来自 LHM Package Power 传感器）
 pub fn get_cpu_power() -> Option<f32> {
     let state = LHM_STATE.lock().unwrap();
-    if state.driver_missing || state.h_process == 0 {
-        return None;
-    }
-    if state.last_update.elapsed() > Duration::from_secs(3) {
-        return None;
-    }
-    state.snapshot.as_ref()?.cpu_power
+    fresh_snapshot(&state, Instant::now())?.cpu_power
 }
 
 /// 获取集显 Graphics 域功耗；只消费同名传感器，不借用独显或 CPU 总功耗。
 pub fn get_igpu_power() -> Option<f32> {
     let state = LHM_STATE.lock().unwrap();
-    if state.driver_missing
-        || state.h_process == 0
-        || state.last_update.elapsed() > Duration::from_secs(3)
-    {
-        return None;
-    }
-    state.snapshot.as_ref()?.igpu_power
+    fresh_snapshot(&state, Instant::now())?.igpu_power
 }

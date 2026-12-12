@@ -10,6 +10,21 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 新桥、字体与最终回归增量（2026-12-12 13:50）
+
+已选择建立**独立新桥**及**可复现新字体**，不再把恢复旧源说成保全二进制的复现。原源码回归检查点 `7cde6d9eeaa0205fc9fa52f6aa09df184837199a` 继续保留；以下增量尚不是冻结发行候选。
+
+- **主程序**：[最终 locked/offline release 回归](<../native-prototype/.runtime/new-baselines-final-20261212-1350/cargo-test.log>)为 **202 passed / 0 failed / 3 ignored**（主程序 185、适配器 12、资源 5）；release build/metadata 成功。[87 项编译输入](<../native-prototype/.runtime/new-baselines-final-20261212-1350/compile-inputs.json>)前后无漂移。[本轮 EXE 记录](<../native-prototype/.runtime/new-baselines-final-20261212-1350/baseline.json>)为 17,304,064 bytes，SHA-256 `075283530F9FA0A22250DB44D56E3DA243A5D95C03C31898FA532663045C25BC`；[重新提取的 PE 清单](<../native-prototype/.runtime/new-baselines-final-20261212-1350/embedded.manifest>)确认 1.5.0.0、requireAdministrator、PerMonitorV2。
+- **新桥**：[38 项纯测试和隔离 AOT 构建](<../native/app/lhm-bridge/BASELINE-VALIDATION.md>)完成；v1 协议、保守 iGPU 功率、15 秒重试、EOF 协作关闭。Rust 区分通信 60 秒与遥测 3 秒，独立 stderr，重启/全空数据不会提前清除驱动缺失。强杀不保证 managed finally。新 EXE 留在独占诊断目录，未执行、未替换平铺保全桥；**28 个 AOT 诊断和 9 个必抛点仍阻断运行兼容性结论**。
+- **字体**：[新可复现基线](<FONT-BASELINE.md>)保留精确上游/工具/字符集及完整 Adobe/Source 归属，独立重建逐字节相同；root [14 项复测](<../native-prototype/.runtime/new-baselines-final-20261212-1350/font-tests.log>)通过。正式 OSD 系统字体策略未变。字体校验首次因遗漏 UTF-8 环境而输出失败，按已有文档前提重跑成功，失败证据保留。
+- **工具**：[Bun 回归](<../native-prototype/.runtime/new-tooling-final-20261212-1348/bun-test.log>) **148 passed / 0 failed / 247 assertions**，typecheck 成功；新字体 SHA-256 固定，两个完整正文加入必需 payload，`schemaVersion=1 / policyVersion=2`，策略 1 不再放行。只读资产检查仍明确 `release: blocked`。
+- **许可库存**：[新收集器及真实结果](<RUST-LICENSE-BASELINE.md>)按当次 package ID/锁/EXE 收集，54 项纯测试通过；322 个构建组件上界、576 份文本副本，仍有 **83 条阻塞 / 74 个组件**。16 缺正文、67 未决 OR；157 机械预选不等于人工法律认证。新 EXE 必须使用新快照，不复用旧哈希报告。
+- **未执行**：真实桥/主程序启动、传感器读取、UI/托盘/OSD/游戏/混合 DPI、真实 ETW 清理、发行 ZIP、驱动安装和日常安装切换。既有三个 ignored 用例未擅自启用；所有测试计数只适用于各自范围。
+
+提交前再次执行 [Bun 回归与类型检查](<../native-prototype/.runtime/checkpoint-20261212-1422/test.log>)及 [资源校验](<../native-prototype/.runtime/checkpoint-20261212-1422/assets.json>)，全部成功；87 项原生输入及 EXE 哈希再次匹配 13:50 记录。本轮仅保存本地源码检查点，不推送、不运行产品、不生成发行 ZIP。
+
+下一关卡：先决定新桥 AOT 风险的处理路线，并完成分发许可；再单独取得隔离硬件及前台验收授权。源码检查点不解除这些门禁。
+
 ## 原始现场与保全
 
 原始 HEAD：`31689e0f2d2dd2fb9c034e49a42f3453e47710b4`。
@@ -38,8 +53,8 @@
 | --- | --- | --- |
 | 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 完成：备份和恢复核验通过，台账覆盖 224 项 |
 | 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 检查点 7584c33；桥旧源、诊断依赖锁及四项直接许可已恢复；桥等价和完整许可仍 blocked |
-| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | release 构建和 190 项测试通过；PE 清单已核对；真实传感器/GUI/ETW 生命周期未验收 |
-| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、142 测试与 typecheck 通过、资源 49/49；不代表真实验收或发行通过 |
+| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 202 项测试通过；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
+| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、最新 148 测试与 typecheck 通过、资源完整性通过；策略 2 强制新字体正文；不代表真实验收或发行通过 |
 | 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | [当前合同](<NATIVE-ACCEPTANCE.md>)已建立；真实操作尚未执行，待授权与前置阻塞闭合 |
 | 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 打包入口改为同候选门禁；无通过验收的 ZIP，不覆盖安装 |
 
@@ -47,7 +62,7 @@
 
 首个 **unverified** 检查点 `7584c33a70932b5dc809e9a81210d76777838193` 保存原生成果、文档及 94 项旧路径退出；当时暂缓的 11 项既有缺失已完成 [单独处置审查](<MIGRATION-DEFERRED.md>)：桥源恢复到新路径，旧 WOFF2/React 弹窗/更新入口保留历史而退出旧构建。不存在再次删除现存文件的动作，也不把归档解释为功能等价验收。
 
-本轮已真正执行构建和测试，不引用历史 r11/r13 为新版本背书：
+以下是 `7cde6d9` 检查点的历史回归，保留其原始证据，不为本轮新 EXE 背书；最新增量见本文开头：
 
 - [原生源码回归](<../native-prototype/.runtime/native-regression-20261212-1223/baseline.json>)：release、locked、offline；190 passed / 0 failed / 3 ignored。主测试 174、适配器 11、资源 5。首次旧候选路径断言失败已按平铺桥合同纠正，失败日志保留，不掩盖重跑。
 - [提取的 PE manifest](<../native-prototype/.runtime/native-regression-20261212-1223/embedded.manifest>)：版本 1.5.0.0、requireAdministrator、PerMonitorV2；该轮 EXE 为 17,294,336 字节，SHA-256 `4D867E16AFA931C2BB1F64605A6E41392713E7528CBBF28F9F12B081E809C32C`。
@@ -58,7 +73,7 @@
 
 以上源码记录当时是 `HEAD + dirty 输入哈希`，不是已冻结、已完成 UI/游戏验收的发行候选。原生 79 个输入与 EXE 共 80 项已再次核验 hash/bytes，未发现漂移。没有安装、覆盖日常程序、公开发布或擅自前台操作。
 
-来源与许可的当前缺口集中见 [专项清单](<NATIVE-LICENSE-GAPS.md>)：旧桥对应源未找到，不能用诊断桥冒充；字体虽明确为 OFL 1.1，Adobe/Google 归属交付与完整派生链仍待闭合；Rust/.NET 的完整声明须按最终候选整理。主任务将这些修复保存为新的本地源码回归检查点，保留先前 unverified 检查点及旧分支；检查点提交本身不解除上述阻塞，不放行发行。
+当时的来源/许可缺口保存在 [历史专项清单](<NATIVE-LICENSE-GAPS.md>)。后续已选择新桥和新字体独立基线：字体派生与归属问题已有新证据，新桥仍受 AOT 兼容性及真实验收限制，Rust/.NET 完整分发声明仍未放行。保留各轮源码检查点和旧分支；提交本身不等于发行通过。
 
 ## 已落实的修复与保留边界
 

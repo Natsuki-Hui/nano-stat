@@ -108,7 +108,7 @@ async function licenseFixture() {
   const fixture = await mkdtemp(path.join(temp, "licenses-"));
   const licenses = path.join(fixture, "native-prototype", "licenses");
   await mkdir(licenses, { recursive: true });
-  const inputs = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt"].map((file) => ({
+  const inputs = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"].map((file) => ({
     file, component: "fixture", version: "1.0.0", source: "https://example.invalid/fixture",
     acquisition: "Synthetic test fixture, not production license text", sha256: ABC_HASH,
   }));
@@ -120,12 +120,31 @@ async function licenseFixture() {
 }
 
 describe("license source manifest", () => {
+  for (const required of ["OFL-1.1.txt", "FONT-ATTRIBUTION.txt"]) {
+    test(`new font requires its own ${required}, not only the legacy notice`, async () => {
+      const { fixture, manifest, save } = await licenseFixture();
+      manifest.inputs = manifest.inputs.filter(entry => entry.file !== required);
+      await save();
+      await expect(verifyLicenseSources(fixture)).rejects.toThrow(`missing required input ${required}`);
+    });
+  }
+  test("new font integrity is pinned rather than accepting any nonempty font", async () => {
+    const fixture = await mkdtemp(path.join(temp, "font-"));
+    const fonts = path.join(fixture, "native-prototype", "ui", "fonts");
+    await mkdir(fonts, { recursive: true });
+    await writeFile(path.join(fonts, "nanostat-sans-bold.ttf"), "not the baseline");
+    const report = await verifyAssets(fixture);
+    const font = report.checks.find(item => item.path.endsWith("nanostat-sans-bold.ttf"));
+    expect(font?.ok).toBe(false);
+    expect(font?.error).toContain("SHA256 mismatch");
+    expect(report.release).toBe("blocked");
+  });
   test("reads current fields and verifies every recorded hash, including added entries", async () => {
     const { fixture, licenses, manifest, save } = await licenseFixture();
     manifest.inputs.push({ ...manifest.inputs[0]!, file: "extra.txt" });
     await writeFile(path.join(licenses, "extra.txt"), "abc");
     await save();
-    expect(await verifyLicenseSources(fixture)).toHaveLength(5);
+    expect(await verifyLicenseSources(fixture)).toHaveLength(7);
   });
   test("does not accept a missing required entry", async () => {
     const { fixture, manifest, save } = await licenseFixture();

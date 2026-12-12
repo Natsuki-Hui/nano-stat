@@ -2,7 +2,7 @@
 
 > 2026-12-12：当前尚未放行发行包。本页不是完整合规证明；历史清单不能为新二进制背书。
 
-已补齐的直接许可正文与来源哈希见 [SOURCES.json](<licenses/SOURCES.json>)。桥源码对应关系、字体派生链和完整第三方声明尚未全部闭合；资源存在、哈希一致或编译成功都不能代替许可审计。
+已补齐的直接许可正文与来源哈希见 [SOURCES.json](<licenses/SOURCES.json>)。新桥源码和新字体已有独立可追溯基线，但保全旧桥不被冒称为新源产物，完整第三方声明与真实验收仍未闭合；资源存在、哈希一致或编译成功都不能代替许可审计。
 
 ## 自有代码、界面与图标
 
@@ -16,13 +16,15 @@
 
 [字体文件](<ui/fonts/nanostat-sans-bold.ttf>)仍由 `include_bytes!` 引用，并用于保留的注册/字体契约测试，不能写成“已不参与构建”。即使最终 ZIP 没有独立字体文件，也不能据此推断 EXE 中没有字体字节。最终嵌入内容和派生链须按实际候选核验。
 
-已从保全的 [原字体许可](<../fonts/src/LICENSE>)逐字节复制 [OFL 1.1 正文](<licenses/Noto-Sans-SC-OFL.txt>)，保留 Google Inc. 署名。当前 TTF 的 name 表另有 Adobe 2014–2020 版权、Noto 商标及 OFL 1.1 声明；仅复制 Google 署名的正文尚不能证明归属交付完整。原字体、子集、重命名脚本及实际产物之间的对应关系仍未闭合；不擅自删除字体、覆盖原署名或宣称来源认证，详见 [许可缺口](<../docs/NATIVE-LICENSE-GAPS.md#L69-L77>)。
+**当前字体是新的可复现派生基线**，不是旧 TTF 的等价复原。固定来源 Noto CJK `Sans2.004` / commit `523d033d6cb47f4a80c58a35753646f5c3608a78`，归属为 `© 2014-2021 Adobe`、Reserved Font Name `Source` 及 Source 商标；新派生主族名为 `NanoStat Sans Native`。交付必须同时带 [原样 OFL 1.1 正文](<licenses/OFL-1.1.txt>)与 [完整归属及修改说明](<licenses/FONT-ATTRIBUTION.txt>)。固定工具、911 字符/1327 字形、两次逐字节复现、完整 name 归属保持与内存 GDI 测试见 [新字体基线](<../docs/FONT-BASELINE.md>)。不宣称覆盖全部 Unicode或已完成视觉验收。
+
+旧 TTF 的 Adobe 2014–2020 / Noto 商标记录留在 [历史 name 表](<ui/fonts/legacy-name-table.json>)；[原 Google 署名 OFL](<licenses/Noto-Sans-SC-OFL.txt>)也原样保留。它们是历史材料，不冒充新源的全部归属。
 
 ## .NET / NativeAOT 桥
 
-[保全 EXE](<../native/app/lhm-bridge.exe>)的来源尚未证明。恢复的 [Program.cs](<../native/app/lhm-bridge/Program.cs>)与当前消费协议有已知缺口，详见 [来源和诊断记录](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)。
+[保全 EXE](<../native/app/lhm-bridge.exe>)的来源仍未证明，保持原字节且未被新产物替换。[当前源码](<../native/app/lhm-bridge/Program.cs>)已建立独立新桥候选：v1 协议、保守 iGPU 功率、15 秒重试、EOF 协作取消和单一 Close 所有权；不声称复现旧 EXE。历史与新源分界见 [来源记录](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)。
 
-新诊断基线保留 net8.0 与 LHM 0.9.6，并新增 [依赖锁](<../native/app/lhm-bridge/packages.lock.json>)。locked restore 和隔离 NativeAOT publish 成功，但有 7 条 trimming/AOT 警告及部分方法 `will always throw` 的诊断；未运行桥，不代表硬件或协议兼容性通过。
+新桥保留 net8.0 / LHM 0.9.6 与 [依赖锁](<../native/app/lhm-bridge/packages.lock.json>)，38 项无硬件纯测通过，locked restore 和独立 NativeAOT publish 成功。展开后仍有 **28 个 trimming/AOT 诊断及 9 个 `will always throw` 点**，含 NVIDIA/WMI/反射兼容风险，未抑制或冒称无害；未运行产品，不代表硬件、完整协议链或 AOT 运行通过。细节及最终新 EXE 哈希见 [新桥验证](<../native/app/lhm-bridge/BASELINE-VALIDATION.md>)。
 
 | 组件 | 本次诊断解析版本 | 已核验的许可线索 |
 | --- | --- | --- |
@@ -38,9 +40,9 @@
 
 ## Rust 依赖
 
-[Rust 第三方清单](<licenses/THIRD-PARTY-RUST.md>)和 [生成脚本](<scripts/build-third-party-licenses.py>)保留作审计输入。旧文档的 327 个编译 crate、611 个锁项目及许可分布属于历史构建，未在本轮重新确认；不能写成当前发行结论，也不能仅凭许可证标识推断版权正文已全部随包保留。
+[旧 Rust 清单](<licenses/THIRD-PARTY-RUST.md>)已明确标为历史，不再用于放行。[新收集器](<scripts/build-third-party-licenses.py>)按当次 Cargo JSON 的完整 package ID 对齐 metadata/锁与 EXE，逐字节收集 exact crate 原文；不扫描旧 fingerprint、不空集退回全锁、不把 OR 首项自动当选择。
 
-须针对当前锁文件、目标平台、实际编译依赖及最终 payload 重新生成并审核完整声明，区分构建工具与分发组件。Slint 选用的许可分支不代表其他依赖也自动完成许可审计。
+[当前真实库存及缺口](<../docs/RUST-LICENSE-BASELINE.md>)记录 322 个构建组件上界、576 份原文副本。仍有 16 个缺正文和 67 个 OR 未决项（83 条阻塞，涉及 74 个组件），157 个机械预选也不等于人工法律认证。完整分发闭包、归属、MPL 对应源码可获取性和 AboutSlint 条件仍需审阅；当前状态明确 blocked，不把构建上界冒充实际链接全集。
 
 ## PresentMon 与发布边界
 

@@ -35,11 +35,27 @@
       "source": "repository:LICENSE",
       "acquisition": "Byte-for-byte copy of the original Evan Lau MIT notice; project maintainer identity does not replace the original copyright.",
       "sha256": "B6EBA37E6D13041321D8809FE4A797DEF9C937584280D5F0C64A203A6D74393F"
+    },
+    {
+      "file": "OFL-1.1.txt",
+      "component": "NanoStat Sans Native baseline 1 upstream font license",
+      "version": "Noto CJK Sans2.004 / OFL-1.1",
+      "source": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/LICENSE",
+      "acquisition": "Byte-for-byte copy of the verified upstream license used by the new reproducible font; distribute together with FONT-ATTRIBUTION.txt. The legacy Google-only license is retained separately, not substituted for this source.",
+      "sha256": "6A73F9541C2DE74158C0E7CF6B0A58EF774F5A780BF191F2D7EC9CC53EFE2BF2"
+    },
+    {
+      "file": "FONT-ATTRIBUTION.txt",
+      "component": "NanoStat Sans Native baseline 1 attribution",
+      "version": "baseline-1",
+      "source": "repository:native-prototype/ui/fonts/ATTRIBUTION.txt",
+      "acquisition": "Byte-for-byte copy preserving all eight attribution records from the verified Adobe/Source font, plus explicit derivative changes and old/new distinction; accompanies OFL-1.1.txt.",
+      "sha256": "8ACA4D3C1D1EAC2ED98472F0CA4F1E19EF9FABC6D3AF9837369251925BDFE220"
     }
   ],
   "remaining": [
-    "Regenerate and audit Rust compiled-dependency license coverage for the new build.",
-    "The restored bridge now has a locked diagnostic dependency baseline; resolve its source/protocol mismatch with the preserved EXE before auditing the chosen distribution.",
+    "The exact current-build Rust license inventory is collected separately; missing texts, unresolved OR choices and full attribution/distribution review still block release.",
+    "A new traceable bridge source candidate is tested and built separately; its AOT compatibility, complete distribution notices and authorized hardware acceptance remain pending. The preserved EXE is never represented as that candidate.",
     "Keep existing MIT, OFL, PresentMon license and notices; verify every actual payload input during packaging."
   ]
 }

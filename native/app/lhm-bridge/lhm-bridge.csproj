@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>lhm-bridge</AssemblyName>
     <RootNamespace>LhmBridge</RootNamespace>
-    <!-- NativeAOT 发布：单文件、免 .NET 运行时 -->
+    <!-- NativeAOT 发布：免 .NET 运行时；实际发布还含 MonoPosix helper DLL，见产物清单。 -->
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- 控制台输出保持 UTF-8，便于 Rust 端解析 -->
@@ -22,6 +22,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Pure tests link only BridgeCore.cs; never compile their entry point into this bridge. -->
+    <Compile Remove="tests/**/*.cs" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
 

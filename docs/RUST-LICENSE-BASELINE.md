@@ -1,0 +1,286 @@
+# Rust 许可构建证据基线
+
+日期：2026-12-12。范围仅 Rust 收集器、纯单元测试及历史 Rust 表；不修改产品、Cargo/Rust 源码、桥、字体、上层 SOURCES/NOTICE/其他许可正文。**这不是法律认证，完整分发仍 blocked。**
+
+## 1. 本轮状态
+
+- 已替换 [旧收集器](<../native-prototype/scripts/build-third-party-licenses.py>)；不扫描历史 fingerprint、不按名称猜版本、不从全锁回退、不硬编 NuGet/ILCompiler/桥许可。
+- [历史 Rust 表](<../native-prototype/licenses/THIRD-PARTY-RUST.md>)保留原文并置顶“不可发行/旧结论撤销”；避免把历史 327/611、旧 NuGet 8.0.33 或“全部依赖 MPL”继续当作现状。
+- [纯单元测试](<../native-prototype/scripts/test_third_party_licenses.py>)全部使用合成 crate/metadata/日志/EXE 字节，未运行产品、Cargo build/test、网络下载或全局安装。
+- **已收到 2026-12-12 13:36 统一源码回归的成功 release JSON/metadata/锁/EXE，实际生成 raw 与 mechanical-v2 两份独立 bundle，并完成逐字节只读 check。**两者均返回 `1`：证据一致，但组件许可库存仍 blocked。实际 **322 组件、576 份原始文本、16 个无候选正文组件**；机械选择 157 项后仍有 **67 个未决 OR、合计 83 条 blocker / 74 个组件**。详见第 6 节；这不是冻结发行候选或法律放行。
+- 非法律意义的收集状态分为 `blocked` / `ready-for-manual-review`；即使后者退出 0，`distribution_status` 始终为 `blocked-not-a-legal-certification`。
+
+## 2. 证据与覆盖口径
+
+输入：同一次候选构建的 `cargo build --release --locked --offline --message-format=json` stdout，以及相同 manifest/target/feature 配置的 `cargo metadata --locked --offline --format-version 1` JSON、对应 Cargo.lock、显式 app package ID/target、该 app EXE。
+
+1. 全部 `compiler-artifact.package_id` 必须精确命中 metadata `packages[].id`；再以 **name + version + source** 精确匹配唯一 Cargo.lock 条目。不同版本/registry/git/path 不互相冒充。
+2. 要求非空组件集、恰好一个成功且末尾的 `build-finished`，以及显式 app 的非 test、优化 profile、`kind=["bin"]` artifact。EXE 必须与其 `executable` 和 `filenames` 一致，位于 metadata target_directory 下的 release 目录；不能用测试/debug EXE 顶替。允许 Cargo 对 release EXE 的常规硬链接（仅只读哈希绑定，不复制 EXE）；EXE 的 symlink/junction 仍禁止，许可/其他证据/输出的硬链接也禁止。
+3. 收集本轮 artifact 的**构建组件上界**，含 build-script、proc-macro、host-side helper、`fresh=true`；不声称这些全静态链接进 EXE，也不声称稳定 JSON 能完整复原 unit graph 或 normal/build 依赖种类。
+4. 只把显式 app package ID 排除为自有代码；不根据名字跳过任何第三方。日志不含任何第三方时硬失败，不退回全锁。
+5. 保留逐 artifact target/kind/profile/features/filenames/executable/fresh；记录 EXE、原始 JSONL、metadata、Cargo.lock、可选 choices、收集器与组件 manifest SHA-256。三份文本输入的原始字节随 bundle 留档，**不复制 EXE**。
+6. JSON 日志是调用方提交的证据，不是受认证的构建证明。首次生成仅建立当前快照；哈希无法证明事先已被混用的日志/EXE 原本同时产生。调用方必须同次捕获并立即保全，额外记录实际命令、工具链、前后锁哈希和候选文件。后续 check 则可发现与该快照不同的日志/metadata/锁/EXE/许可文件/收集器。
+
+官方文档依据：[Cargo 外部工具消息](https://github.com/rust-lang/cargo/blob/master/doc/book/src/reference/external-tools.md)、[cargo metadata JSON](https://github.com/rust-lang/cargo/blob/master/doc/book/src/commands/cargo-metadata.md)。本轮查到的是现行文档，不冒称存在 Cargo 1.99.1 专属索引。
+
+## 3. 正文、许可分支与来源
+
+### 正文复制
+
+- 只从 **metadata.manifest_path 对应的 exact crate 目录**取材料；不扫描别的版本或从相邻 crate 补一份“看起来一样”的正文。
+- 保留原始 bytes，不重新编码换行、不改版权、不按 SPDX 字符串拼出正文；每文件记录原 crate 相对路径、bundle 相对路径、字节数和 SHA-256。
+- 收集 crate 内递归匹配的 LICENSE/LICENCE/COPYING、COPYRIGHT、NOTICE、AUTHORS、THIRD-PARTY-NOTICES 类文件，以及 LICENSES 目录所有文件、metadata `license_file` 指定文件。只带 AUTHORS/NOTICE 不算已有许可正文；空文件 blocked。
+- `license_file` 必须为 crate 内合法相对路径；`../`、绝对盘符、ADS/非法 Windows 文件名、链接/重解析点/junction、硬链接、case collision 和越界路径均失败关闭。对发现但未准备复制的链接同样拒绝；访问错误不得静默跳过。
+- `license-file` 独有声明、未知 SPDX/custom exception/未支持 WITH 表达式、缺正文均显式 blocked。它是保守门禁，不将“脚本未知”歪写成“法律禁止”。
+
+### OR/AND
+
+- 声明原式与本次选择分列；没有把第一项、最宽松项或所有 OR 分支自动当成产品现用许可。
+- Slint 包声明中存在独立 `LicenseRef-Slint-Royalty-free-2.0` 分支时明确选择该分支，并要求对应的 Royalty-free 原文。保留 GPL/商业备选文本仅作原始材料归档，**不表示产品采用 GPL**。
+- 其他 OR（含旧式 `/`）需要以完整 package ID 显式提供 `--choices`；可以是审阅决定，也可以是明确策略下标注待审的机械预选（见第 6 节），不得混称人工认证。支持括号和 AND，选择必须保留完整 AND 义务。
+- `--choices` 为 JSON 对象：键是 metadata 原样完整 package ID，值为 `{ "expression": "MIT", "files": ["LICENSE-MIT"] }`。`files` 是 exact crate 内已收集的非空许可正文候选路径；不得指向相邻 crate、缺文件或单独 AUTHORS。
+- 未出现 OR 的已知表达式保留全部 AND 条件，并列出可用正文候选；文件名识别和 choices **不能证明正文真的完整实现每条法律义务**，仍需人工阅读。不会复制所有合适文件就声称穷尽嵌入声明。
+
+### 精确来源
+
+逐组件记录 metadata source/repository、Cargo.lock checksum、manifest 路径/hash、本地 `.cargo_vcs_info.json` 原内容及 hash、存在时的 `.cargo-checksum.json`（包校验值与锁不符会 blocked）。标准 crates.io 源另提供精确 name/version 下载入口，例如 option-ext 的可用源包地址可由版本产生；git source 必须含完整 commit，path/未知来源要求额外对应源审阅。
+
+这是 MPL 对应源说明的**素材**，不是“已核验完整对应源码”的承诺：本工具不下载源码、不校验源包与本地整个源树等价、不保证上游 URL 可达，也不替调用方决定是否修改/是否需额外补丁。生成报告保留相关 known gaps。
+
+## 4. CLI 与安全写入
+
+Python 3.11+，仅标准库。本机验证环境为 DSH bundled Python 3.12.14。
+
+### 调用模板（已有证据，不会触发构建）
+
+以下 PowerShell 变量需由集成人员替换为同次候选的实际路径。`--out` 必须指向新的隔离目录，不是上层 licenses 目录；不接受把源证据放在 out 内。
+
+```powershell
+$python = 'C:\Users\16781\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$metaPath = '<本次metadata.json绝对路径>'
+$meta = Get-Content -Raw -LiteralPath $metaPath | ConvertFrom-Json
+$appId = ($meta.packages | Where-Object { $_.name -eq 'nanostat-native-prototype' -and $_.id -in $meta.workspace_members }).id
+# 必须确认恰好一个 ID，不要手拼 Cargo 的 opaque package ID。
+$collectorArgs = @(
+  '-B', 'native-prototype/scripts/build-third-party-licenses.py',
+  '--build-log', '<本次build.jsonl绝对路径>',
+  '--metadata', $metaPath,
+  '--lock', 'native-prototype/Cargo.lock',
+  '--app-package-id', $appId,
+  '--app-target', 'nanostat-native-prototype',
+  '--exe', '<本次release应用EXE绝对路径>',
+  '--out', '<新隔离bundle绝对路径>'
+)
+& $python @collectorArgs --write
+# 审阅 OR blockers 后，用 --choices <新choices.json> 和另一个新 out 生成审阅版。
+# 同一组输入和 out 的只读验证；省略 --check 效果相同。
+& $python @collectorArgs --check
+```
+
+- 无参数：显示参数错误，不写文件。
+- 默认 / `--check`：重算并逐字节检查 bundle 全部预期文件；缺失、过期、篡改或额外文件失败。不会补文件。
+- `--write`：先 preflight 全部路径/现存内容。只创建缺失文件，内容相同幂等，存在不同内容拒绝覆盖；不删除、移动、清理旧文件。异常中断可能留下部分 bundle，下次以完全相同输入补齐，或另用新目录。无法抵御并发恶意换链的文件系统 race，运行时需冻结输入/输出目录。
+- 返回码：`0` = 此收集/校验范围内无机器识别 blocker，**不是发行放行**；`1` = 已生成或核验一份显式 blocked 报告，含组件缺口；`2` = 参数/安全/证据硬错误或 bundle 缺失/漂移。
+- 不再提供旧的“`--check` 看 MPL/Apache 两文件即通过”。也不修改上层任何许可正文。
+
+输出目录结构：
+
+```text
+<out>/
+  SOURCES.json                 # 局部 Rust manifest；非上层 SOURCES.json
+  THIRD-PARTY-RUST.md           # 本轮组件、原式/选择、正文/来源/gaps
+  evidence/build.jsonl
+  evidence/metadata.json
+  evidence/Cargo.lock
+  evidence/choices.json         # 仅指定 --choices 时
+  components/<sha256(package_id)>/<原crate相对许可或通知路径>
+```
+
+报告包含本机绝对路径和完整 Cargo JSON，交付前应审阅是否暴露不宜公开的本机信息；不要手改已哈希 bundle 冒充仍通过 check。需要脱敏时另设计明确的导出层。
+
+## 5. 测试与尚待集成
+
+```powershell
+& 'C:\Users\16781\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -B native-prototype/scripts/test_third_party_licenses.py
+```
+
+最新复跑 **54/54 测试通过，0.546s、exit 0**（Python 3.12.14），见 [测试日志](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/unit-tests-final.log>)。覆盖同名多版本/不同源、fresh/build/proc、失败或缺失结束、空集、不匹配 app/manifest/lock、非 release/test、未知/OR/AND/Slint、逐字节与通知/license-file/LICENSES、缺/空正文、链接/越界、来源 checksum/VCS、默认只读、拒覆盖/多余文件、EXE/日志/metadata/锁/正文过期检测；额外用真实合成硬链接验证“Cargo EXE 允许、许可正文禁止”。fixture 保留在唯一命名 `.runtime/rust-license-unit-*`，不清理别人输出。
+
+剩余集成工作：
+
+1. 真实源码回归证据已收集；最终冻结候选若再编译或换输入，必须重新保全日志/metadata/锁/EXE 并生成新 bundle。本 agent 未触发 Cargo build/test、运行产品、下载或全局安装。
+2. 为第 6 节列出的 16 个无正文组件取得**精确版本及来源可验证**的原文；继续审阅 67 个 OR 和所有正文/归属。不能从邻居 crate、其他版本或通用模板冒充原材料。
+3. 核验 MPL 对应源获取、是否修改、crate 内嵌第三方及 header-only 归属；文件名候选和机械匹配均不是 322 项人工认证。
+4. 与独立桥/NuGet、字体、Lucide、PresentMon、About/runtime 验收和最终候选 manifest 合并后，另行判断发行门禁。单独 Rust bundle 不消除 [整体缺口清单](<NATIVE-LICENSE-GAPS.md>)中其余阻断。
+
+## 6. 本次真实运行结果（2026-12-12）
+
+### 6.1 输入与独立产物
+
+证据来自 [统一回归 baseline](<../native-prototype/.runtime/new-baselines-20261212-1336/baseline.json>) 与 [编译输入清单](<../native-prototype/.runtime/new-baselines-20261212-1336/compile-inputs.json>)。baseline 自身明确为 `Source regression only; not frozen candidate or hardware/GUI acceptance`；本节没有扩大这一口径。EXE 17,306,624 bytes，app package ID 按 metadata 原样使用，release 优化级别 2、`profile.test=false`、`fresh=true`。
+
+**快照时效：本节只绑定 13:36 源码回归的旧 EXE 哈希，不给后续重建背书。**本轮读取已结束；集成人员计划继续修订源码并另行构建。同路径 EXE 换成新字节后，旧 bundle 的 check 理应失败。届时应以新的日志/metadata/锁/EXE 和仍适用的 exact v2 choices 收集到新 out，而不是覆盖或手改这份历史快照。
+
+- 无选择原始包：[raw manifest](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/raw/SOURCES.json>)、[raw 组件表](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/raw/THIRD-PARTY-RUST.md>)。
+- 机械选择审阅包：[mechanical-v2 manifest](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2/SOURCES.json>)、[mechanical-v2 组件表](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2/THIRD-PARTY-RUST.md>)。
+- 逐 exact package ID 的分支/原路径映射：[mechanical-choices-v2.json](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-choices-v2.json>)；全文匹配结果、版权候选原文、每文件 hash、未决理由及来源：[choice-audit-v2.json](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/choice-audit-v2.json>)。
+- 可追溯派生脚本：[derive-choices.py](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/derive-choices.py>)；计数/哈希/缺失组件/来源汇总：[review-summary.json](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/review-summary.json>)。
+- 上述是本机 `.runtime` 隔离证据，不是自动随 Git 或产品交付的许可目录。没有修改上层 SOURCES/NOTICE、也没有拷贝 EXE。正式打包和公开导出仍需单独设计及隐私审阅。
+
+### 6.2 真实计数与机器门禁
+
+| 项目 | 结果 | 解释 |
+|---|---:|---|
+| 本轮第三方构建组件 | 322 | 含 build/proc/fresh，非静态链接全集 |
+| 有复制文本的组件 | 306 | 另 16 项完全没有匹配候选文本 |
+| 原始许可/通知文件副本 | 576 | 原 bytes 与 hash 保留；不是 576 项法律审阅 |
+| 文件名识别的正文候选 | 564 | 其余 12 份为通知/作者类；候选不保证正文完整 |
+| raw blockers | 240 | 缺正文 16 + 未决 OR 224 |
+| 机械预选 OR | 157 | MIT 123、Apache-2.0 34；归属完整性仍待人工审阅 |
+| mechanical-v2 blockers | 83 | 缺正文 16 + 未决 OR 67，涉及 74 个组件（有重叠） |
+| Slint Royalty-free | 10 | 均 1.19.1，未采用 GPL/商业分支 |
+| MPL 声明组件 | 1 | option-ext 0.2.0；对应源可获取性仍待核验 |
+
+raw 与 mechanical-v2 的 `--write` / `--check` **均 exit 1**。两个 check 已逐字节核验输入与输出一致，未报告漂移/缺文件/额外文件硬错误；exit 1 是显式未解决库存，不是成功放行。见 [raw check](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/raw-check.log>)、[审阅包 write](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2-write.log>)、[审阅包 check](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2-check.log>)。所有包的 `distribution_status` 仍为 `blocked-not-a-legal-certification`。
+
+### 6.3 机械选择不是人工认证
+
+1. 从本轮 exact crate 已复制的原文读取，先校验原 hash。以已阅读的 autocfg 1.5.1 原始 MIT/Apache 文本作**比较模板**，不是拿它补其他组件缺失的文本。
+2. 仅折叠空白与字母大小写，匹配完整 MIT 授权/保留声明/免责声明；或完整 Apache 标题、1–9 条及附录尾段。**不以文件名判定内容。**条件过严而未匹配的变体仍保留未决，不等于宣称其法律无效。
+3. 同文件还必须检出非占位的版权候选（有 copyright 符号或明确年份）。Apache 条款内的 `copyright notice` / `copyright license` 句子和 `[yyyy] [name...]` 不算归属。六个断言覆盖此类误判。未确认版权的完整 MIT 模板（如 serde 1.0.229）不强行选定。
+4. 仅选择声明中独立可用的 MIT，次选独立 Apache-2.0；不丢掉 AND。`unicode-ident@1.0.27` 的 `(MIT OR Apache-2.0) AND Unicode-3.0` 保持未决，未被简化成 MIT。原 `dpi@0.1.2` 的 `Apache-2.0 AND MIT` 保持完整。
+5. 版权正则只识别候选，不能证明所有作者/嵌入代码归属完整。其余单分支正文也未得到全面人工认证。**157 是机械预选数，不是认证数。**
+6. 探索性 v1 输出曾有版权正则过宽问题，**从未输入收集器，已被 v2 明确撤销**。不要使用 [旧机械选项](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-choices.json>) 或 [旧审计](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/choice-audit.json>)；未删除以保留过程。有效入口仅是上面的 v2 文件与其哈希。
+
+### 6.4 缺口清单
+
+没有匹配候选许可/通知文本的 **16** 个 exact 组件：
+
+```text
+accesskit@0.25.2                  MIT OR Apache-2.0
+accesskit_consumer@0.39.2         MIT OR Apache-2.0
+accesskit_windows@0.35.2          MIT OR Apache-2.0
+accesskit_winit@0.34.2            Apache-2.0
+clipboard-win@5.4.3              BSL-1.0
+gl_generator@0.14.0              Apache-2.0
+khronos_api@3.1.0                Apache-2.0
+lyon_algorithms@1.0.22           MIT OR Apache-2.0
+lyon_extra@1.1.0                 MIT OR Apache-2.0
+lyon_geom@1.0.20                 MIT OR Apache-2.0
+lyon_path@1.0.19                 MIT OR Apache-2.0
+nvml-wrapper-sys@0.8.0           MIT OR Apache-2.0
+nvml-wrapper@0.10.0              MIT OR Apache-2.0
+rspolib@0.1.2                    MIT
+systemstat@0.2.8                 Unlicense
+taffy@0.15.1                     MIT
+```
+
+每项 manifest SHA-256、锁 checksum、精确版本源包 URL 与 VCS 记录均保留在 [缺口来源汇总](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/review-summary.json>)，没有自行下载、借用别版本或拼造正文。67 项未决 OR 的完整列表和每份文本匹配/版权情况见 [v2 审计](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/choice-audit-v2.json>)。这一集合包括缺正文、无明确版权、条款格式/内容不匹配严格模板及 AND 需另审的情况，不能概括为“67 项许可证无效”。
+
+### 6.5 Slint 与 MPL 精确素材
+
+- Slint：`i-slint-backend-selector`、`i-slint-backend-winit`、`i-slint-common`、`i-slint-compiler`、`i-slint-core-macros`、`i-slint-core`、`i-slint-renderer-femtovg`、`slint-build`、`slint-macros`、`slint`，均 1.19.1。10 份 Royalty-free 原文各 3,620 bytes、SHA-256 `5167f5056e850419106ab6265efbdca7cba4d99c849d1445ca0bbf6a1e2315fe`。原文要求的 AboutSlint 或公开网页 badge 路径、禁止嵌入式等条件仍由产品验收审阅；本收集没有运行 GUI，不宣称已满足。
+- MPL：`option-ext@0.2.0`，本 crate [原始 LICENSE 副本](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2/components/a5abeaa0f4729bc4c12bf6b7aeb43ca73015a1eee8deea4278149fb05a2d4c9f/LICENSE.txt>) 16,727 bytes，SHA-256 `66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172`。精确源包入口：<https://crates.io/api/v1/crates/option-ext/0.2.0/download>；锁 checksum `04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d`；本地 VCS 记录 commit `272f22fc9ea1ac6b08f01704af52c4ac338df4e2`、仓库 <https://github.com/soc/option-ext.git>。没有联网核验可达性，也没有证明本地整个源树未修改；不能据此宣称完整对应源义务已完成。
+
+### 6.6 关键 SHA-256
+
+| 对象 | SHA-256 |
+|---|---|
+| [EXE](<../native-prototype/target/release/nanostat-native-prototype.exe>) | `1ff74f78f24467fcaf9ac12166b96f66dd164d9d2a1a14e0250864685c1c7196` |
+| [build JSONL](<../native-prototype/.runtime/new-baselines-20261212-1336/cargo-build.jsonl>) | `8a946e5921059d9d5a60a2e6082279f0bf02aec6529042ace0c91ab7fccedf36` |
+| [metadata](<../native-prototype/.runtime/new-baselines-20261212-1336/cargo-metadata.json>) | `52c7d927f505f06439973d769472a45ffaf42565062537f57aa711146461a066` |
+| [Cargo.lock](<../native-prototype/Cargo.lock>) | `c291542d895d537002a2dc05a745bbf2785934e9dfd43412a643ee9f87324f4d` |
+| [收集器](<../native-prototype/scripts/build-third-party-licenses.py>) | `d13ede1ea23dc3c95b7d7c786cecabc241a1d54b4dbf454659ad35b5994aa9e5` |
+| [raw manifest](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/raw/SOURCES.json>) | `6450a6663da59c9f887cc412f6f2f7b3e72cc9a4b476d3ad4e0fd99eee0240cc` |
+| [mechanical-v2 manifest](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-v2/SOURCES.json>) | `4e30b5205fc7547c8a676c710de70384d822a759d34f9dd28e3a0f465ae4bcaa` |
+| [v2 选项](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-choices-v2.json>) | `4864666077ad8bfc8b8debe90e2db5cb241bc3f325818ef83cc3e9ad9b323395` |
+| [v2 审计](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/choice-audit-v2.json>) | `64da492f870e1bbbe2c93e7b42b1f3c3107483bb628bd3d23e298045299432e9` |
+| [机械派生脚本](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/derive-choices.py>) | `b0c27e8551d917a4814600ed6f5851fcc0e3d68c49f902822f0667ceb956db9c` |
+
+### 6.7 本次实际参数与复核命令
+
+下列 PowerShell 与本次执行参数一致；所有写入仅位于独立 `.runtime` 目录。已有相同输入的 `--write` 幂等，不覆盖差异文件；只复核时仅执行两条 `--check`。四条收集命令本次都是预期的 exit 1，不能用最后一条 shell 成功掩盖这些 blocker。
+
+```powershell
+$python = 'C:\Users\16781\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$evidence = 'native-prototype/.runtime/new-baselines-20261212-1336'
+$base = 'native-prototype/.runtime/rust-license-real-20261212-1338-a4b9'
+$common = @(
+  '-B', 'native-prototype/scripts/build-third-party-licenses.py',
+  '--build-log', "$evidence/cargo-build.jsonl",
+  '--metadata', "$evidence/cargo-metadata.json",
+  '--lock', 'native-prototype/Cargo.lock',
+  '--app-package-id', 'path+file:///C:/Users/16781/Documents/GitHub/nano-stat/native-prototype#nanostat-native-prototype@1.5.0',
+  '--app-target', 'nanostat-native-prototype',
+  '--exe', 'native-prototype/target/release/nanostat-native-prototype.exe'
+)
+& $python @common --out "$base/raw" --write
+& $python @common --out "$base/raw" --check
+& $python @common --choices "$base/mechanical-choices-v2.json" --out "$base/mechanical-v2" --write
+& $python @common --choices "$base/mechanical-choices-v2.json" --out "$base/mechanical-v2" --check
+```
+
+机械派生脚本使用排他创建输出以保护历史，不应在同目录重新运行覆盖 v2；下一候选应另开唯一目录，重新生成 raw 和审计。
+
+## 7. 最新源码回归快照：13:50 最终输入重收集
+
+**第 1–6 节的旧快照及其产物保留为历史；本节是当前最新的 Rust 收集结果。仍不是发行放行。**输入来自 [最终源码回归 baseline](<../native-prototype/.runtime/new-baselines-final-20261212-1350/baseline.json>)（`2026-12-12T13:50:48.7676356+08:00`）和 [编译输入清单](<../native-prototype/.runtime/new-baselines-final-20261212-1350/compile-inputs.json>)。baseline 记录 87 项输入，范围仍为 `Source regression only; not a frozen candidate or hardware/GUI acceptance`。
+
+### 7.1 独立输出与实际退出码
+
+新 [bundle manifest](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle/SOURCES.json>) 与 [组件表](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle/THIRD-PARTY-RUST.md>) 位于全新的 `.runtime/rust-license-final-20261212-1350-b79c/bundle`，没有覆盖旧包。归档的 [新汇总](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/review-summary.json>) 包含输入及报告哈希、缺口与兼容性结果。
+
+| 操作 | 实际结果 |
+|---|---|
+| 当前收集器纯合成测试 | **54/54，0.533s，exit 0**；[日志](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/unit-tests.log>) |
+| 新包 `--write` | **exit 1**；已生成显式 blocked 库存，[日志](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/write.log>) |
+| 新包 `--check` | **exit 1**；全部预期字节一致，仍有库存 blocker，[日志](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/check.log>) |
+| 新旧精确选项/文本证据兼容性比对 | **通过**；157 选项未重新派生，全部对应文件记录一致 |
+
+计数不变：**322 个构建组件；306 个有复制文本；576 份许可/通知副本，其中 564 个文件名正文候选、12 份其他通知/作者材料；机械预选 157 项（MIT 123、Apache-2.0 34）**。仍有 **16 个缺正文组件 + 67 个未决 OR = 83 条 blocker，涉及 74 个组件**。完整缺口与第 6 节一致，列于 [最新汇总](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/review-summary.json>)。
+
+`inventory_status=blocked`、`distribution_status=blocked-not-a-legal-certification`。数字没有变小不代表收集失败；它表示没有把缺材料转换成虚假放行。
+
+### 7.2 复用范围与适用性核对
+
+- 原样复用 [旧 v2 选项](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-choices-v2.json>)，SHA-256 仍为 `4864666077ad8bfc8b8debe90e2db5cb241bc3f325818ef83cc3e9ad9b323395`；生成器已把同一原始字节归档进 [新包 choices](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle/evidence/choices.json>)。
+- [前置核对](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/choices-preflight.json>)确认 157 个 exact package ID 仍出现在新构建 artifacts/metadata 内，声明和完整分支选择仍匹配；本轮 322 个第三方 package ID 集合与上轮完全一致。
+- 收集后再次比较 322 组件的声明、选中分支、正文候选列表、manifest、源 provenance、blockers，以及 **全部 576 份复制文件的路径/字节数/SHA-256**，均与旧 v2 相同。因此复用 [旧 v2 全文与版权候选审计](<../native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/choice-audit-v2.json>)，其 hash 仍为 `64da492f870e1bbbe2c93e7b42b1f3c3107483bb628bd3d23e298045299432e9`。
+- 没有重新扫描/推导许可选择，没有联网补正文；没有修改生成器、测试脚本、旧快照或产品源码，没有 Cargo build/test、产品/硬件运行。Slint 10 项 Royalty-free、MPL 的 option-ext 0.2.0 及所有待审限制照旧，不能把兼容性比较叫作新增法律认证。
+
+### 7.3 最新关键 SHA-256
+
+| 对象 | SHA-256 |
+|---|---|
+| [当前 EXE](<../native-prototype/target/release/nanostat-native-prototype.exe>)，17,304,064 bytes | `075283530f9fa0a22250db44d56e3da243a5d95c03c31898fa532663045c25bc` |
+| [最终 build JSONL](<../native-prototype/.runtime/new-baselines-final-20261212-1350/cargo-build.jsonl>) | `f1c0699dd7a203ee16620bbecc21e4fe4ea12f908f672b096d08a17604ed7ed2` |
+| [最终 metadata](<../native-prototype/.runtime/new-baselines-final-20261212-1350/cargo-metadata.json>) | `52c7d927f505f06439973d769472a45ffaf42565062537f57aa711146461a066` |
+| [Cargo.lock](<../native-prototype/Cargo.lock>) | `c291542d895d537002a2dc05a745bbf2785934e9dfd43412a643ee9f87324f4d` |
+| [当前收集器](<../native-prototype/scripts/build-third-party-licenses.py>) | `d13ede1ea23dc3c95b7d7c786cecabc241a1d54b4dbf454659ad35b5994aa9e5` |
+| [新包 manifest](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle/SOURCES.json>) | `173c76a0c8f0febd1da1cb570dada04a2a3b68fd2c84e552e1b7548760613b6f` |
+| [新包组件表](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle/THIRD-PARTY-RUST.md>) | `49c56ffd17c8ca2c280a1ed74e5d4ac88e6268dfc1d25ca2dad358ac4c27c0b9` |
+| [新汇总](<../native-prototype/.runtime/rust-license-final-20261212-1350-b79c/review-summary.json>) | `17855416d431eca4c89bf5125164458335e804fb58964d32259ee6f5fd94df27` |
+
+### 7.4 最新实际参数与只读复核
+
+```powershell
+$python = 'C:\Users\16781\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$source = 'native-prototype/.runtime/new-baselines-final-20261212-1350'
+$out = 'native-prototype/.runtime/rust-license-final-20261212-1350-b79c/bundle'
+$collectorArgs = @(
+  '-B', 'native-prototype/scripts/build-third-party-licenses.py',
+  '--build-log', "$source/cargo-build.jsonl",
+  '--metadata', "$source/cargo-metadata.json",
+  '--lock', 'native-prototype/Cargo.lock',
+  '--app-package-id', 'path+file:///C:/Users/16781/Documents/GitHub/nano-stat/native-prototype#nanostat-native-prototype@1.5.0',
+  '--app-target', 'nanostat-native-prototype',
+  '--exe', 'native-prototype/target/release/nanostat-native-prototype.exe',
+  '--choices', 'native-prototype/.runtime/rust-license-real-20261212-1338-a4b9/mechanical-choices-v2.json',
+  '--out', $out
+)
+& $python -B native-prototype/scripts/test_third_party_licenses.py
+& $python @collectorArgs --write   # 本次 exit 1；不要视为放行
+& $python @collectorArgs --check   # 本次 exit 1；只读核验保持 blocked
+```
+
+本轮结束后不再读取当前 EXE；如果之后重建或更换任何证据，须再开新快照。新包仍是本机隔离材料，不自动构成公开分发目录。
