@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "status": "review-only",
+  "release_status": "blocked",
+  "release_certification": false,
+  "scope": "Six exact crates. No changes to Cargo cache, dependencies, OR choices, SUPPLEMENT, collector or product.",
+  "base_head": "1df59504f88af94c56151629ffe2cc30e8a826fd",
+  "lock": {
+    "path": "C:/Users/16781/Documents/GitHub/nano-stat/native-prototype/Cargo.lock",
+    "bytes": 158628,
+    "sha256": "c291542d895d537002a2dc05a745bbf2785934e9dfd43412a643ee9f87324f4d"
+  },
+  "packages": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "name": "gl_generator",
+      "version": "0.14.0",
+      "declared_license": "Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/brendanzab/gl-rs",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "path_in_vcs_present": false,
+      "path_in_vcs_recorded": null,
+      "upstream_crate_path": "gl_generator",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/gl_generator-0.14.0.crate",
+        "bytes": 22330,
+        "sha256": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gl_generator-0.14.0/Cargo.toml",
+        "bytes": 1258,
+        "sha256": "f586015aa2816b3c34d89f5e6a6539172efcd7f3ed055a0fab433ea83e2a0f0f"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gl_generator-0.14.0/.cargo_vcs_info.json",
+        "bytes": 74,
+        "sha256": "3a04551479651e2330918d90182cbd9a286b491fe2d386c5ee1459c1d4c220d2"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gl_generator-0.14.0/lib.rs",
+        "bytes": 2432,
+        "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db"
+      },
+      "materials": [
+        "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
+        "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
+        "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
+        "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "name": "khronos_api",
+      "version": "3.1.0",
+      "declared_license": "Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/brendanzab/gl-rs",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "path_in_vcs_present": false,
+      "path_in_vcs_recorded": null,
+      "upstream_crate_path": "khronos_api",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/khronos_api-3.1.0.crate",
+        "bytes": 599718,
+        "sha256": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/khronos_api-3.1.0/Cargo.toml",
+        "bytes": 1300,
+        "sha256": "490cb629224597d30ed4f13789d4cfd0d94ffd84ac95472fa308e724245a54af"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/khronos_api-3.1.0/.cargo_vcs_info.json",
+        "bytes": 74,
+        "sha256": "09de2fe5ad503839def621c48b94a7d74f29393acd482b49c0cccf2fe0664da1"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/khronos_api-3.1.0/src/lib.rs",
+        "bytes": 2635,
+        "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673"
+      },
+      "materials": [
+        "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
+        "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
+        "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
+        "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22",
+      "name": "lyon_algorithms",
+      "version": "1.0.22",
+      "declared_license": "MIT OR Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/nical/lyon",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "path_in_vcs_present": true,
+      "path_in_vcs_recorded": "crates/algorithms",
+      "upstream_crate_path": "crates/algorithms",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/lyon_algorithms-1.0.22.crate",
+        "bytes": 35018,
+        "sha256": "f3a6b9d4e8b48acd531fbf1241ad9b270df6e60b6b92bdea1469f4f40899d805"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_algorithms-1.0.22/Cargo.toml",
+        "bytes": 1461,
+        "sha256": "a3ee89366065fbd929e155f98420210f3ef8abb4e8c690a21c0718afc7c6b3c0"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_algorithms-1.0.22/.cargo_vcs_info.json",
+        "bytes": 111,
+        "sha256": "b7a00c86b546ad8b4312a5f6ada1a04f44b805c9199061b4b1d9d92c1288c548"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_algorithms-1.0.22/src/lib.rs",
+        "bytes": 701,
+        "sha256": "752ee316c0b45a3ccd0fd4d839ee01705b77d4a5ba229390e610513f798dd9c1"
+      },
+      "materials": [
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/Cargo.toml",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "name": "lyon_geom",
+      "version": "1.0.20",
+      "declared_license": "MIT OR Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/nical/lyon",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "path_in_vcs_present": true,
+      "path_in_vcs_recorded": "crates/geom",
+      "upstream_crate_path": "crates/geom",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/lyon_geom-1.0.20.crate",
+        "bytes": 56493,
+        "sha256": "d82dd26aa4dc0b5b70b9115de59824842bcb43cf4a28e1b1e6d0ad148c93f93e"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_geom-1.0.20/Cargo.toml",
+        "bytes": 1553,
+        "sha256": "c4ad1fab0b0e6a64cad01ee392a2ca41bf1bc89e6895ef12b79d8452ed9f2522"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_geom-1.0.20/.cargo_vcs_info.json",
+        "bytes": 105,
+        "sha256": "020cea44447d9d22bfd03a4fb7d6ea0de72b79b1905959290a44b65968bdec74"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_geom-1.0.20/src/lib.rs",
+        "bytes": 13894,
+        "sha256": "864bb699e6c303724518c79d9054ac74b137a7dbf698b052662f802c6d9b83f5"
+      },
+      "materials": [
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/Cargo.toml",
+        "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0",
+      "name": "lyon_extra",
+      "version": "1.1.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/nical/lyon",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "path_in_vcs_present": true,
+      "path_in_vcs_recorded": "crates/extra",
+      "upstream_crate_path": "crates/extra",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/lyon_extra-1.1.0.crate",
+        "bytes": 11629,
+        "sha256": "7755f08423275157ad1680aaecc9ccb7e0cc633da3240fea2d1522935cc15c72"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_extra-1.1.0/Cargo.toml",
+        "bytes": 1216,
+        "sha256": "3f7713f574c135a2db772e123a84afb0003f69b802e0427d88289ea6a9491562"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_extra-1.1.0/.cargo_vcs_info.json",
+        "bytes": 106,
+        "sha256": "f139b591eba4121172d212929eb9b697e4fe4798558926543d0ebee55d1c9f1a"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_extra-1.1.0/src/lib.rs",
+        "bytes": 424,
+        "sha256": "1ad771f9a8ca2a6f269df64ff769df1319cca59d1aa04bdba4cf71d8f1e3a382"
+      },
+      "materials": [
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/Cargo.toml",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
+      "name": "lyon_path",
+      "version": "1.0.19",
+      "declared_license": "MIT OR Apache-2.0",
+      "selected_license": null,
+      "upstream_repository": "https://github.com/nical/lyon",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "path_in_vcs_present": true,
+      "path_in_vcs_recorded": "crates/path",
+      "upstream_crate_path": "crates/path",
+      "crate_checksum": {
+        "path": "D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/lyon_path-1.0.19.crate",
+        "bytes": 37028,
+        "sha256": "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e"
+      },
+      "local_manifest": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_path-1.0.19/Cargo.toml",
+        "bytes": 1387,
+        "sha256": "f37569f37541593a26986d3fa5fa6d62a0a2ceb9793607bd88ec0a909bbc17ec"
+      },
+      "local_vcs": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_path-1.0.19/.cargo_vcs_info.json",
+        "bytes": 105,
+        "sha256": "7332c8538553197480afd9a72955203fadc9ee52bf9103fbaed9b741a42b056d"
+      },
+      "local_source": {
+        "path": "D:/DevTools/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lyon_path-1.0.19/src/lib.rs",
+        "bytes": 14663,
+        "sha256": "82b7348e3343de1a6cddd4b0f1f4e96cfaa118d77146921e6d6589abd790d02e"
+      },
+      "materials": [
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/Cargo.toml",
+        "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs"
+      ],
+      "applicability_status": "review-required-not-approved",
+      "release_status": "blocked"
+    }
+  ],
+  "download_receipt": "DOWNLOADS.json",
+  "unknowns": [
+    "Root-text applicability to each entire crate",
+    "Complete embedded/native/generated notice obligations",
+    "Full crate archive versus upstream source-tree equivalence",
+    "Legal/distribution review; no OR branch selected"
+  ]
+}

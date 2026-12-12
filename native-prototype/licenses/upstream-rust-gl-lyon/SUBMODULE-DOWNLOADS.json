@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "review-only-blocked",
+  "created_at_utc": "2026-12-12T16:16:47.728211+00:00",
+  "scope": "Fixed gitlinks, eight directly included XML/IDL inputs and ANGLE license; WebGL extension XML inputs and full notice obligations not exhausted",
+  "raw_policy": "HTTP identity bytes; exclusive create; no normalization or downloaded code execution",
+  "files": [
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/git-tree.json",
+      "source_url": "https://api.github.com/repositories/7655767/git/trees/f150967b1c44ae888e6676f93f639ebc82771bdc?recursive=1",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 21728,
+      "sha256": "34ec9b22b326ed2a957f9257aeeb2ef3e2835cd1d42e8684ac32820c1e3dfcd2",
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Length": null,
+        "ETag": "W/\"d9635394ffdc0c8b04d1401ea0600d79f66449971a232526669112c042072c6c\""
+      }
+    }
+  ],
+  "failures": [
+    {
+      "stage": "gitlink-binding",
+      "error": "AssertionError: {'khronos_api/api': '85d924a5165e7206f4c73c8c10307658dc2bbe10', 'khronos_api/api_angle': '7403dd2cd3764fe96660fe09892e764e9ae1dbca', 'khronos_api/api_egl': 'b6b558e7042d67fc7543383bb0e13a075f21d8ab', 'khronos_api/api_webgl': 'c987f075bfdca44119175c41f547d849c08983a3'}"
+    }
+  ]
+}

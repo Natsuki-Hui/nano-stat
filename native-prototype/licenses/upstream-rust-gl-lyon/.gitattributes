@@ -1,0 +1,3 @@
+# Preserve downloaded evidence as raw bytes; never execute it.
+* -text -filter -ident -working-tree-encoding
+**/* -text -filter -ident -working-tree-encoding

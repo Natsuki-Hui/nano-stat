@@ -10,6 +10,15 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 固定 OpenGL / Lyon 来源材料增量（2026-12-13）
+
+本轮只做来源材料采集与离线完整性核验，不运行产品或扩大此前单次 JIT 桥授权。详见 [OpenGL / Lyon 材料审阅](<RUST-GL-LYON-MATERIALS.md>)及[最终核验清单](<../native-prototype/licenses/upstream-rust-gl-lyon/FINAL-VERIFICATION.json>)。
+
+- 六个精确 crate 的候选根正文、manifest/source、四个固定 gitlink 及额外归属保存为 **44 份原文 / 3,559,806 bytes**；六个源包 checksum 与锁相同，包内 **144 普通文件**逐字节等于本地 registry，另有 **23 份上游源码/输入**与源包逐字节相同。
+- Khronos XML/IDL、ANGLE BSD 条件与 WebGL extension 许可需分开审；Lyon geom 的 paper.js/kurbo/Numerical Recipes 等来源仍待审，不按包级 Apache 或 MIT OR Apache 一笔覆盖。
+- 未接入既有 SUPPLEMENT/许可库存，也未自动选择 OR，**9 缺正文候选 / 88 条阻塞 / 73 个组件**保持；仅补齐审阅材料，不是发行许可放行。
+- 产品/依赖/工具源码与 EXE 均未更改；未重跑此前 205 Rust / 148 Bun 测试，最新回归仍以下一节历史证据为准。未运行 UI/硬件/游戏/ETW，未创建便携 ZIP、安装、驱动变更或推送。
+
 ## 当前源码回归与许可快照（2026-12-12 22:24）
 
 以干净提交 `5ccd8f533792cb5f185a0434adf0c84a007401a9`（`migration/native-bun`）为目标，重新执行锁定离线原生回归、release 构建、Bun 类型检查/工具测试/资源检查，并针对新 EXE 重建 Rust 许可库存快照。以下均为源码回归，不是冻结发行候选。

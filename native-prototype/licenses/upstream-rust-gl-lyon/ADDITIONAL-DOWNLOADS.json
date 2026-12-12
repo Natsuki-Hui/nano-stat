@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "review-only-blocked",
+  "created_at_utc": "2026-12-12T16:15:18.736530+00:00",
+  "scope": "Three full Lyon geom source files containing third-party provenance; no external paper.js/kurbo licenses presumed",
+  "files": [
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier.rs",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 69305,
+      "sha256": "f50bdc8cea3ffc124d471d3a75bdf20b0e0ab134ecc9ce870831927fcb643749",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "69305",
+        "ETag": "\"b5a0429881d361ec29cd98d4119577f5fdc9930319481c5ee7a133e604fb0aa7\""
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier_intersections.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier_intersections.rs",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 45781,
+      "sha256": "5a983d44253e92489c5e092e3ca2e66a23ed7127aab296d5cd78d534be2368ba",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "45781",
+        "ETag": "\"2009ca44382e0f3872b1768a2274d2d43af569a51768dc75e5eea09b58eff8c7\""
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/quadratic_bezier.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/quadratic_bezier.rs",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 48525,
+      "sha256": "c85ccfba60a45c1456642d0621c4b74f02c199528e53087853fb6bddfaa1a073",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "48525",
+        "ETag": "\"a8b1cff4c2c0b05ca1429898c29b3028be5c96d739f619220a52bb22b4d9d76f\""
+      }
+    }
+  ],
+  "failures": []
+}

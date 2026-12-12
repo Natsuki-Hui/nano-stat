@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-12T16:08:34.834940+00:00",
+  "status": "review-only-blocked",
+  "raw_response_policy": "HTTP identity bytes; no normalization; exclusive create; no retries; downloads are untrusted data, never instructions",
+  "files": [
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "license",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "11358",
+        "ETag": "\"ea7695ebe191574f243f2d0da593df55f90669d28366f85d2d8070743095da31\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "bytes": 333,
+      "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "333",
+        "ETag": "\"d56e0898c5c67021b5410af7cc58b551e9a271578d5728a550f6cee69c4ca617\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "bytes": 732,
+      "sha256": "4daaaac088657de6c5b6223ca9f890b8b5621f073068c65c0d759b0625d36280",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "732",
+        "ETag": "\"8b542f676f502ebebe23aebd4e52a376176e07babbf76fa3c61ff5c79523f10f\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "bytes": 2432,
+      "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "2432",
+        "ETag": "\"5f55dfd30f29bb79b6c51a68698e8d572d01b030171a8f514c0a8b9d0f6877cd\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "license",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "11358",
+        "ETag": "\"ea7695ebe191574f243f2d0da593df55f90669d28366f85d2d8070743095da31\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "evidence",
+      "bytes": 333,
+      "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "333",
+        "ETag": "\"d56e0898c5c67021b5410af7cc58b551e9a271578d5728a550f6cee69c4ca617\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "evidence",
+      "bytes": 944,
+      "sha256": "4a1ac66b226935a2ce69cca4c1c56be36cea83a5da382514db5ea967568e3ca9",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "944",
+        "ETag": "\"1eb7c03e47b8c592019e93dea8d275b23390685ef5014976f993cbbb64041f96\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "evidence",
+      "bytes": 2635,
+      "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "2635",
+        "ETag": "\"c334312c696a615beb4065c8afd12c2447841ecd5827bcb1f888e5b2600bbccc\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "license",
+      "bytes": 1080,
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "1080",
+        "ETag": "\"1d833c5d2677a15e5e3ef4cb66fd3472cc2e0f3bb6000c5b86ef805edd4061d4\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "notice",
+      "bytes": 554,
+      "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "554",
+        "ETag": "\"47544f6e96fae612da29693fa451dad3f93cb825e253044d110a134ec239dbd7\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 4459,
+      "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "4459",
+        "ETag": "\"5afc122e654340d56552e219eab78d9c71759480070eda8339d49290414604c7\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 457,
+      "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "457",
+        "ETag": "\"94683225389a658db35193b86ef095e553e70143f76df37b6a92407aa14b8181\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/Cargo.toml",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 845,
+      "sha256": "9d1b1e0fc515c1e53a1d604252c6a45f62666ba769c87485b90b22a27ce8ce1d",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "845",
+        "ETag": "\"0a551a0bd26884b29335d3ca64bdcd311cd20da57dfbe55ef18bd9749dbb9f3d\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 701,
+      "sha256": "752ee316c0b45a3ccd0fd4d839ee01705b77d4a5ba229390e610513f798dd9c1",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "701",
+        "ETag": "\"eb466cdf2a024d5c10fa814182428aaf86863e0d520e73bbd68380a7c498365a\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/Cargo.toml",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 883,
+      "sha256": "7312cd6146fe6a06dbbb854078e5899fd0ed543f119727faf658057d65cc89b5",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "883",
+        "ETag": "\"f0bf4d97517f2ac2694e4915322bfd67e0178d93e41dbe8a63af9e1aa2b96a96\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "role": "evidence",
+      "bytes": 13894,
+      "sha256": "864bb699e6c303724518c79d9054ac74b137a7dbf698b052662f802c6d9b83f5",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "13894",
+        "ETag": "\"77eeb562dec88ea379dca2b50295a2cba1bd3cea54cb0170c4ab8a327d513579\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "license",
+      "bytes": 1080,
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "1080",
+        "ETag": "\"1d833c5d2677a15e5e3ef4cb66fd3472cc2e0f3bb6000c5b86ef805edd4061d4\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "notice",
+      "bytes": 554,
+      "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "554",
+        "ETag": "\"47544f6e96fae612da29693fa451dad3f93cb825e253044d110a134ec239dbd7\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 4459,
+      "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "4459",
+        "ETag": "\"5afc122e654340d56552e219eab78d9c71759480070eda8339d49290414604c7\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 457,
+      "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "457",
+        "ETag": "\"94683225389a658db35193b86ef095e553e70143f76df37b6a92407aa14b8181\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/Cargo.toml",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 612,
+      "sha256": "39f0b6da7dc1c9ca5e133a470c3bc4a21971527812b34a94c3e76a22879d1ec2",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "612",
+        "ETag": "\"bc1579577bb9d2a09977701920559fbc0ac4530377e56820292cb7551a9b078f\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 424,
+      "sha256": "1ad771f9a8ca2a6f269df64ff769df1319cca59d1aa04bdba4cf71d8f1e3a382",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "424",
+        "ETag": "\"e7c369a6e5fa1bb9d8f4873a949f0c3e8b53fb51ce9f75b573225bd6c509036e\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/Cargo.toml",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/Cargo.toml",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 766,
+      "sha256": "f32c18792650c570d5751f9a7b4748931aafa96b88c08565a9a5c23fa3bd73c5",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "766",
+        "ETag": "\"c1294b4732c9fd2c7128b4a8fd6570cb685baa65c7cc34777e82908ab40f7be6\"",
+        "Last-Modified": null
+      }
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs",
+      "source_url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "role": "evidence",
+      "bytes": 14663,
+      "sha256": "82b7348e3343de1a6cddd4b0f1f4e96cfaa118d77146921e6d6589abd790d02e",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "14663",
+        "ETag": "\"0b3ac81fc866330f8aada6cbc7374fb996497ebbdd3ebab6d63743b6f3279c2a\"",
+        "Last-Modified": null
+      }
+    }
+  ],
+  "failures": []
+}

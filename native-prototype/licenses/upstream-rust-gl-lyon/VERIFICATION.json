@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "status": "evidence-integrity-only",
+  "release_status": "blocked",
+  "raw_files": 24,
+  "raw_bytes": 76013,
+  "receipt_sha256": "88d3de2e3cc254d52ce2e491b062e822a8d93a3303879b58704650b79004e824",
+  "sources_sha256": "10590b8cca4732aa0798a839a7e761f8cbce2784d9dded69ae6c4249fc918910",
+  "file_roles": {
+    "license": 4,
+    "evidence": 18,
+    "notice": 2
+  },
+  "packages": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 17,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": false,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 72,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": false,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 18,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": true,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 14,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": true,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 9,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": true,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
+      "archive_sha256_matches_lock": true,
+      "archive_regular_files_match_registry": 14,
+      "selected_lib_source_matches_archive_registry_upstream": true,
+      "upstream_manifest_exact_identity_matches": true,
+      "upstream_manifest_equals_archive_original_bytes": true,
+      "vcs_commit_matches": true,
+      "path_in_vcs_present": true,
+      "license_selection": null,
+      "status": "evidence-integrity-only-release-blocked"
+    }
+  ],
+  "not_proven": [
+    "Root license applicability to the entire crate",
+    "All embedded third-party copyright and license obligations",
+    "Complete upstream source tree versus crate equivalence",
+    "Signature authenticity or legal certification",
+    "No dependency, OR choice, supplement or product changes made"
+  ]
+}

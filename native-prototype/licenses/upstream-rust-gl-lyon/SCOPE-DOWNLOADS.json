@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "status": "review-only-blocked",
+  "created_at_utc": "2026-12-12T16:22:51.282573+00:00",
+  "scope": "Two README root-license badges, generator API/template scope, one unknown-license WebGL extension sample; neither complete nor legal certification",
+  "files": [
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 5200,
+      "sha256": "52d8fee4681c879f2c964fd30e3faf0c907e8bf676eab7b44beab5c5bbd5c284"
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 5280,
+      "sha256": "84eed5c113b322e5267b2b130987e6bb726b4e7c38ce50292cd6cc57b8e06994"
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 3754,
+      "sha256": "100a1da965bf11eaa9fad48a06c7856b60f48363a4a707e34ba97938bedae0b8"
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
+      "source_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 1374,
+      "sha256": "45772358ebfb8a7554056ce7faab27c3dc73d881ba4be66891d39e4830657877"
+    },
+    {
+      "path": "submodules/api_webgl/c987f075bfdca44119175c41f547d849c08983a3/extensions/ANGLE_instanced_arrays/extension.xml",
+      "source_url": "https://raw.githubusercontent.com/KhronosGroup/WebGL/c987f075bfdca44119175c41f547d849c08983a3/extensions/ANGLE_instanced_arrays/extension.xml",
+      "upstream_commit": "c987f075bfdca44119175c41f547d849c08983a3",
+      "role": "evidence",
+      "status": 200,
+      "bytes": 3181,
+      "sha256": "213f7e7636e8df0c390a18ad1339618335d7744970837998a191c275f7d1a95c"
+    }
+  ],
+  "failures": []
+}

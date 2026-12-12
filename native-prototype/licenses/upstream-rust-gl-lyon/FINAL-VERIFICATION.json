@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "status": "evidence-integrity-only",
+  "release_status": "blocked",
+  "base_head": "1df59504f88af94c56151629ffe2cc30e8a826fd",
+  "raw_file_count": 44,
+  "raw_bytes": 3559806,
+  "role_counts": {
+    "license": 5,
+    "evidence": 29,
+    "notice": 2,
+    "notice-evidence": 8
+  },
+  "exact_packages": 6,
+  "archive_regular_file_count": 144,
+  "archive_checks": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "regular_members_bytes_equal_registry": 17,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "regular_members_bytes_equal_registry": 72,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22",
+      "regular_members_bytes_equal_registry": 18,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "regular_members_bytes_equal_registry": 14,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0",
+      "regular_members_bytes_equal_registry": 9,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
+      "regular_members_bytes_equal_registry": 14,
+      "checksum_equals_lock": true,
+      "upstream_manifest_equals_archive_original": true
+    }
+  ],
+  "raw_files_equal_archive_and_registry": [
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "archive_member": "gl_generator-0.14.0/lib.rs",
+      "bytes": 2432,
+      "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db"
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "archive_member": "gl_generator-0.14.0/README.md",
+      "bytes": 5200,
+      "sha256": "52d8fee4681c879f2c964fd30e3faf0c907e8bf676eab7b44beab5c5bbd5c284"
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "archive_member": "gl_generator-0.14.0/registry/mod.rs",
+      "bytes": 5280,
+      "sha256": "84eed5c113b322e5267b2b130987e6bb726b4e7c38ce50292cd6cc57b8e06994"
+    },
+    {
+      "path": "gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "archive_member": "gl_generator-0.14.0/generators/mod.rs",
+      "bytes": 3754,
+      "sha256": "100a1da965bf11eaa9fad48a06c7856b60f48363a4a707e34ba97938bedae0b8"
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/src/lib.rs",
+      "bytes": 2635,
+      "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673"
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/build.rs",
+      "bytes": 2596,
+      "sha256": "88b55daa5f6f0c90e1ab906c08b74834671316bdadc88d7cc25adfa19fc57e62"
+    },
+    {
+      "path": "submodules/api/85d924a5165e7206f4c73c8c10307658dc2bbe10/xml/gl.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api/xml/gl.xml",
+      "bytes": 2745540,
+      "sha256": "7dae830ddacefd2af92aef2b438ff89f90fb5496f596dec8282b212eb4fc51e3"
+    },
+    {
+      "path": "submodules/api/85d924a5165e7206f4c73c8c10307658dc2bbe10/xml/wgl.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api/xml/wgl.xml",
+      "bytes": 104058,
+      "sha256": "41e0a2182217b099b1628757956cb103cea9660e830f4d2f9fa07bf3a3679feb"
+    },
+    {
+      "path": "submodules/api/85d924a5165e7206f4c73c8c10307658dc2bbe10/xml/glx.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api/xml/glx.xml",
+      "bytes": 113895,
+      "sha256": "338cee03c97e78aa167dd667407ab973f4bc656c58cf9002aa54fa78b2f9ff32"
+    },
+    {
+      "path": "submodules/api_angle/7403dd2cd3764fe96660fe09892e764e9ae1dbca/scripts/gl_angle_ext.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_angle/scripts/gl_angle_ext.xml",
+      "bytes": 66409,
+      "sha256": "dcf1ca2ce9536bd2ea6cab6e93ce0a37821793a9ed12f280f005a3459e2905e8"
+    },
+    {
+      "path": "submodules/api_angle/7403dd2cd3764fe96660fe09892e764e9ae1dbca/scripts/egl_angle_ext.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_angle/scripts/egl_angle_ext.xml",
+      "bytes": 5004,
+      "sha256": "98c60fa9fe46f50dd4e101c2262b4293adeeae48a18c39ad63dc085e639b6096"
+    },
+    {
+      "path": "submodules/api_egl/b6b558e7042d67fc7543383bb0e13a075f21d8ab/api/egl.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_egl/api/egl.xml",
+      "bytes": 167957,
+      "sha256": "523fc17745545daca85c5b107b4a4c1a23dd3de39f70e499c77249e3dd6569ec"
+    },
+    {
+      "path": "submodules/api_webgl/c987f075bfdca44119175c41f547d849c08983a3/specs/latest/1.0/webgl.idl",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_webgl/specs/latest/1.0/webgl.idl",
+      "bytes": 33828,
+      "sha256": "9bd8707845fb68ff349f95b320582160423ee4cdf47294cbd980933b3b25dae9"
+    },
+    {
+      "path": "submodules/api_webgl/c987f075bfdca44119175c41f547d849c08983a3/specs/latest/2.0/webgl2.idl",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_webgl/specs/latest/2.0/webgl2.idl",
+      "bytes": 38280,
+      "sha256": "4e9ba68c298e76e85f312f86d474975da4ce656e35c2ad4a8c706437d50253a1"
+    },
+    {
+      "path": "gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/README.md",
+      "bytes": 1374,
+      "sha256": "45772358ebfb8a7554056ce7faab27c3dc73d881ba4be66891d39e4830657877"
+    },
+    {
+      "path": "submodules/api_webgl/c987f075bfdca44119175c41f547d849c08983a3/extensions/ANGLE_instanced_arrays/extension.xml",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "archive_member": "khronos_api-3.1.0/api_webgl/extensions/ANGLE_instanced_arrays/extension.xml",
+      "bytes": 3181,
+      "sha256": "213f7e7636e8df0c390a18ad1339618335d7744970837998a191c275f7d1a95c"
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22",
+      "archive_member": "lyon_algorithms-1.0.22/src/lib.rs",
+      "bytes": 701,
+      "sha256": "752ee316c0b45a3ccd0fd4d839ee01705b77d4a5ba229390e610513f798dd9c1"
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "archive_member": "lyon_geom-1.0.20/src/lib.rs",
+      "bytes": 13894,
+      "sha256": "864bb699e6c303724518c79d9054ac74b137a7dbf698b052662f802c6d9b83f5"
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "archive_member": "lyon_geom-1.0.20/src/cubic_bezier.rs",
+      "bytes": 69305,
+      "sha256": "f50bdc8cea3ffc124d471d3a75bdf20b0e0ab134ecc9ce870831927fcb643749"
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier_intersections.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "archive_member": "lyon_geom-1.0.20/src/cubic_bezier_intersections.rs",
+      "bytes": 45781,
+      "sha256": "5a983d44253e92489c5e092e3ca2e66a23ed7127aab296d5cd78d534be2368ba"
+    },
+    {
+      "path": "lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/quadratic_bezier.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "archive_member": "lyon_geom-1.0.20/src/quadratic_bezier.rs",
+      "bytes": 48525,
+      "sha256": "c85ccfba60a45c1456642d0621c4b74f02c199528e53087853fb6bddfaa1a073"
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0",
+      "archive_member": "lyon_extra-1.1.0/src/lib.rs",
+      "bytes": 424,
+      "sha256": "1ad771f9a8ca2a6f269df64ff769df1319cca59d1aa04bdba4cf71d8f1e3a382"
+    },
+    {
+      "path": "lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
+      "archive_member": "lyon_path-1.0.19/src/lib.rs",
+      "bytes": 14663,
+      "sha256": "82b7348e3343de1a6cddd4b0f1f4e96cfaa118d77146921e6d6589abd790d02e"
+    }
+  ],
+  "gitlink_full_paths_and_repository_mappings_verified": true,
+  "known_failed_attempt": "SUBMODULE-DOWNLOADS.json records a local path-prefix assertion failure; the saved tree was reused and not fetched again. Continuation completed with exact khronos_api/ paths.",
+  "receipt_identities": [
+    {
+      "path": "DOWNLOADS.json",
+      "bytes": 16482,
+      "sha256": "88d3de2e3cc254d52ce2e491b062e822a8d93a3303879b58704650b79004e824",
+      "recorded_failure_count": 0
+    },
+    {
+      "path": "ADDITIONAL-DOWNLOADS.json",
+      "bytes": 2335,
+      "sha256": "e86ef2185470dd3b1ed40b06ea545fde111ff0bd12b8f47b37e8ffd6bbb5217c",
+      "recorded_failure_count": 0
+    },
+    {
+      "path": "SUBMODULE-DOWNLOADS.json",
+      "bytes": 1414,
+      "sha256": "3bc327a4e4dd15fb451199dd5c81524288bf0e6602f053d0ee1f4177e3bc9608",
+      "recorded_failure_count": 1
+    },
+    {
+      "path": "SUBMODULE-CONTINUATION-DOWNLOADS.json",
+      "bytes": 8790,
+      "sha256": "f82004494c2bd3e206529f38314f2fefadea0033ea63d314f33501f9e21be699",
+      "recorded_failure_count": 0
+    },
+    {
+      "path": "SCOPE-DOWNLOADS.json",
+      "bytes": 2696,
+      "sha256": "7111b4104a2434c232b85700ea829b832271970e598e67ea505d4692b1c0e98c",
+      "recorded_failure_count": 0
+    }
+  ],
+  "sources_identity": {
+    "bytes": 13033,
+    "sha256": "10590b8cca4732aa0798a839a7e761f8cbce2784d9dded69ae6c4249fc918910"
+  },
+  "prior_integrity_snapshot_identity": {
+    "bytes": 4034,
+    "sha256": "936fd236ee9a42efdfa8f7157bccb64182b826743ea2767e923c66f33822b52a"
+  },
+  "unknowns": [
+    "Complete root-license applicability and third-party/derived-code obligations",
+    "WebGL extension XML permissions",
+    "paper.js/kurbo/Numerical Recipes source-license obligations",
+    "Actual product generated and linked contents",
+    "Full upstream trees versus archive equivalence",
+    "Signature verification and legal/distribution certification"
+  ],
+  "unchanged_by_this_work": [
+    "Product source and executable",
+    "Dependency and OR choices",
+    "Existing supplemental manifest and collector",
+    "Release gates and historical inventory snapshots"
+  ]
+}
