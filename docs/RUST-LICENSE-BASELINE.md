@@ -330,3 +330,13 @@ $collectorArgs = @(
 - 新 [bundle](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/bundle/SOURCES.json>) manifest SHA-256 `6DF6EDC2EE087F3A8655AE96CB4C8A1094B0C0A26C9264263F459CDDE1CBDF4A`；collector SHA-256 `F092A1E5D6A0D725CFF7D67518DFB452A9E0EFC1A7696676C0FF4F59ACA0DE84`。
 - [write](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/write.log>) / [check](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/check.log>)均按预期 exit 1。root 逐项比较 components、blockers、inputs 与第 9 节相同；322/579/25、88 条阻塞和 73 个组件均不变。旧 bundle 不覆盖。
 - 修复后独立代理复核未完成（代理失败），不计为二次审查通过；root 已核官方规范、差异和回归。未运行产品或改变发布模式。
+
+## 11. 当前源码回归重绑（22:24）
+
+桥协议 JSONL 回放测试随后进入 `build-support.rs`，所以第 10 节沿用的 13:50 源码/EXE 绑定不是本轮产物的身份凭据。本轮在干净 `HEAD=5ccd8f533792cb5f185a0434adf0c84a007401a9` 上执行 `cargo test --release --locked --offline` 与 release build，生成新的 Cargo JSONL/metadata，并以同一新 EXE 与现有 v2 choices/supplement 重新收集。输出位于独占 [回归目录](<../native-prototype/.runtime/final-regression-20261212-2225/>); 老 bundle 未覆盖。
+
+- 新 [SOURCES.json](<../native-prototype/.runtime/final-regression-20261212-2225/license-bundle/SOURCES.json>) SHA-256 `565F7DF4043EBB96B22EC565219CC54EA7004F4E94B5DD961648F98170596336`；collector SHA-256 `F092A1E5D6A0D725CFF7D67518DFB452A9E0EFC1A7696676C0FF4F59ACA0DE84`。
+- 仍是 **322** 个构建组件、**579** 份 Cargo 文本及 **25** 份外部 supplemental 文件；**88 条阻塞 / 73 个组件**（9 缺候选正文、6 外部正文待审、6 外部适用/归属待审、67 未决 OR）。新旧 inventory 的 package 身份、组件正文/选择、supplement paths 和 blockers 逐项相同。变化来自当前 build JSONL、少量 artifact 顺序、metadata 路径与新 EXE 的身份绑定；metadata 原始 SHA、Cargo.lock、choices、SUPPLEMENT SHA 均不变。
+- 独立只读复核完成：新旧各 **610** 项 bundle_files 均匹配实际 bytes/SHA；新快照 6 个文件输入、25 个补充原件及应用 manifest 也匹配。实际每包 611 个文件，额外仅清单自身。全清单只有 17 个叶子差异，其中 12 个来自两个包 artifact 顺序交换；多重集相同。新旧 JSONL 均 604 行、完整行多重集相同，仅顺序改变，510 条 compiler-artifact 全部 `fresh=true`。本次 build 成功包含缓存复用，不是无缓存重编译或字节可复现证明；仅靠清单无法解释新旧 EXE SHA 不同的原因，也不能证明输入同步捕获。此复核不等于第 10 节报告显示防护的渲染测试或法律审查。
+- 新 EXE 为 17,304,064 bytes，SHA-256 `5B1608358F0015A35DA19A599CF58ACC9CD4E041EA4952FA68B70437474001D8`；manifest 输入记录同一 SHA。完整输入列表在 [SOURCES.json 的 inputs](<../native-prototype/.runtime/final-regression-20261212-2225/license-bundle/SOURCES.json#L35622>)；逐文件 bytes/SHA 与 bundle_files 的核验结果在 [license-verification.json](<../native-prototype/.runtime/final-regression-20261212-2225/license-verification.json>)。
+- [write](<../native-prototype/.runtime/final-regression-20261212-2225/license-write.log>) / [check](<../native-prototype/.runtime/final-regression-20261212-2225/license-check.log>) 均 exit 1，表示清单保持 `inventory_status=blocked`；`distribution_status=blocked-not-a-legal-certification`。机械选择不构成法律审查，不能作为发行放行。

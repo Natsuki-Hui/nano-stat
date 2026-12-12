@@ -10,6 +10,17 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 当前源码回归与许可快照（2026-12-12 22:24）
+
+以干净提交 `5ccd8f533792cb5f185a0434adf0c84a007401a9`（`migration/native-bun`）为目标，重新执行锁定离线原生回归、release 构建、Bun 类型检查/工具测试/资源检查，并针对新 EXE 重建 Rust 许可库存快照。以下均为源码回归，不是冻结发行候选。
+
+- **原生**：`cargo test --release --locked --offline` 得到 **205 passed / 0 failed / 3 ignored**（主测试 188、适配器 12、资源 5），release build 成功。三项 ignored 为 PresentMon/OSD 性能测试与创建自有 HWND 的无输入 smoke。见 [测试日志](<../native-prototype/.runtime/final-regression-20261212-2225/cargo-test.log>)、[构建输出](<../native-prototype/.runtime/final-regression-20261212-2225/cargo-build.stderr.log>)。
+- **Bun**：**148 passed / 0 failed / 247 expect() calls**，typecheck 成功，资源 **51/51**。见 [工具测试](<../native-prototype/.runtime/final-regression-20261212-2225/bun-test.log>)、[类型检查](<../native-prototype/.runtime/final-regression-20261212-2225/bun-typecheck.log>)、[资源清单](<../native-prototype/.runtime/final-regression-20261212-2225/assets.json>)。资源的 `ok=true` 只代表只读检查，`release` 仍为 **blocked**。
+- **EXE**：17,304,064 bytes，SHA-256 `5B1608358F0015A35DA19A599CF58ACC9CD4E041EA4952FA68B70437474001D8`，File/ProductVersion 1.5.0.0。见 [产物身份](<../native-prototype/.runtime/final-regression-20261212-2225/summary.json>)；[重新提取的 PE manifest](<../native-prototype/.runtime/final-regression-20261212-2225/embedded.manifest>)确认 `requireAdministrator`、`uiAccess=false`、`PerMonitorV2` 与 `longPathAware=true`。
+- **输入核验**：[构建后 220 个 tracked 文件](<../native-prototype/.runtime/final-regression-20261212-2225/current-inputs-post.json>)与该 HEAD 的 Git blob 一致、无隐藏 index flags。对比 13:50 旧编译输入，仅 `native-prototype/build-support.rs` 因后来新增回放测试入口而不同；[核验说明](<../native-prototype/.runtime/final-regression-20261212-2225/input-verification.json>)明确这是构建后对干净 HEAD 的核对，不是新一轮构建前后逐字节快照。旧证据不覆盖，也不假称输入从未改变。
+- **许可**：[本轮独立快照](<../native-prototype/.runtime/final-regression-20261212-2225/license-bundle/SOURCES.json>)绑定本轮 JSONL/metadata/lock/EXE，仍为 322 个构建组件上界、579 份 Cargo 文本、25 份 supplemental 副本，**88 条阻塞 / 73 个组件**（9 缺正文候选、6 外部正文待审、6 适用/归属待审、67 OR 未决）。新旧 package 身份、原生正文/选择、supplement 路径及 blockers 一致；全清单差异还包括少量 build artifact 顺序重排（多重集一致）。write/check exit 1 是预期 blocked，不是输入错误或发行放行。见 [逐文件核验](<../native-prototype/.runtime/final-regression-20261212-2225/license-verification.json>)与 [许可库存第 11 节](<RUST-LICENSE-BASELINE.md#L334>)。
+- **本轮未做**：主程序/新桥启动、真实硬件/UI/游戏/ETW/混合 DPI 验收、便携 ZIP、安装/切换日常版本与推送。此前获准的单次 JIT 桥观测见 [独立报告](<BRIDGE-JIT-RUNTIME.md>)，不能扩大为本轮或全部候选验收通过。旧 AOT 兼容性与完整分发许可仍阻断发行。
+
 ## 新桥、字体与最终回归增量（2026-12-12 13:50）
 
 已选择建立**独立新桥**及**可复现新字体**，不再把恢复旧源说成保全二进制的复现。原源码回归检查点 `7cde6d9eeaa0205fc9fa52f6aa09df184837199a` 继续保留；以下增量尚不是冻结发行候选。
@@ -35,7 +46,7 @@
 
 root 后续独立复核：实际 publish 文件集合精确为清单的 199 项（含 PDB）；产品五输入与四份源/项目副本哈希未变；诊断锁只移除 3 个唯一 AOT/裁剪工具包的 4 个 target 条目，共同包版本/contentHash 无变化，无新增锁包。产品默认 AOT 与产品锁保持不变。
 
-下一关卡：决定是否授权对**指定诊断产物**做有界隔离运行（与正式切换模式分开），并继续完成分发许可。运行授权须明确产物哈希、采集时长、既有 PawnIO/驱动访问、日志目录、退出/残留检查；不因批准构建就推定可运行。硬件对照也不包含主 UI、游戏、前台操作或混合 DPI 验收；这些仍单独确认。源码检查点不解除发行门禁。
+上述 16:34 对照之后，用户另行授权过一次指定 JIT 诊断产物的有界硬件运行，结果见 [单次观测报告](<BRIDGE-JIT-RUNTIME.md>)，已捕获输出并加入 Rust 消费者离线回放测试。该授权已使用完毕，不能自动重跑，也不是产品默认发布模式切换许可。当前下一关卡仍是解决默认 AOT 路径兼容性与完整分发许可，再冻结实际候选并另获主 UI/游戏/混合 DPI 的操作授权；源码检查点不解除发行门禁。
 
 ## 原始现场与保全
 
@@ -65,8 +76,8 @@ root 后续独立复核：实际 publish 文件集合精确为清单的 199 项�
 | --- | --- | --- |
 | 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 完成：备份和恢复核验通过，台账覆盖 224 项 |
 | 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 检查点 7584c33；桥旧源、诊断依赖锁及四项直接许可已恢复；桥等价和完整许可仍 blocked |
-| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 202 项测试通过；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
-| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、最新 148 测试与 typecheck 通过、资源完整性通过；策略 2 强制新字体正文；不代表真实验收或发行通过 |
+| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 205 项测试通过（3 ignored）；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
+| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、148 测试与 typecheck 通过、最新资源检查 51/51；策略 2 强制新字体正文；不代表真实验收或发行通过 |
 | 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | [当前合同](<NATIVE-ACCEPTANCE.md>)已建立；真实操作尚未执行，待授权与前置阻塞闭合 |
 | 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 打包入口改为同候选门禁；无通过验收的 ZIP，不覆盖安装 |
 
