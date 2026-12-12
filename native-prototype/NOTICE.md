@@ -42,7 +42,7 @@
 
 [旧 Rust 清单](<licenses/THIRD-PARTY-RUST.md>)已明确标为历史，不再用于放行。[新收集器](<scripts/build-third-party-licenses.py>)按当次 Cargo JSON 的完整 package ID 对齐 metadata/锁与 EXE，逐字节收集 exact crate 原文；不扫描旧 fingerprint、不空集退回全锁、不把 OR 首项自动当选择。
 
-[当前真实库存及缺口](<../docs/RUST-LICENSE-BASELINE.md>)记录 322 个构建组件上界、576 份原文副本。仍有 16 个缺正文和 67 个 OR 未决项（83 条阻塞，涉及 74 个组件），157 个机械预选也不等于人工法律认证。完整分发闭包、归属、MPL 对应源码可获取性和 AboutSlint 条件仍需审阅；当前状态明确 blocked，不把构建上界冒充实际链接全集。
+[当前真实库存及缺口](<../docs/RUST-LICENSE-BASELINE.md>)记录 322 个构建组件上界；修正 UNLICENSE 文件名识别后为 579 份原文副本。仍有 15 个未匹配正文和 67 个 OR 未决项（82 条阻塞，涉及 73 个组件），157 个机械预选也不等于人工法律认证。完整分发闭包、归属、MPL 对应源码可获取性和 AboutSlint 条件仍需审阅；当前状态明确 blocked，不把构建上界冒充实际链接全集。
 
 ## PresentMon 与发布边界
 

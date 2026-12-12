@@ -284,3 +284,19 @@ $collectorArgs = @(
 ```
 
 本轮结束后不再读取当前 EXE；如果之后重建或更换任何证据，须再开新快照。新包仍是本机隔离材料，不自动构成公开分发目录。
+
+## 8. UNLICENSE 文件名遗漏修正（14:36）
+
+上述 16 个“缺正文”实际指收集器没有匹配候选，并不能概括为上游或本地绝对不存在正文。后续只读追溯发现 exact `systemstat@0.2.8` 缓存内有完整 `UNLICENSE`；旧文件名正则未包含它。本轮只增加 `unlicense` 名称及原有边界识别，不变更许可分支策略，不下载或借用其他版本正文。
+
+新增三个合成用例：UNLICENSE 原字节与正文候选保留；大小写/后缀与 UNLICENSED 等负例边界；空 UNLICENSE 继续 blocked。[57 项测试](<../native-prototype/.runtime/rust-license-unlicense-20261212-1436/tests.log>)全部通过。
+
+沿用第 7 节主程序/JSONL/metadata/锁与 v2 choices，但使用新收集器，输出到全新 [bundle](<../native-prototype/.runtime/rust-license-unlicense-20261212-1436/bundle/SOURCES.json>)；未重建产品，未覆盖旧快照。[write](<../native-prototype/.runtime/rust-license-unlicense-20261212-1436/write.log>)和 [check](<../native-prototype/.runtime/rust-license-unlicense-20261212-1436/check.log>)均 exit 1，字节一致且库存仍 blocked。
+
+- 组件仍 **322**；文本副本 **576 → 579**。
+- 仅 `byteorder-lite@0.1.0`、`memchr@2.8.3`、`systemstat@0.2.8` 的文件库存发生变化，各补收其自身 UNLICENSE。原 157 项选择映射未更改。
+- 缺候选正文 **16 → 15**；未决 OR 仍 **67**；总阻塞 **83 → 82**，涉及组件 **74 → 73**。另外两个组件已有其他正文，因此不是每增加一份文本就减少一个阻塞。
+- 新 manifest SHA-256：`7FC95D08A1AE7A2B631BADA554ACCC91285ADAC388BDF952787DB43EE188DD62`。
+- 新收集器 SHA-256：`17F862D80777F6A54B31A26652D5157B6FA47A8F53B2A3C47D265F2C65B5E1B9`。旧章节的脚本 hash 仅描述旧快照，不可用于当前脚本 check。
+
+本次修复的是文件发现完整性，不代表新收文本已完成法律审查；`distribution_status` 仍为 `blocked-not-a-legal-certification`。其余缺项上游来源继续单独取证，不把来源 URL 自动当成交付正文。

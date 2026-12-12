@@ -191,12 +191,12 @@ def select_license(expression: str | None, choice: dict | None) -> tuple[str | N
 
 
 def is_notice_name(name: str) -> bool:
-    return bool(re.match(r"(?i)^(licen[cs]es?|copying|copyright|notices?|authors)(?:$|[._ -])", name) or
+    return bool(re.match(r"(?i)^(licen[cs]es?|unlicense|copying|copyright|notices?|authors)(?:$|[._ -])", name) or
                 re.match(r"(?i)^third[._ -]?party[._ -]?(notices?|licen[cs]es?)(?:$|[._ -])", name))
 
 
 def is_license_name(name: str) -> bool:
-    return bool(re.match(r"(?i)^(licen[cs]es?|copying)(?:$|[._ -])", name))
+    return bool(re.match(r"(?i)^(licen[cs]es?|unlicense|copying)(?:$|[._ -])", name))
 
 
 def collect_texts(root: Path, license_file: str | None) -> dict[str, bytes]:

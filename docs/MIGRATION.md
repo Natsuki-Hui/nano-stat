@@ -23,6 +23,10 @@
 
 提交前再次执行 [Bun 回归与类型检查](<../native-prototype/.runtime/checkpoint-20261212-1422/test.log>)及 [资源校验](<../native-prototype/.runtime/checkpoint-20261212-1422/assets.json>)，全部成功；87 项原生输入及 EXE 哈希再次匹配 13:50 记录。本轮仅保存本地源码检查点，不推送、不运行产品、不生成发行 ZIP。
 
+14:36 后续审查修正许可收集器遗漏 `UNLICENSE` 文件名的问题：[57 项回归及新库存](<RUST-LICENSE-BASELINE.md#L288>)确认 322 组件、579 份文本，15 个未匹配正文 + 67 未决 OR = **82 条阻塞 / 73 个组件**。上面的 54/576/83 是 13:50 历史快照，保留而不反写。另见 [16 项原缺项上游追溯](<RUST-MISSING-LICENSE-SOURCES.md>)和 [新桥分发输入定界](<BRIDGE-DISTRIBUTION-INPUTS.md>)；找到来源候选不是已经补齐发行材料。
+
+[AOT 可达性审查](<BRIDGE-AOT-REACHABILITY.md>)已把 28 诊断与 9 必抛点逐项分级：NvApi 非泛型 delegate 与当前 GPU 路径条件可达；WMI/IPMI 与当前主板路径相关，catch 可能静默伪装为无 BMC。不是全部启动必抛，也不能以 storage 未启用豁免。尚未修改上游依赖、消警或切换发布模式。
+
 下一关卡：先决定新桥 AOT 风险的处理路线，并完成分发许可；再单独取得隔离硬件及前台验收授权。源码检查点不解除这些门禁。
 
 ## 原始现场与保全

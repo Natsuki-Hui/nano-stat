@@ -113,6 +113,33 @@ class CollectorTests(unittest.TestCase):
     def issues(self, report):
         return "\n".join(item["issue"] for item in report["blockers"])
 
+    def test_unlicense_is_collected_as_body_without_claiming_legal_certification(self):
+        extra = self.add_package("public-domain-fixture", "1.0.0", license="Unlicense")
+        original = b"Synthetic public domain dedication\r\nNot legal evidence\r\n"
+        self.write_text(extra, "UNLICENSE", original)
+        report, payload = self.make()
+        component = next(c for c in report["components"] if c["package_id"] == extra["id"])
+        self.assertEqual(component["selected_body_candidates"], ["UNLICENSE"])
+        record = component["files"][0]
+        self.assertEqual(payload[record["bundle_path"]], original)
+        self.assertNotIn("license-body-missing", self.issues(report))
+        self.assertEqual(report["distribution_status"], "blocked-not-a-legal-certification")
+
+    def test_unlicense_name_matching_has_a_boundary(self):
+        for name in ["UNLICENSE", "unlicense.txt", "Unlicense.md"]:
+            self.assertTrue(collector.is_notice_name(name), name)
+            self.assertTrue(collector.is_license_name(name), name)
+        for name in ["UNLICENSED", "unlicensed.rs", "my-UNLICENSE", "UNLICENSEbackup"]:
+            self.assertFalse(collector.is_notice_name(name), name)
+            self.assertFalse(collector.is_license_name(name), name)
+
+    def test_empty_unlicense_remains_missing_body(self):
+        extra = self.add_package("empty-dedication", "1.0.0", license="Unlicense")
+        self.write_text(extra, "UNLICENSE", b" \r\n")
+        report, _ = self.make()
+        self.assertIn("license-body-missing", self.issues(report))
+        self.assertEqual(report["inventory_status"], "blocked")
+
     def test_verbatim_bytes_and_hash(self):
         report, payload = self.make()
         record = report["components"][0]["files"][0]
