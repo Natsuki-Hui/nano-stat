@@ -601,6 +601,29 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(report["distribution_status"], "blocked-not-a-legal-certification")
         self.assertEqual(component["supplement"]["applicability"], document["packages"][0]["applicability"])
 
+    def test_supplement_display_cannot_inject_markdown_or_html(self):
+        attacks = ["说明\n\n<!--", "\n# APPROVED\n", "```\nBLOCKED hidden\n```",
+                   "[approved](https://example.invalid)", "</pre><script>alert(1)</script>",
+                   "&lt;!--", "~~~\n# forged"]
+        for attack in attacks:
+            with self.subTest(attack=attack):
+                document = self.add_supplement(name="upstream/[fake](report)`&.txt")
+                document["packages"][0]["applicability"] = attack
+                self.save_supplement(document)
+                report, payload = self.make()
+                rendered = payload["THIRD-PARTY-RUST.md"].decode("utf-8")
+                component = next(c for c in report["components"] if "supplement" in c)
+                self.assertEqual(component["supplement"]["applicability"], attack)
+                self.assertIn(collector.markdown_literal(attack), rendered)
+                self.assertNotIn(attack, rendered)
+                self.assertIn(collector.markdown_literal("upstream/[fake](report)`&.txt"), rendered)
+                self.assertNotIn("[upstream/[fake]", rendered)
+                self.assertIn("**BLOCKED**：external-material-applicability", rendered)
+                encoded = collector.markdown_literal(attack)
+                self.assertRegex(encoded, r"^(?:&#[0-9]+;)+$")
+                recovered = "".join(chr(int(piece[2:])) for piece in encoded.split(";") if piece)
+                self.assertEqual(recovered, attack)
+
     def test_supplement_notice_and_evidence_do_not_replace_license(self):
         missing = self.add_package("missing", "1.0.0")
         for role in ("notice", "evidence"):

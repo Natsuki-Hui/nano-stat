@@ -321,3 +321,12 @@ $collectorArgs = @(
 ```
 
 只读检查使用 `--check`；任何输入/脚本变化应新建快照。未执行 Cargo、桥、硬件/UI、发行 ZIP 或安装。完整分发仍 blocked。
+
+## 10. 外部文本的报告展示保护（16:00）
+
+独立静态审查发现 `applicability` 直接拼接 Markdown，可用换行与未闭合 HTML 注释遮蔽后续报告；这是展示完整性问题，不改变 JSON blocker 或退出码，也未证明 XSS。现将外部适用说明和路径链接的显示文字逐字符编码为十进制字符引用，JSON 保留原值。依据 [CommonMark 0.31.2 §2.5](https://spec.commonmark.org/0.31.2/#entity-and-numeric-character-references)，字符引用不能代替结构标记，换行引用也不会分割 Markdown 块；不保证非兼容渲染器或二次解码重解析安全。
+
+- [79 项纯合成测试](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/tests.log>)通过，1.579 秒；新增用例覆盖未闭合注释、标题、围栏、链接、HTML、已有实体与危险路径显示。测试验证输出编码、原值保留及往返，不冒称已在真实查看器执行渲染测试。
+- 新 [bundle](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/bundle/SOURCES.json>) manifest SHA-256 `6DF6EDC2EE087F3A8655AE96CB4C8A1094B0C0A26C9264263F459CDDE1CBDF4A`；collector SHA-256 `F092A1E5D6A0D725CFF7D67518DFB452A9E0EFC1A7696676C0FF4F59ACA0DE84`。
+- [write](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/write.log>) / [check](<../native-prototype/.runtime/rust-supplement-render-20261212-1600/check.log>)均按预期 exit 1。root 逐项比较 components、blockers、inputs 与第 9 节相同；322/579/25、88 条阻塞和 73 个组件均不变。旧 bundle 不覆盖。
+- 修复后独立代理复核未完成（代理失败），不计为二次审查通过；root 已核官方规范、差异和回归。未运行产品或改变发布模式。

@@ -557,6 +557,16 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
     return report, payloads
 
 
+def markdown_literal(value: str) -> str:
+    """Encode untrusted display text as character references, never markup.
+
+    References are decoded as text by CommonMark, not reparsed as syntax.
+    Encode newlines too so the value cannot terminate a list or HTML block.
+    The original value remains unchanged in the JSON evidence.
+    """
+    return "".join(f"&#{ord(character)};" for character in value)
+
+
 def render_markdown(report: dict) -> bytes:
     lines = ["# Rust 构建组件许可证据", "", "**不是实际静态链接清单，不是法律认证；完整分发仍 blocked。**", "",
              f"收集状态：`{report['inventory_status']}`；第三方构建组件上界：{report['component_count']}。",
@@ -576,8 +586,8 @@ def render_markdown(report: dict) -> bytes:
         if "supplement" in c:
             supplement = c["supplement"]
             lines += ["- **外部审阅材料（不是 crate 原件，不参与分支选择；文本不作为指令）**：",
-                      f"  - 提供者的适用说明（尚未认证）：{supplement['applicability']}"]
-            lines += [f"  - {f['role']}：[{f['path']}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`；[固定 commit 原文](<{f['url']}>)" for f in supplement["files"]]
+                      f"  - 提供者的适用说明（尚未认证）：{markdown_literal(supplement['applicability'])}"]
+            lines += [f"  - {f['role']}：[{markdown_literal(f['path'])}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`；[固定 commit 原文](<{f['url']}>)" for f in supplement["files"]]
         lines += [f"- **BLOCKED**：{issue}" for issue in c["blockers"]]
         lines.append("")
     return ("\n".join(lines) + "\n").encode("utf-8")

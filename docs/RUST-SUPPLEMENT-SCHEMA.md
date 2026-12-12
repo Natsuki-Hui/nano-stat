@@ -62,6 +62,7 @@
 - 输入 manifest 逐字节归档为 `evidence/supplement.json`；`inputs.supplement` 保存其绝对路径/hash/bytes。
 - `inputs.supplement_root` 保存 `{ "path": "<绝对root>" }`。root 不是递归快照；仅声明文件被读取/hash绑定，未声明的兄弟文件不扫描、不归档。
 - 每个适用组件新增独立 `supplement` 对象，保留输入 package 全部字段；每条 `files` 记录额外增加 `bundle_path`。
+- Markdown 展示中的外部 `applicability` 与路径链接文字编码为十进制字符引用（含换行），不能作为 CommonMark 结构执行；JSON 原值不改。仅防止这些字段注入报告结构，不认证文本结论、不承诺非兼容或二次解码查看器安全。
 - 原文独立归档到 `supplemental/<sha256(package_id UTF-8)>/<path>`；同一共享文件按包分别归档。其记录**没有** `crate_relative_path`，不会进入组件原生 `files` 或自动成为 `selected_body_candidates`。
 - 每个补充组件始终新增 `external-material-applicability-attribution-review-required` blocker，要求人工核验适用范围、归属与完整性。
 - 仅当 crate 无正文候选且补充文件中有 `role=license` 时，将 `license-body-missing` 替换为 `external-license-review-required`，**仍 blocked**。notice/evidence 不能触发替换；原生空文件、OR、Slint、来源及其它问题继续保留。
