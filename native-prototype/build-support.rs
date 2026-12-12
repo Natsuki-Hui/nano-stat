@@ -769,6 +769,7 @@ pub fn last_error() -> Option<String> {
 #[cfg(test)]
 mod native_lifecycle_tests {
     use super::*;
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/support/lhm_recorded_replay.rs"));
     #[test]
     fn obsolete_and_shutdown_readers_cannot_publish() {
         let mut state = LhmState::new();

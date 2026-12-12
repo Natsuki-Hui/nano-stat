@@ -1,0 +1,2 @@
+# Retain the captured JSONL bytes; fixture hashes refer to the original stream.
+/jit-bridge-20261212.jsonl -text -filter -ident -working-tree-encoding
