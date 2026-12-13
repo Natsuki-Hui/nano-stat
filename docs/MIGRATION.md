@@ -10,6 +10,19 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 普通 GUI 启动路径记录与关联预检（2026-12-13）
+
+在检查点 `c7de5194689940e397277798998e46cb72e041be` 上补普通 GUI 的 opt-in [启动路径记录](<../native-prototype/src/launch_paths.rs>)与 [只读关联预检](<../tools/verify-launch-paths.ts>)；现有 collector-start 只有 PID，不能替代实际 EXE/resource/state/cwd 路径。完整调用边界见 [工具说明](<../tools/README.md>)与 [portable-isolation 合同](<NATIVE-ACCEPTANCE.md#L303>)。
+
+- 仅 `--trace` 启用时在窗口/采集前记录路径请求值、真实 canonical 值/错误、PID 和时间；未知目录保留 null/error，观察模块不创建状态目录；原 trace 初始化仍创建显式 trace 的父目录并 CreateNew 写记录，因此不是更早 state 空/不存在的证明。诊断模式不变；未启用 trace 时不增加这项路径观测或文件写入。
+- 预检只关联完整记录与当前独立 payload/指定 state/实际 trace 文件，拒绝链接、重定向、未知与漂移；成功为 `path-binding-consistent / release: blocked`。不认证记录、进程/模块、加载字节、动作、状态隔离或清理真实性，不放宽当前策略 2 的仓库内映像绑定。
+- 真实 Windows `K` 与 `K` 可是不同目录/映像，但旧全 Unicode 转小写比较会错配；两处都用文本假 EXE 夹具复现错误通过；新预检夹具只有普通 repo 目录、不验证 Git，完整同候选门禁另以真 Git 夹具验证 source clean、闭包和隔离。两处只收紧为 ASCII 大小写折叠、非 ASCII canonical 更严格匹配；保留 schema1/policy2、原仓库内绑定和权限，不假称 NTFS 全 Unicode 等价。
+- [原生回归](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/cargo-test.log>) **212 passed / 0 failed / 3 ignored**（主 189、adapter 12、resources 5、路径 6）；locked/offline release build 成功。[全工具回归](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/bun-test.log>) **559 passed / 1 skipped / 0 failed，1126 assertions**，[类型检查](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/bun-typecheck.log>)通过，[资源检查](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/assets.json>) 51 项通过但 release blocked；唯一 Bun skip 仍是默认 Windows 临时目录不能构造同名大小写冲突。未启用三个真实窗口/性能 ignored 用例。
+- 新 [原生产物与四项源码](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/native-inputs-post.json>)绑定 EXE **17,303,552 bytes / SHA-256 `77960D09F620CB30668FE1BA4420F1384F28139205D48DEED5A4BA675FE60447` / 1.5.0.0**；[PE 清单](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/embedded.manifest>)保留 requireAdministrator、uiAccess=false、PerMonitorV2、UTF-8、longPathAware。首次未收窄的 [离线 metadata](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/cargo-metadata.stderr.log>)因未缓存 arc-swap 1.9.5 失败，并非 test/build 失败；以实际 host `x86_64-pc-windows-msvc` 收窄后成功，原失败现场保留且未联网补依赖。Cargo artifacts 可来自缓存，不声称无缓存重建或可复现。
+- [当前库存](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/license-bundle/SOURCES.json>)已重新绑定本轮 JSONL、Windows metadata、锁、现有 choices/supplement 与新 EXE，清单 SHA-256 `2F853672EECD3C581DCCABAC2C1C6F0ADCC334AEC99D9199F60BCE0979F6A8D4`；[write/check](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/license-exit-codes.json>)均 exit 1=blocked，不是输入错误。仍是 **322 构建组件上界 / 97 阻塞 / 73 组件**：67 OR 未决、15 外部正文待审、15 范围/归属待审；685 显式库存文件加清单共 686，正文/选择/阻塞不变，4 个组件的 artifact 顺序变化但多重集一致。旧库存逐文件未改，旧 EXE 不冒充新结果。
+- [完整核验](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/verification.json>)确认 298 原输入、9 项已测试源码、两份库存闭包与当前 EXE；这是 dirty-tree 回归与内容核验，不是冻结候选，也不证明输入同期捕获或真实启动。真实 GUI/游戏/混合 DPI/最终副本运行及 AOT、许可仍未放行。
+- 旧开发 EXE 已留 [独立备份](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/prechange-nanostat-native-prototype.exe>)；最初 [输入快照](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/source-inputs.json>)记录 300 个非初始白名单的 tracked 文件。已实证错配后 [新增门禁修复范围](<../native-prototype/.runtime/r16-launch-paths-20261213-0946/extended-write-scope.json>)保留原快照并追加两个既有门禁文件，剩余 298 个原文件应保持不变；这是编辑开始后的保全/核验，不是冻结候选或复现证明。未运行产品/桥/硬件/UI/游戏/ETW、生成发行 ZIP、安装、改驱动或推送。
+
 ## 便携独立解压内容预检（2026-12-13）
 
 在本地检查点 `08e97087980da6d01fb9c99da8ad9e47a824d6a8` 上新增 [只读内容校验](<../tools/verify-portable.ts>)及 [合成反例](<../tools/tests/portable.test.ts>)，不修改产品、默认桥模式、打包入口或现有证据策略。调用形状和边界见 [工具说明](<../tools/README.md>)与 [portable-isolation 合同](<NATIVE-ACCEPTANCE.md#L303>)。
@@ -104,8 +117,8 @@ root 后续独立复核：实际 publish 文件集合精确为清单的 199 项�
 | --- | --- | --- |
 | 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 完成：备份和恢复核验通过，台账覆盖 224 项 |
 | 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 检查点 7584c33；桥旧源、诊断依赖锁及四项直接许可已恢复；桥等价和完整许可仍 blocked |
-| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 205 项测试通过（3 ignored）；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
-| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、148 测试与 typecheck 通过、最新资源检查 51/51；策略 2 强制新字体正文；不代表真实验收或发行通过 |
+| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 212 项测试通过（3 ignored）；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
+| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、559 测试通过（1 skipped / 0 failed）与 typecheck 通过、最新资源检查 51/51；策略 2 强制新字体正文；不代表真实验收或发行通过 |
 | 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | [当前合同](<NATIVE-ACCEPTANCE.md>)已建立；真实操作尚未执行，待授权与前置阻塞闭合 |
 | 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 打包入口改为同候选门禁；无通过验收的 ZIP，不覆盖安装 |
 

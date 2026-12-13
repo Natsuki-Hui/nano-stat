@@ -126,6 +126,25 @@ bun tools/verify-portable.ts $repo `
 
 [独立内容测试](<tests/portable.test.ts>)只写独占系统临时夹具，保留失败现场；不执行真实 EXE，不创建项目发行 ZIP。全工具回归仍使用 `bun test tools/tests`。
 
+## 普通 GUI 启动路径关联预检（仍不是运行验收）
+
+[verify-launch-paths.ts](<verify-launch-paths.ts>)将已获单独授权的普通 GUI `--trace` 原始 JSONL 与独立 payload 内容和调用者指定的 state 目录关联。它只读文件，不启动应用、不创建 state、不复制或解压，也不调用完整证据门禁。
+
+```powershell
+# 仅命令形状：必须先取得另行授权的真实 trace；EXAMPLE 不是已通过报告。
+bun tools/verify-launch-paths.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'C:\Temp\Nano Stat Payload EXAMPLE' `
+  'C:\Temp\Nano Stat State EXAMPLE' `
+  'launch.jsonl'
+```
+
+- 普通 GUI 在窗口/采集启动前、且仅 `--trace` 启用时记录一条 `launch-paths`：schemaVersion 1、实际 PID/毫秒时间，以及 image/resources/state/cwd/trace 各路径的 `requested/canonical/error`。失败保留 `canonical: null` 和错误，不以猜测值补齐；观察模块不创建状态目录。既有 trace 初始化仍会创建显式 trace 的父目录并以 CreateNew 写文件，记录是在这之后的快照，不能证明更早 state 为空或不存在；未来获授权测试前应准备全新空 state 目录。诊断模式仍不写 GUI trace。
+- 预检要求唯一 launch-paths/collector-start/collector-stop 的完整 JSONL 顺序、启动 PID 一致、管理员字段为 true；关联实际 trace 文件和独立 EXE/resource/state/cwd 路径，拒绝未知值、链接、硬链接、重定向和偶然漂移。Rust 原始 canonical 的本机 `\\?\C:\` 前缀只按明确盘符形式转换比较，不接受 UNC/其他设备命名空间。
+- 新路径预检与同候选门禁在 Windows 仅折叠 ASCII 大小写，非 ASCII canonical 拼写采取更严格匹配；不把 JavaScript 全 Unicode 折叠当作 NTFS 等价规则。真实 `K`/`K` 不同目录的映像/资源错配已在两处复现并修复；保留 schema1/policy2 与原权限、路径限制。
+- trace 最多 32 MiB，严格 UTF-8、末尾换行、逐行 JSON；不截断旧记录来隐藏额外事件。两次内容/目录/记录检查保留 SHA-256 与实际路径；原始 collector-stop 的 result/cleanup_error 也保留，不能当作已证明清理。
+- 成功仅 `path-binding-consistent / release: blocked`：证明当前磁盘内容和记录字段一致，**不验证 Git clean/revision 或实际编译来源，不认证记录、进程/模块、加载时字节、动作、状态隔离、时间或许可真实性**。不改变策略 2 的仓库内映像绑定，也不能把本工具或 [合成测试](<tests/launch-paths.test.ts>)输出填成 portable-isolation passed。
+
 ## 不是发布许可证
 
 **源码回归 ≠ 发布验收。** 即使 `ok: true`，报告也始终明确 `release: "blocked"`：
@@ -138,4 +157,4 @@ API 依据：Context7 查询 Bun 1.4.5，返回最近可用 1.4.2 文档（本�
 [原生测试](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/test/writing-tests.mdx)、
 [禁用生命周期](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lifecycle.mdx)、
 [锁文件](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lockfile.mdx)。
-独立目录检查参照 [Node.js 文件系统 API](https://github.com/nodejs/node/blob/main/doc/api/fs.md) 的 `lstat/readdir/realpath/Stats.nlink` 契约，实际在 Bun 1.4.5 执行兼容 API；这不引入 Node 产品运行依赖。
+独立目录检查参照 [Node.js 文件系统 API](https://github.com/nodejs/node/blob/main/doc/api/fs.md) 的 `lstat/readdir/realpath/Stats.nlink` 契约，实际在 Bun 1.4.5 执行兼容 API；这不引入 Node 产品运行依赖。严格 UTF-8 依据 [TextDecoder 构造参数](https://github.com/mdn/content/blob/main/files/en-us/web/api/textdecoder/textdecoder/index.md) 与 [decode 异常](https://github.com/mdn/content/blob/main/files/en-us/web/api/textdecoder/decode/index.md)：`fatal: true` 在坏编码时抛出 TypeError，而非替换成 U+FFFD。

@@ -115,6 +115,10 @@ async function independentRoot(repository: string, root: string): Promise<string
   }
   return canonical;
 }
+/** Reuse the same strict local/independent/canonical directory checks; no execution proof. */
+export async function resolveIndependentDirectory(repositoryRoot: string, directoryRoot: string): Promise<string> {
+  return independentRoot(await canonicalRepository(repositoryRoot), directoryRoot);
+}
 async function candidateBytes(repository: string, relative: string): Promise<ArrayBuffer> {
   const file = await resolveContainedFile(repository, relative);
   need(samePath(file, path.join(repository, ...relative.split("/"))), "candidate path is redirected");

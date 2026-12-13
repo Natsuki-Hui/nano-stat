@@ -1,6 +1,6 @@
 use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
 use crate::{
-    collector, hardware, native_ui, osd, presentation, settings, ui_bridge, AppData,
+    collector, hardware, launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData,
     MainWindow, MonitorData, NativeTray, Options, Theme,
 };
 use serde_json::json;
@@ -365,7 +365,12 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let overview_state = Arc::new(Mutex::new(None::<HardwareOverview>));
     let signal = Arc::new((Mutex::new(false), Condvar::new()));
     let refresh = Arc::new(AtomicBool::new(false));
+    let trace_path = options.trace.clone();
     let mut trace = trace_file(options.trace)?;
+    record(&mut trace, || {
+        json!(launch_paths::capture(trace_path.as_deref(), &resources, &state_dir)
+            .expect("an opened trace has a requested path"))
+    })?;
     let game_capture = !options.hardware_only;
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -813,6 +818,16 @@ pub(super) fn run(options: Options) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::sync::{mpsc, TryLockError};
+
+    #[test]
+    fn absent_trace_does_not_construct_launch_path_observations() {
+        let mut trace = trace_file(None).unwrap();
+        record(&mut trace, || {
+            panic!("without a trace, no launch-path query or event construction may run")
+        })
+        .unwrap();
+        assert!(trace.is_none());
+    }
 
     // Pure in-memory fixtures: these tests start no GUI/collector and create no files.
     fn configuration(enabled: bool) -> MonitorSettings {

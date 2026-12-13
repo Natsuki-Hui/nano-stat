@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, writeFile, mkdir, symlink, link } from "node:fs/promises";
+import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, sha256, validateBinding, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs } from "../evidence.ts";
+import { dirname, join, resolve } from "node:path";
+import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, sha256, validateBinding, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs, verifyEvidence } from "../evidence.ts";
 
 // Synthetic structures only: these are NOT reports of UI, games, sensors, or licenses.
 const HASH = "a".repeat(64);
@@ -39,6 +39,100 @@ function fixture() {
     cleanup: { appExited: true, bridgeExited: true, presentmonExited: true, etwQuerySucceeded: true, etwQueryComplete: true, remainingOwnedEtw: [] as string[], unknownOwnedEtw: [] as string[], cleanupErrors: [] as string[] },
   };
   return { candidate, report };
+}
+
+// Git mutating commands are restricted to this newly-created system-temp fixture.
+// All EXEs are text files: neither verifyEvidence nor these tests launch them.
+function fixtureGit(root: string, args: string[]): string {
+  const result = Bun.spawnSync([
+    "git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null",
+    "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
+    "-c", "commit.gpgSign=false", "-c", "user.name=NanoStat synthetic fixture",
+    "-c", "user.email=synthetic@example.invalid", "-C", root, ...args,
+  ], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 15_000 });
+  expect(result.exitedDueToTimeout).not.toBe(true);
+  if (result.exitCode !== 0) throw new Error(`fixture git failed: ${result.stderr?.toString()}`);
+  return result.stdout!.toString().trim();
+}
+async function fullEvidenceFixture() {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "nanostat-evidence-git-")));
+  const { candidate, report } = fixture();
+  const assembled = "native-prototype/.runtime/K";
+  async function materialize(path: string, contents: string) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), contents);
+    const bytes = await Bun.file(join(root, path)).arrayBuffer();
+    return { path, sha256: sha256(bytes), bytes: bytes.byteLength };
+  }
+  candidate.source.inputs = await Promise.all(candidate.source.inputs.map(file => materialize(file.path, `Synthetic source: ${file.path}\n`)));
+  candidate.source.inputs.push(await materialize(".gitignore", "native-prototype/.runtime/\n"));
+  fixtureGit(root, ["init", "--quiet"]);
+  fixtureGit(root, ["add", "--", ...candidate.source.inputs.map(file => file.path)]);
+  fixtureGit(root, ["commit", "--quiet", "-m", "Synthetic evidence fixture, not a product build"]);
+  candidate.source.revision = fixtureGit(root, ["rev-parse", "HEAD"]);
+  candidate.payload = await Promise.all(candidate.payload.map(async file => ({
+    ...await materialize(file.path.replace(/^candidate\//, `${assembled}/`), `Synthetic candidate bytes, not executable: ${file.path}\n`), role: file.role,
+  })));
+  report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => ({ ...file }));
+  for (const item of report.cases) {
+    item.artifacts = await Promise.all(item.artifacts.map(file => materialize(file.path, `Synthetic case artifact: ${item.id}\n`)));
+  }
+  await materialize(`${report.launch.stateDir}/settings.json`, "{\"synthetic\":true}\n");
+  report.launch.image = join(root, assembled, "app.exe");
+  report.launch.resourceRoot = join(root, assembled);
+  const candidatePath = "native-prototype/.runtime/candidate.json";
+  const reportPath = `native-prototype/.runtime/${report.runId}/report.json`;
+  await materialize(candidatePath, JSON.stringify(candidate));
+  report.candidateSha256 = sha256(await Bun.file(join(root, candidatePath)).arrayBuffer());
+  async function writeReport() {
+    await materialize(reportPath, JSON.stringify(report));
+    expect(fixtureGit(root, ["status", "--porcelain=v1", "--untracked-files=all"])).toBe("");
+  }
+  await writeReport();
+  // This exercises payload closure, isolated run files, real Git inputs and bytes.
+  expect((await verifyEvidence(root, candidatePath, reportPath)).status).toBe("passed");
+  return { root, report, candidatePath, reportPath, writeReport, materialize };
+}
+
+test("full evidence accepts an exact synthetic Git candidate without running an EXE", async () => {
+  const f = await fullEvidenceFixture();
+  expect((await verifyEvidence(f.root, f.candidatePath, f.reportPath)).runId).toBe(f.report.runId);
+}, 30_000);
+
+test.if(process.platform === "win32")("full evidence accepts ASCII launch path casing for the same actual candidate", async () => {
+  const f = await fullEvidenceFixture();
+  f.report.launch.image = f.report.launch.image.replace(/[a-z]/g, character => character.toUpperCase());
+  f.report.launch.resourceRoot = f.report.launch.resourceRoot.replace(/[a-z]/g, character => character.toUpperCase());
+  await f.writeReport();
+  expect((await verifyEvidence(f.root, f.candidatePath, f.reportPath)).status).toBe("passed");
+}, 30_000);
+
+for (const field of ["image", "resourceRoot"] as const) {
+  test.if(process.platform === "win32")(`full evidence rejects distinct Unicode ${field} after an exact full-gate control`, async () => {
+    const f = await fullEvidenceFixture();
+    const alternateRoot = "native-prototype/.runtime/K";
+    await f.materialize(`${alternateRoot}/app.exe`, "Different synthetic actual image and resource bytes, never executable\n");
+    const expectedPath = f.report.launch[field];
+    const actualPath = join(f.root, alternateRoot, ...(field === "image" ? ["app.exe"] : []));
+    const expected = await realpath(expectedPath), actual = await realpath(actualPath);
+    const expectedStat = await lstat(expected, { bigint: true }), actualStat = await lstat(actual, { bigint: true });
+    expect(actual).not.toBe(expected);
+    expect(actual.toLowerCase()).toBe(expected.toLowerCase());
+    expect(`${actualStat.dev}:${actualStat.ino}`).not.toBe(`${expectedStat.dev}:${expectedStat.ino}`);
+    const candidateBytes = await Bun.file(f.report.launch.image).arrayBuffer();
+    const actualBytes = await Bun.file(join(f.root, alternateRoot, "app.exe")).arrayBuffer();
+    expect(sha256(actualBytes)).not.toBe(sha256(candidateBytes));
+    console.log(JSON.stringify({ syntheticUnicodeBoundary: field, expected, actual,
+      expectedDev: String(expectedStat.dev), expectedIno: String(expectedStat.ino),
+      actualDev: String(actualStat.dev), actualIno: String(actualStat.ino),
+      candidateSha256: sha256(candidateBytes), actualSha256: sha256(actualBytes),
+      sourceClean: true, exactFullGateControl: "passed" }));
+    f.report.launch[field] = actualPath;
+    await f.writeReport();
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(
+      field === "image" ? "recorded launched image differs from candidate app" : "resourceRoot must be the assembled candidate directory",
+    );
+  }, 30_000);
 }
 
 test("complete synthetic structure binds without implying a real acceptance run", () => {

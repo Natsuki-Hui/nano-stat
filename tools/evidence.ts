@@ -180,7 +180,10 @@ function git(root: string, args: string[]): string {
   return result.stdout!.toString().trim();
 }
 function samePath(a: string, b: string): boolean {
-  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  // Conservative canonical comparison, not full NTFS Unicode equivalence.
+  // Unicode lowercasing can merge distinct Windows entries (e.g. K and K).
+  const foldAscii = (path: string) => path.replace(/[A-Z]/g, character => character.toLowerCase());
+  return process.platform === "win32" ? foldAscii(a) === foldAscii(b) : a === b;
 }
 async function canonicalDirectory(root: string, relative: string): Promise<string> {
   const expected = resolve(await realpath(root), relativePath(relative, "directory"));

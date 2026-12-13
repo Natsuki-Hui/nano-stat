@@ -4,6 +4,7 @@ mod app;
 mod collector;
 mod etw_reap;
 mod hardware;
+mod launch_paths;
 mod native_ui;
 mod osd;
 mod presentation;
