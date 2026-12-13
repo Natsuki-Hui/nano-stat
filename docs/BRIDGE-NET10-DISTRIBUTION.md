@@ -33,12 +33,14 @@
 
 下表 **8 个已部署包**的本机精确 nupkg 内未找到主许可正文。这个判断仅适用于所核归档，不表示上游没有提供授权。
 
-| 包及精确版本 | 还需确认 |
+| 包及精确版本 | 本次增补后的判断 |
 |---|---|
-| BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | MPL-2.0 表达式对应的正文、对应源码和 Florian K. 署名；数据库另审 |
-| LibreHardwareMonitorLib 0.9.6 | MPL-2.0 正文、对应源码和 LibreHardwareMonitor 署名；12 个 PawnIo 模块的来源与权利另审 |
-| Mono.Posix.NETStandard 1.0.0 | 旧许可 URL 不能代替正文；分别核实托管文件和两个原生辅助文件的来源、许可和署名 |
-| System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确版本的正文、第三方通知和资源适用范围，不从框架包直接套用 |
+| BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | 各归档的 MPL-2.0 表达式、Git `repository commit` 与 DLL `ProductVersion` 完全吻合；于对应六个已固定提交中的三个取得 MPL-2.0 原文，归档 copyright 为 Florian K.。这是来源映射，不是许可证选择，也未核验构建等价。DiskInfoToolkit 的第三方原文另列 CrystalDiskInfo 作者 hiyohiyo；PCI ID 数据头给出 GPL-2.0-or-later 或三条款 BSD 两种选项，USB ID 按换行规范化后才和固定提交的上游源文件吻合，均不从父包 MPL 推定适用范围或发行权。 |
+| LibreHardwareMonitorLib 0.9.6 | 精确归档 MPL-2.0、固定提交和 DLL 版本后缀一致；提交内找到 12 个嵌入 PawnIo 模块逐一匹配的原始 Git blob，并取得项目 LICENSE 与第三方通知（含 PawnIO.Modules 的 LGPL-2.1 正文）。这只能证明固定提交中存在相同字节；未确定这些预编译模块的来源版本、版权、具体许可适用性或通知义务。 |
+| Mono.Posix.NETStandard 1.0.0 | 包内无 license expression 或 repository commit；两个 NuGet 链接均转到可变的 `master`，不作为原文或固定版本证据。托管 DLL、MonoPosixHelper.dll、libMonoPosixHelper.dll 均未能对应到确切源码或许可正文。托管 DLL 中看似 40 位提交号的是 `<PrivateImplementationDetails>` 的字段名，不是源版本声明。 |
+| System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确包表达 MIT，仓库声明共同为 `dotnet/dotnet`，随各自精确提交取得并核对仓库根和 `src/runtime` 的 MIT 原文及第三方通知。两个 NuGet 包提交与构建的 DLL `ProductVersion` 后缀吻合。通知适用范围仍需审；未将框架仓库通知整体认定为三个程序集各自需随附的完整列表。三个程序集共 6 项 FxResources/ILLink 资源尚未在本次独立匹配其源码对象。 |
+
+新增的 [上游来源审阅记录](<../native-prototype/licenses/net10-dependencies/REVIEW.json>)逐包映射精确归档身份、nuspec、署名元数据、固定提交、Git tree/blob、部署 DLL 与嵌入资源；[保留原文目录](<../native-prototype/licenses/net10-dependencies/originals/BlackSharp-MPL.txt>)存放 9 份按字节去重的许可和通知（421,694 字节）。对 14 个上游原文路径的实际文件，按 Git blob SHA-1 校验；两个 dotnet 提交各自独立绑定 4 个文件，共 6 个上游固定提交。GitHub 的提交验证状态中，仅 LHM 提交为 `valid`，另 5 个报告 `unsigned`；提交哈希绑定内容，不等于已认证作者身份。上述是技术溯源证据，不是法律意见、适用范围判定或发布授权。原库存的 29 条记录保持不动。
 
 另需分别审阅：
 
@@ -64,4 +66,4 @@
 - [采集自检](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/inventory-validation.json>)、[独立审阅转录](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)与[本轮重新计算](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)相互核对。28 个归档共 875 条目录记录；实际读取并比对 198 个部署成员和 53 个材料成员，不声称逐一验证了所有未选成员的内容或签名。
 - 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
 
-**下一步**：按精确版本追溯 8 个包的许可正文和嵌入资源来源，核实宿主通知的适用范围，将源码、版权和通知映射到实际交付物。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
+**下一步**：解决 Mono 三份二进制的确切来源和许可；审查所有通知及资源的适用范围；匹配六个微软嵌入资源；核实宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。

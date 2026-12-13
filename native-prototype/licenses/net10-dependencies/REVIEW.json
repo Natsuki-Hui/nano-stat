@@ -1,0 +1,823 @@
+{
+  "schema": "nano-stat/net10-dependency-review/v1",
+  "baseline": "242c9365df1a988827484c4a2cf4eb3ad0cdcc0a",
+  "scope": "8 packages missing main license bodies in sealed local archives; upstream review inputs only",
+  "sealedInventory": {
+    "bytes": 810571,
+    "sha256": "67d2534108bd8c4e9331dbd5f472fc1f8a6040f4062cc13c5001aa7f31d11618"
+  },
+  "release": "blocked",
+  "signatureVerified": false,
+  "sourceEquivalenceVerified": false,
+  "licenseChoice": null,
+  "counts": {
+    "packages": 8,
+    "assets": 10,
+    "packagesWithCommit": 7,
+    "commits": 6,
+    "commitPathReferences": 14,
+    "uniqueOriginals": 9,
+    "uniqueBytes": 421694,
+    "embeddedResourcesCompared": 14
+  },
+  "packages": [
+    {
+      "package": "BlackSharp.Core",
+      "version": "1.0.7",
+      "archive": {
+        "bytes": 167241,
+        "sha256": "4f713fe18ee7c85a7c49f28309adaa815714333326aa81fd4d4a81619ecaa0ab"
+      },
+      "nuspec": {
+        "entry": "BlackSharp.Core.nuspec",
+        "bytes": 1102,
+        "sha256": "50eec9d5f705951fd1a1b1ba79cc5fc3f65ca69b25204d377e64bfcc3b15dbfb"
+      },
+      "copyright": "Florian K.",
+      "expression": "MPL-2.0",
+      "licenseUrl": "https://licenses.nuget.org/MPL-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/BlackSharp",
+        "commit": "c70b735c6cec123ee8a046ac4a0bc6c606f52cf0"
+      },
+      "assets": [
+        {
+          "relative": "BlackSharp.Core.dll",
+          "entry": "lib/net10.0/BlackSharp.Core.dll",
+          "bytes": 32768,
+          "sha256": "fbacd3ae711be82f35edbf0dd1da00d01cc2629e19d3cbf24a1b5eadcd9d4872",
+          "productVersion": "1.0.7+c70b735c6cec123ee8a046ac4a0bc6c606f52cf0"
+        }
+      ],
+      "authors": "BlackSharp.Core",
+      "projectUrl": "https://github.com/Blacktempel/BlackSharp",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "DiskInfoToolkit",
+      "version": "1.1.2",
+      "archive": {
+        "bytes": 4333121,
+        "sha256": "a997f0b3701e20b2ab9296e07ee4f74f877e75015277fb6bd314ade1e2c4db13"
+      },
+      "nuspec": {
+        "entry": "DiskInfoToolkit.nuspec",
+        "bytes": 2076,
+        "sha256": "51fb967d8fcf5621aa5a506ec6c72a2c926f5f8e04f71fa525eababfb1743334"
+      },
+      "copyright": "Florian K.",
+      "expression": "MPL-2.0",
+      "licenseUrl": "https://licenses.nuget.org/MPL-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/DiskInfoToolkit",
+        "commit": "25319eae5781e75bcf141e844ceab2afe94d40ea"
+      },
+      "assets": [
+        {
+          "relative": "DiskInfoToolkit.dll",
+          "entry": "lib/net10.0/DiskInfoToolkit.dll",
+          "bytes": 904192,
+          "sha256": "f3e9030740e6351fd3586d38b72bdeb21d530cd7ccde5d18743c25d28584226d",
+          "productVersion": "1.1.2+25319eae5781e75bcf141e844ceab2afe94d40ea"
+        }
+      ],
+      "authors": "DiskInfoToolkit",
+      "projectUrl": "https://github.com/Blacktempel/DiskInfoToolkit",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "version": "0.9.6",
+      "archive": {
+        "bytes": 7161119,
+        "sha256": "60db5e0d9135f4658b385cae139d3b9eaeac0a8e867d322d20b5dbe4c4039197"
+      },
+      "nuspec": {
+        "entry": "LibreHardwareMonitorLib.nuspec",
+        "bytes": 4525,
+        "sha256": "74cffddf13444ceef384ad2acbe4b08edba35ef248aff9fc1122abcf44b14801"
+      },
+      "copyright": "LibreHardwareMonitor",
+      "expression": "MPL-2.0",
+      "licenseUrl": "https://licenses.nuget.org/MPL-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
+        "commit": "3d331e3370efb858411f19511373eff65a218701"
+      },
+      "assets": [
+        {
+          "relative": "LibreHardwareMonitorLib.dll",
+          "entry": "runtimes/win-x64/lib/net10.0/LibreHardwareMonitorLib.dll",
+          "bytes": 1214976,
+          "sha256": "984b539048880d37257a5edeab36378152c54943069f400d68a34565292d35da",
+          "productVersion": "0.9.6+3d331e3370efb858411f19511373eff65a218701"
+        }
+      ],
+      "authors": "LibreHardwareMonitorLib",
+      "projectUrl": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "Mono.Posix.NETStandard",
+      "version": "1.0.0",
+      "archive": {
+        "bytes": 2841603,
+        "sha256": "fc5eb593b318fdfbb615c7d6ec29328ee52ba0ac256005cf40555e0ecd509276"
+      },
+      "nuspec": {
+        "entry": "Mono.Posix.NETStandard.nuspec",
+        "bytes": 814,
+        "sha256": "06833942a09ab8a40536ee7c9b7d3b2524e457c1eae2333eb4281ba24b6798c8"
+      },
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "expression": null,
+      "licenseUrl": "https://go.microsoft.com/fwlink/?linkid=869050",
+      "repository": null,
+      "assets": [
+        {
+          "relative": "Mono.Posix.NETStandard.dll",
+          "entry": "runtimes/win-x64/lib/netstandard2.0/Mono.Posix.NETStandard.dll",
+          "bytes": 189504,
+          "sha256": "be0215d90462adbae5f03d6e5c3a969c9842a866b013df7a395769c5c352fa7e",
+          "productVersion": "1.0.0"
+        },
+        {
+          "relative": "MonoPosixHelper.dll",
+          "entry": "runtimes/win-x64/native/MonoPosixHelper.dll",
+          "bytes": 87600,
+          "sha256": "a57141b26d6ea3326b165bdcb15ca2bcd34737370f52358e12ffc8df41b92c62",
+          "productVersion": null
+        },
+        {
+          "relative": "libMonoPosixHelper.dll",
+          "entry": "runtimes/win-x64/native/libMonoPosixHelper.dll",
+          "bytes": 1495800,
+          "sha256": "b16f77c155a36559a44da32e17e0bf63d899db0bb48c6590bc8eba7bb0ff87a8",
+          "productVersion": null
+        }
+      ],
+      "authors": "Microsoft",
+      "projectUrl": "https://go.microsoft.com/fwlink/?linkid=869051",
+      "review": "required",
+      "evidence": "unresolved for all three assets; no repository commit or license expression",
+      "redirects": [
+        {
+          "status": 302,
+          "location": "https://github.com/mono/mono/blob/master/LICENSE",
+          "url": "https://go.microsoft.com/fwlink/?linkid=869050",
+          "utc": "2026-12-13T15:21:00.638564+00:00"
+        },
+        {
+          "status": 302,
+          "location": "https://github.com/mono/mono/tree/master/mcs/class/Mono.Posix",
+          "url": "https://go.microsoft.com/fwlink/?linkid=869051",
+          "utc": "2026-12-13T15:21:01.212101+00:00"
+        }
+      ],
+      "rejectedCommitHint": {
+        "reason": "metadata field name, not a revision binding",
+        "declaringType": "<PrivateImplementationDetails>",
+        "field": "334CEFB15AEE8839C3F8550C41BECCDA956F98D6",
+        "attributes": "Assembly, Static, InitOnly, HasFieldRVA",
+        "sha256": "BE0215D90462ADBAE5F03D6E5C3A969C9842A866B013DF7A395769C5C352FA7E"
+      }
+    },
+    {
+      "package": "RAMSPDToolkit-NDD",
+      "version": "1.4.2",
+      "archive": {
+        "bytes": 543375,
+        "sha256": "57c893824a68c71538055f242586616d4205a671c300897c21b2a6f88270ce64"
+      },
+      "nuspec": {
+        "entry": "RAMSPDToolkit-NDD.nuspec",
+        "bytes": 2459,
+        "sha256": "bd7c448bcae8e74c5ea0c9f6b34e9aa2927fe83b0c8c4002546d0738598946df"
+      },
+      "copyright": "Florian K.",
+      "expression": "MPL-2.0",
+      "licenseUrl": "https://licenses.nuget.org/MPL-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/RAMSPDToolkit",
+        "commit": "3b47b960e0830fef344624ad5e389675d5f0a1ce"
+      },
+      "assets": [
+        {
+          "relative": "RAMSPDToolkit-NDD.dll",
+          "entry": "lib/net10.0/RAMSPDToolkit-NDD.dll",
+          "bytes": 237056,
+          "sha256": "42c1ccaf90592542ec64e801ae599ed803bb98f4039b2abb7119cb8ea2087cba",
+          "productVersion": "1.4.2+3b47b960e0830fef344624ad5e389675d5f0a1ce"
+        }
+      ],
+      "authors": "RAMSPDToolkit-NDD",
+      "projectUrl": "https://github.com/Blacktempel/RAMSPDToolkit",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "System.CodeDom",
+      "version": "10.0.2",
+      "archive": {
+        "bytes": 514051,
+        "sha256": "30028b346c7b99ccdc484ea7edbdc7bd038b3c2f007e4e4cbfa3d45768651c2d"
+      },
+      "nuspec": {
+        "entry": "System.CodeDom.nuspec",
+        "bytes": 1230,
+        "sha256": "11f4233d9bc519f7baadef0f4be7b97dcd4225a53acb8c2d92b12968115b1bdd"
+      },
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "expression": "MIT",
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "44525024595742ebe09023abe709df51de65009b"
+      },
+      "assets": [
+        {
+          "relative": "System.CodeDom.dll",
+          "entry": "lib/net10.0/System.CodeDom.dll",
+          "bytes": 185096,
+          "sha256": "4601240981dae4637ad8bd2e731dd18aa69298e83d61e9b1b67bd679e401eeeb",
+          "productVersion": "10.0.2+44525024595742ebe09023abe709df51de65009b"
+        }
+      ],
+      "authors": "Microsoft",
+      "projectUrl": "https://dot.net/",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "System.IO.Ports",
+      "version": "10.0.3",
+      "archive": {
+        "bytes": 423907,
+        "sha256": "89f0d0dba1f964831c12d0d05da84cc80821568c8af682bcfc2647393e9dac0a"
+      },
+      "nuspec": {
+        "entry": "System.IO.Ports.nuspec",
+        "bytes": 1653,
+        "sha256": "e3b0a7f5da8b7de0d988babca5fa7f72d130bf7004218bf6fe988d971094b8c9"
+      },
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "expression": "MIT",
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "c2435c3e0f46de784341ac3ed62863ce77e117b4"
+      },
+      "assets": [
+        {
+          "relative": "System.IO.Ports.dll",
+          "entry": "runtimes/win/lib/net10.0/System.IO.Ports.dll",
+          "bytes": 89400,
+          "sha256": "331ff3528809bf54382461fdf0fbdfdcb6c221d770da7c755ef531801a80554a",
+          "productVersion": "10.0.3+c2435c3e0f46de784341ac3ed62863ce77e117b4"
+        }
+      ],
+      "authors": "Microsoft",
+      "projectUrl": "https://dot.net/",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    },
+    {
+      "package": "System.Management",
+      "version": "10.0.2",
+      "archive": {
+        "bytes": 801592,
+        "sha256": "bb40e7e33254bd2a5fb66b6f476e1e9ea28f0f1c403172696afdbfb1f8b06221"
+      },
+      "nuspec": {
+        "entry": "System.Management.nuspec",
+        "bytes": 1917,
+        "sha256": "c9792328dab4bd3495e35e65c3a35e734da242f23d909892b21d4039a3577007"
+      },
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "expression": "MIT",
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "44525024595742ebe09023abe709df51de65009b"
+      },
+      "assets": [
+        {
+          "relative": "System.Management.dll",
+          "entry": "runtimes/win/lib/net10.0/System.Management.dll",
+          "bytes": 314680,
+          "sha256": "7e84191a217de1647d75e3f7bf52d09b85bf14a303c30a3974cc47266819f468",
+          "productVersion": "10.0.2+44525024595742ebe09023abe709df51de65009b"
+        }
+      ],
+      "authors": "Microsoft",
+      "projectUrl": "https://dot.net/",
+      "review": "required",
+      "evidence": "nuspec commit and deployed product version agree; upstream project directory identified, not build equivalence"
+    }
+  ],
+  "upstream": [
+    {
+      "commit": "c70b735c6cec123ee8a046ac4a0bc6c606f52cf0",
+      "repository": "Blacktempel/BlackSharp",
+      "tree": "507b51579637ef777862582523d6a1fb85526eaa",
+      "materials": [
+        {
+          "path": "LICENSE",
+          "blob": "0fb8797f4d8585da1da17e192fe7cb87648b090a",
+          "status": 200,
+          "bytes": 16757,
+          "sha256": "c6c0fb1ab8557f8a068689cdb4522bfd09e01b6cc853f5aa9aa3f7c141c2f67c",
+          "url": "https://raw.githubusercontent.com/Blacktempel/BlackSharp/c70b735c6cec123ee8a046ac4a0bc6c606f52cf0/LICENSE",
+          "utc": "2026-12-13T15:23:40.963258+00:00",
+          "local": "originals/BlackSharp-MPL.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "BlackSharp.Core",
+          "path": "BlackSharp.Core",
+          "tree": "4082f70e98aef86ae3caa127447b7c26909540e5"
+        }
+      ]
+    },
+    {
+      "commit": "25319eae5781e75bcf141e844ceab2afe94d40ea",
+      "repository": "Blacktempel/DiskInfoToolkit",
+      "tree": "016d4e8b5c401941e1b6e70d576a8aec916b7ae3",
+      "materials": [
+        {
+          "path": "LICENSE",
+          "blob": "d0a1fa1482eea82e19510e7920cbe3a03e41f691",
+          "status": 200,
+          "bytes": 16726,
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "url": "https://raw.githubusercontent.com/Blacktempel/DiskInfoToolkit/25319eae5781e75bcf141e844ceab2afe94d40ea/LICENSE",
+          "utc": "2026-12-13T15:23:42.193460+00:00",
+          "local": "originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt"
+        },
+        {
+          "path": "THIRD-PARTY-NOTICES",
+          "blob": "75f58c81f044b558d1bee2b3dee8d3a074f6e8a5",
+          "status": 200,
+          "bytes": 1142,
+          "sha256": "88bfe8bcf6132ccd09e4a99e96df3d981346e9161def35577c28aa9aa4bbb1f9",
+          "url": "https://raw.githubusercontent.com/Blacktempel/DiskInfoToolkit/25319eae5781e75bcf141e844ceab2afe94d40ea/THIRD-PARTY-NOTICES",
+          "utc": "2026-12-13T15:23:42.719744+00:00",
+          "local": "originals/DiskInfoToolkit-NOTICES.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "DiskInfoToolkit",
+          "path": "DiskInfoToolkit",
+          "tree": "16a0cffe66248f6adbb5864c2810ea42ad34e5c4"
+        }
+      ]
+    },
+    {
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "repository": "LibreHardwareMonitor/LibreHardwareMonitor",
+      "tree": "f8ec959c5148f05841c2788e867278bbaaa4088c",
+      "materials": [
+        {
+          "path": "LICENSE",
+          "blob": "a612ad9813b006ce81d1ee438dd784da99a54007",
+          "status": 200,
+          "bytes": 16725,
+          "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+          "url": "https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/3d331e3370efb858411f19511373eff65a218701/LICENSE",
+          "utc": "2026-12-13T15:23:43.968665+00:00",
+          "local": "originals/LibreHardwareMonitor-MPL.txt"
+        },
+        {
+          "path": "THIRD-PARTY-NOTICES.txt",
+          "blob": "d6e5e18564dc93bfa3775f140f6bffce5ab2c53e",
+          "status": 200,
+          "bytes": 25905,
+          "sha256": "a60d5ee62f4d700caff38566f42874d554b8b530437c72804fb28b958cfbda9b",
+          "url": "https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/3d331e3370efb858411f19511373eff65a218701/THIRD-PARTY-NOTICES.txt",
+          "utc": "2026-12-13T15:23:44.544449+00:00",
+          "local": "originals/LibreHardwareMonitor-NOTICES.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "LibreHardwareMonitorLib",
+          "path": "LibreHardwareMonitorLib",
+          "tree": "1897b1069a453f49b7fc990e036fb8d7609846d2"
+        }
+      ]
+    },
+    {
+      "commit": "3b47b960e0830fef344624ad5e389675d5f0a1ce",
+      "repository": "Blacktempel/RAMSPDToolkit",
+      "tree": "c62c7739385fbe7a04ad9a09211615eb4f037ba5",
+      "materials": [
+        {
+          "path": "LICENSE",
+          "blob": "d0a1fa1482eea82e19510e7920cbe3a03e41f691",
+          "status": 200,
+          "bytes": 16726,
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "url": "https://raw.githubusercontent.com/Blacktempel/RAMSPDToolkit/3b47b960e0830fef344624ad5e389675d5f0a1ce/LICENSE",
+          "utc": "2026-12-13T15:23:45.774227+00:00",
+          "local": "originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "RAMSPDToolkit-NDD",
+          "path": "RAMSPDToolkit",
+          "tree": "c9a232f10fcf43da50bb8fff4ad25390513c22ea"
+        }
+      ]
+    },
+    {
+      "commit": "44525024595742ebe09023abe709df51de65009b",
+      "repository": "dotnet/dotnet",
+      "tree": "3421dc5750739b444ce4b1003d939814274def32",
+      "materials": [
+        {
+          "path": "LICENSE.TXT",
+          "blob": "a616ed188dfce68ee308f674350ad242d8588c2b",
+          "status": 200,
+          "bytes": 1115,
+          "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/44525024595742ebe09023abe709df51de65009b/LICENSE.TXT",
+          "utc": "2026-12-13T15:23:46.918730+00:00",
+          "local": "originals/dotnet-MIT.txt"
+        },
+        {
+          "path": "THIRD-PARTY-NOTICES.txt",
+          "blob": "d5b8eb06d5e9047fafc8449a253b3761d0447313",
+          "status": 200,
+          "bytes": 265585,
+          "sha256": "4bef6a7e7b359869d751c9ff70274a80a0f626927afa5a0681583c1b1861267b",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/44525024595742ebe09023abe709df51de65009b/THIRD-PARTY-NOTICES.txt",
+          "utc": "2026-12-13T15:23:47.741593+00:00",
+          "local": "originals/dotnet-NOTICES.txt"
+        },
+        {
+          "path": "src/runtime/LICENSE.TXT",
+          "blob": "984713a49622a96da110443c15477613bc12656b",
+          "status": 200,
+          "bytes": 1116,
+          "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/44525024595742ebe09023abe709df51de65009b/src/runtime/LICENSE.TXT",
+          "utc": "2026-12-13T15:23:49.432136+00:00",
+          "local": "originals/runtime-MIT.txt"
+        },
+        {
+          "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+          "blob": "1e194f3b353a4fa1b369e843975a1e94ba90addc",
+          "status": 200,
+          "bytes": 76623,
+          "sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/44525024595742ebe09023abe709df51de65009b/src/runtime/THIRD-PARTY-NOTICES.TXT",
+          "utc": "2026-12-13T15:23:50.137389+00:00",
+          "local": "originals/runtime-NOTICES.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "System.CodeDom",
+          "path": "src/runtime/src/libraries/System.CodeDom",
+          "tree": "54667a4e4f927d89e23aea85565c8fdaa202f2d0"
+        },
+        {
+          "package": "System.Management",
+          "path": "src/runtime/src/libraries/System.Management",
+          "tree": "4728e7524d98faf84276a17615bba3256a6c7117"
+        }
+      ]
+    },
+    {
+      "commit": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "repository": "dotnet/dotnet",
+      "tree": "932847395ba8c8dc254a048d37d017bd03cbf420",
+      "materials": [
+        {
+          "path": "LICENSE.TXT",
+          "blob": "a616ed188dfce68ee308f674350ad242d8588c2b",
+          "status": 200,
+          "bytes": 1115,
+          "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/c2435c3e0f46de784341ac3ed62863ce77e117b4/LICENSE.TXT",
+          "utc": "2026-12-13T15:23:52.534574+00:00",
+          "local": "originals/dotnet-MIT.txt"
+        },
+        {
+          "path": "THIRD-PARTY-NOTICES.txt",
+          "blob": "d5b8eb06d5e9047fafc8449a253b3761d0447313",
+          "status": 200,
+          "bytes": 265585,
+          "sha256": "4bef6a7e7b359869d751c9ff70274a80a0f626927afa5a0681583c1b1861267b",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/c2435c3e0f46de784341ac3ed62863ce77e117b4/THIRD-PARTY-NOTICES.txt",
+          "utc": "2026-12-13T15:23:53.348438+00:00",
+          "local": "originals/dotnet-NOTICES.txt"
+        },
+        {
+          "path": "src/runtime/LICENSE.TXT",
+          "blob": "984713a49622a96da110443c15477613bc12656b",
+          "status": 200,
+          "bytes": 1116,
+          "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/c2435c3e0f46de784341ac3ed62863ce77e117b4/src/runtime/LICENSE.TXT",
+          "utc": "2026-12-13T15:23:55.012973+00:00",
+          "local": "originals/runtime-MIT.txt"
+        },
+        {
+          "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+          "blob": "1e194f3b353a4fa1b369e843975a1e94ba90addc",
+          "status": 200,
+          "bytes": 76623,
+          "sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+          "url": "https://raw.githubusercontent.com/dotnet/dotnet/c2435c3e0f46de784341ac3ed62863ce77e117b4/src/runtime/THIRD-PARTY-NOTICES.TXT",
+          "utc": "2026-12-13T15:23:55.723080+00:00",
+          "local": "originals/runtime-NOTICES.txt"
+        }
+      ],
+      "projects": [
+        {
+          "package": "System.IO.Ports",
+          "path": "src/runtime/src/libraries/System.IO.Ports",
+          "tree": "7b36b737ff3107e874f0bc602106b686a6a02e81"
+        }
+      ]
+    }
+  ],
+  "resourceLinks": [
+    {
+      "package": "DiskInfoToolkit",
+      "resource": "DiskInfoToolkit.Resources.pci.ids.gz",
+      "embedded": {
+        "bytes": 367833,
+        "sha256": "719b15819752a579f9b365be229d3e09c4d0a3eca83600f95bc8f37275c5864b"
+      },
+      "commit": "25319eae5781e75bcf141e844ceab2afe94d40ea",
+      "directories": {
+        "DiskInfoToolkit/Resources": "00771a1552c16d3d967df74bf81f7cb46090a435"
+      },
+      "path": "DiskInfoToolkit/Resources/pci.ids",
+      "blob": "5446eaaacac84cf53aac5b24fce9b44ca62c3cb8",
+      "blobBytes": 1563725,
+      "decoded": {
+        "bytes": 1563725,
+        "sha256": "a688eb977d4d0c421b4094da456cacb2c6ba29c1b4c9b9fdede263eb86996292"
+      },
+      "comparison": "gzip-decode"
+    },
+    {
+      "package": "DiskInfoToolkit",
+      "resource": "DiskInfoToolkit.Resources.usb.ids.gz",
+      "embedded": {
+        "bytes": 262947,
+        "sha256": "6262e2af5a3f99cf91f8c7d93a0a6ab6a23eef0f92b86ba61320ad1ef3906955"
+      },
+      "commit": "25319eae5781e75bcf141e844ceab2afe94d40ea",
+      "directories": {
+        "DiskInfoToolkit/Resources": "00771a1552c16d3d967df74bf81f7cb46090a435"
+      },
+      "path": "DiskInfoToolkit/Resources/usb.ids",
+      "blob": "fa798e65ed9acdc7b1ab826730d5a72a74760d23",
+      "blobBytes": 730519,
+      "decoded": {
+        "bytes": 756221,
+        "sha256": "b37a2efd4421e8704ee68cb1474ff23124e0700f9df443a6fb23e3f47d2768dc"
+      },
+      "comparison": "gzip-decode then CRLF to LF",
+      "normalized": {
+        "bytes": 730519,
+        "sha256": "0613c20decbe86bd2682c4a3210c78d956f4b8d1e061d60d755be0c63f9eff44"
+      }
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.AMDFamily0F.bin",
+      "embedded": {
+        "bytes": 8404,
+        "sha256": "1788550c02100ad6bbc91604399ed6e055058ea0f6c0c828c02d9b01a09ad27f"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/AMDFamily0F.bin",
+      "blob": "b1c935b21b7d77ed7d53b3a6725e98c12ab8e343",
+      "blobBytes": 8404,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.AMDFamily10.bin",
+      "embedded": {
+        "bytes": 16836,
+        "sha256": "79be1396621aa44eb149c5dc6d1bab4519b9cfa49a32af5e022cb9f9ca887658"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/AMDFamily10.bin",
+      "blob": "1c34134642d2f9bd48269b32705668852b4916ba",
+      "blobBytes": 16836,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.AMDFamily17.bin",
+      "embedded": {
+        "bytes": 9300,
+        "sha256": "099dc01d6db97ea997fec4a461e191cc64b9d7ce47c9d2153c451c56c2adcf50"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/AMDFamily17.bin",
+      "blob": "df84d8c19228b777b736eaad2c8330d96b5696f2",
+      "blobBytes": 9300,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.IntelMSR.bin",
+      "embedded": {
+        "bytes": 4068,
+        "sha256": "ed41a0d0de082f4668a9caccb9681ebbad97a8ed3452c41918dda1eb454b77a9"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/IntelMSR.bin",
+      "blob": "56b9d52be34e47c8eb16fb03c1330abfd450e74e",
+      "blobBytes": 4068,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.IsaBridgeEC.bin",
+      "embedded": {
+        "bytes": 51628,
+        "sha256": "7218c633384bd019cce09e8df91f74996f980765ac44dde0f22b0b5318c20f03"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/IsaBridgeEC.bin",
+      "blob": "e5ac856d0eb0e4139c4a3c5fcec5b59f676b248c",
+      "blobBytes": 51628,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.LpcACPIEC.bin",
+      "embedded": {
+        "bytes": 2612,
+        "sha256": "c38fd116e7aff4d1fdb0a494e296be0a6708e5a22fc72f14587442fb7f8f7906"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/LpcACPIEC.bin",
+      "blob": "b1795e5dd5a561b98f356a5b6af8cebf8a68ee76",
+      "blobBytes": 2612,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.LpcCrOSEC.bin",
+      "embedded": {
+        "bytes": 19692,
+        "sha256": "277ed6ce6b5f647d5dae9b06c83ed39e904974b06f95598d49f4737237974776"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/LpcCrOSEC.bin",
+      "blob": "75562b50e532445a6947c76d65ffe57933a065d2",
+      "blobBytes": 19692,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.LpcIO.bin",
+      "embedded": {
+        "bytes": 17172,
+        "sha256": "3dcf8b2bc80ff642d97c4608511a818642b5bf315ff53df3df393d043e71d101"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/LpcIO.bin",
+      "blob": "478fb9946ea603101f00e88f2d32bd03a17034c7",
+      "blobBytes": 17172,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.RyzenSMU.bin",
+      "embedded": {
+        "bytes": 38036,
+        "sha256": "0cf0fe1296c5c38f4bee0f96352b35f14d32ab97cb58fd17600646d98507d8aa"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/RyzenSMU.bin",
+      "blob": "efc55f7748e61d9c3dd4e0ad92ff3e78479e31c3",
+      "blobBytes": 38036,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.SmbusI801.bin",
+      "embedded": {
+        "bytes": 40788,
+        "sha256": "76b082a144027244fe7bbf3ca0e987e7dfa279aa87e0ccc2a6a918e10e2038e1"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/SmbusI801.bin",
+      "blob": "f44c844132c03ccc3c8648c83572f0f0b0e9c993",
+      "blobBytes": 40788,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.SmbusNCT6793.bin",
+      "embedded": {
+        "bytes": 17548,
+        "sha256": "385bd1b229faa44aefe2eb1f938ac629f6d897f1a4931dab5341b18b3bd432c1"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/SmbusNCT6793.bin",
+      "blob": "2d3bc82d735c4c832023113f96f2bd3838bdb696",
+      "blobBytes": 17548,
+      "comparison": "raw"
+    },
+    {
+      "package": "LibreHardwareMonitorLib",
+      "resource": "LibreHardwareMonitor.Resources.PawnIo.SmbusPIIX4.bin",
+      "embedded": {
+        "bytes": 37260,
+        "sha256": "3f8b44c93eb030d59fb68c6fdc6857c61313eab2b6aa0ed64595396d71bf3ea3"
+      },
+      "commit": "3d331e3370efb858411f19511373eff65a218701",
+      "directories": {
+        "LibreHardwareMonitorLib/Resources": "114e8dbe40d32013b3696c73e731cb7beadd3658",
+        "LibreHardwareMonitorLib/Resources/PawnIo": "c841c7b6e2bcbe7570caa2d8c65dcac7352d5a4e"
+      },
+      "path": "LibreHardwareMonitorLib/Resources/PawnIo/SmbusPIIX4.bin",
+      "blob": "b333612b317bd7f0d58b6819dcb70ea82c474e2c",
+      "blobBytes": 37260,
+      "comparison": "raw"
+    }
+  ],
+  "limits": [
+    "Additional notices and rights may apply. Repository notices are not a final shipping list. No corresponding source or binary rebuild verified.",
+    "PawnIo links identify vendored binaries, not their source revision or applicable obligations.",
+    "PCI header names GPL version 2 or higher or 3-clause BSD; no election made. USB match is normalized only and grant remains unresolved.",
+    "Six Microsoft embedded resources not matched here. Original 29 review records not modified."
+  ],
+  "commitVerification": {
+    "c70b735c6cec123ee8a046ac4a0bc6c606f52cf0": "unsigned",
+    "25319eae5781e75bcf141e844ceab2afe94d40ea": "unsigned",
+    "3d331e3370efb858411f19511373eff65a218701": "valid",
+    "3b47b960e0830fef344624ad5e389675d5f0a1ce": "unsigned",
+    "44525024595742ebe09023abe709df51de65009b": "unsigned",
+    "c2435c3e0f46de784341ac3ed62863ce77e117b4": "unsigned"
+  }
+}
