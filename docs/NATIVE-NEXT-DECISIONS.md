@@ -18,7 +18,9 @@
 
 主人已通过[运行时范围确认](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)允许评审并构建.NET10 LTS的新隔离候选；仅新副本的API/依赖/独立锁和必要最小兼容调整，不改采集语义。**不更改原产品项目/源/锁，不覆盖.NET8对照、旧资源或日常安装，不运行产品/桥、不安装驱动或系统运行时，不选择许可或批准发行。**
 
-.NET10候选尚未构建；接续在全新独占目录保全当前源与工具，评审框架/锁兼容性，生成新的候选锁与输出并核验完整清单。上方.NET8结果及其EOL门禁仍保持，不回写旧证据。
+上述确认当时.NET10候选尚未构建。此后在 `983c73a34be26d6623a86a5a0aa01b592ed23359` 上已完成[全新.NET10候选构建](<BRIDGE-NET10-CANDIDATE.md>)：原3C#源/项目字节不变，CLI targetnet10.0/RuntimeFrameworkVersion10.0.16，自包含非AOT/非trim/非singlefile；独立锁生成、全新locked restore、publish --no-restore均exit0。完整203文件/85,658,223 bytes，排PDB统计202/85,621,471；规范载荷SHA `C4DB44314ED471138CF2B7A633F2E2F8C4EFD02EF9C683D4575BC6F3E80099F5`，比.NET8对照多4文件/6,431,140 bytes。根代理静态全核通过，独立reviewer终态审计通过（task-19）。
+
+当前.NET10支持记录是Active LTS至2028-11-14；46共同target包项版本/hash不变，但LHM按net10依赖组和RID选择不同资产，不能保证运行行为等价。**未运行新产物、改默认或选择许可，release仍blocked**；下一关是新候选的运行/依赖/完整分发与Native整合审查，实际运行另行明确授权。上方.NET8结果及其EOL门禁仍仅作保全对照，不回写旧证据。
 
 ## 1. 确认前的桥接候选路线对照
 

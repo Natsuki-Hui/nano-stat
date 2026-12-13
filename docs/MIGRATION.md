@@ -10,6 +10,17 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## .NET10 LTS 新隔离桥候选构建（2026-12-13）
+
+按[追加授权](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)，在干净检查点 `983c73a34be26d6623a86a5a0aa01b592ed23359` 上完成[全新.NET10候选](<BRIDGE-NET10-CANDIDATE.md>)：仅源码副本/profile/独立锁/构建与静态核验，不修改产品默认，也不构成运行或发行授权。下方“.NET10尚未构建”是R19确认当时的历史状态。
+
+- 原3C#源及项目复制字节不变，无兼容补丁；以CLI一致覆盖net10.0 / Release / win-x64 / SelfContained=true / RuntimeFrameworkVersion10.0.16，AOT/trim/singlefile均false。SDK10.0.405；新目录独立生成锁→全新obj locked restore→publish --no-restore均exit0，0警告/0错误。实际runtimeconfig/deps均证明.NET10/10.0.16；未安装系统运行时。
+- [新锁](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/src/packages.lock.json>)14,198 bytes / SHA `515287F65DE52AB682E31D3839DE077AE0A796C898B661231B20F78F3BF924E5`保持稳定。46个共同target包项版本/contentHash不变；按LHM0.9.6的net10组，每target新增FileSystem.AccessControl5.0.0、移除Threading.AccessControl10.0.3。实际LHM运行资产为runtimes/win-x64/lib/net10.0，不把同包hash当运行语义等价。
+- [完整203文件](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/candidate-payload.json>)85,658,223 bytes；排PDB仅统计202/85,621,471。相对.NET8对照增加4文件/6,431,140 bytes；[规范载荷身份](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/candidate-payload-identity.txt>)SHA `C4DB44314ED471138CF2B7A633F2E2F8C4EFD02EF9C683D4575BC6F3E80099F5`，不是ZIP hash。
+- [根代理核验](<../native-prototype/.runtime/r20-net10-review-20261213-1848/candidate-verification.json>)重算全集、CSV五字段/静态版本/null、542项证据索引、源/锁/实际框架/RID资产；独立reviewer终态审计通过（task-19）。[原输入核验](<../native-prototype/.runtime/r20-net10-review-20261213-1848/old-inputs-verification.json>)确认313个非修改tracked文件、402旧载荷文件、原Rust686文件库存与当前Native EXE不变。根核验器最初argv/资产路径假设错误保留两日志，修正后exit0，非候选构建失败。
+- [当前支持记录](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/runtime-support-review.json>)列10.0.16 Active LTS至2028-11-14；不把可变官方表、编译通过或较新的TFM当作验签、安全全面审计、第三方运行/硬件或法律认证。原Rust库存97/73不是.NET10新桥完整专属分发闭包。
+- 未运行产品/桥/help/debug/smoke或测试，未认证硬件/清理/部署/Native/UI/游戏/ETW/混合DPI，未改原项目/锁/旧产物/日常安装、选择许可、生成发行ZIP或推送；R17的217/640/51仍为历史，不背书本轮.NET10。整体目标继续，release blocked。
+
 ## JIT 新隔离桥候选构建与支持风险（2026-12-13）
 
 按主人确认的B路线，在干净源码检查点 `10cd22dc4ec7ec5d7f4fb5d636a1f3fa86a2701f` 上完成[新的独占JIT桥候选](<BRIDGE-JIT-CANDIDATE.md>)；这是桥的构建/静态核验，不是已经集成或验收的完整Native便携应用。报告检查点 `3ef75c169d5868384014ce01d355ce9d6684690c` 保存后，主人另经[明确确认](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)批准仅在新候选副本中评审并迁移.NET10 LTS、建立独立锁与隔离构建；必要最小兼容调整不得改采集语义。原产品项目/源/锁、所有旧产物和日常安装保持不动，运行、安装、许可选择和发行仍未授权；新.NET10候选尚未构建。
