@@ -11,7 +11,7 @@ const script = join(repository, scriptRelative);
 const source = await readFile(script, "utf8");
 const temp = await mkdtemp(join(tmpdir(), "nanostat-package-script-"));
 const fixtureRoot = join(temp, "entry-fixture");
-for (const relative of [scriptRelative, "tools/evidence.ts", "tools/lib/paths.ts"]) {
+for (const relative of [scriptRelative, "tools/evidence.ts", "tools/lib/paths.ts", "tools/lib/net10-bridge.ts", "tools/lib/net10-bridge-data.json"]) {
   const target = join(fixtureRoot, relative);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, await readFile(join(repository, relative)), { flag: "wx" });

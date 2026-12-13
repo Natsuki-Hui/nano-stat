@@ -89,6 +89,8 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 [evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2`（新增字体完整许可/归属为必需 payload，拒绝旧策略报告） 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L433>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
 
+同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB）；同候选门禁还要求 `source.inputs` 绑定清单本身。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
+
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
 
 ```powershell

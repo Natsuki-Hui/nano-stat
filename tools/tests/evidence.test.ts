@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -237,6 +238,71 @@ test("complete synthetic structure binds without implying a real acceptance run"
   const result = validateBinding(candidate, report, HASH);
   expect(result.revision).toBe(candidate.source.revision);
   expect(result.runId).toBe(report.runId);
+});
+const inventoryPath = "tools/lib/net10-bridge-data.json";
+const manifest = readFileSync(join(import.meta.dir, "../lib/net10-bridge-data.json"));
+const bridgeManifest: typeof import("../lib/net10-bridge-data.json") = JSON.parse(manifest.toString("utf8"));
+function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): void {
+  candidate.payload = candidate.payload.filter(file => file.role !== "bridge");
+  for (const { relative, sha256, bytes } of bridgeManifest) {
+    candidate.payload.push({ path: `candidate/${relative}`, sha256, bytes, role: relative === "lhm-bridge.exe" ? "bridge" : "resource" });
+  }
+  candidate.source.inputs.push({ path: inventoryPath, sha256: new Bun.CryptoHasher("sha256").update(manifest).digest("hex"), bytes: manifest.byteLength });
+}
+// Recreate BOTH identities after edits so the ordinary report comparison alone would pass.
+function bindMatchingReport({ candidate, report }: ReturnType<typeof fixture>) {
+  report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => file);
+  report.candidateSha256 = sha256(new TextEncoder().encode(JSON.stringify(candidate)).buffer);
+  return validateBinding(candidate, report, report.candidateSha256);
+}
+test("complete synthetic NET10 bridge inventory binds to the same candidate", () => {
+  const f = fixture();
+  addNet10Bridge(f.candidate);
+  expect(bindMatchingReport(f).runId).toBe(f.report.runId);
+});
+test("NET10 bridge rejects a jointly omitted or substituted row", () => {
+  const omitted = fixture();
+  addNet10Bridge(omitted.candidate);
+  omitted.candidate.payload = omitted.candidate.payload.filter(file => file.path !== "candidate/HidSharp.dll");
+  expect(() => bindMatchingReport(omitted)).toThrow("NET10 bridge missing: HidSharp.dll");
+  const substituted = fixture();
+  addNet10Bridge(substituted.candidate);
+  substituted.candidate.payload.find(file => file.path === "candidate/lhm-bridge.dll")!.sha256 = "a".repeat(64);
+  expect(() => bindMatchingReport(substituted)).toThrow("NET10 bridge identity mismatch: lhm-bridge.dll");
+  const resized = fixture();
+  addNet10Bridge(resized.candidate);
+  resized.candidate.payload.find(file => file.path === "candidate/lhm-bridge.pdb")!.bytes++;
+  expect(() => bindMatchingReport(resized)).toThrow("NET10 bridge identity mismatch: lhm-bridge.pdb");
+});
+test("NET10 bridge rejects extra sidecars and drifted source inventory", () => {
+  const extra = fixture();
+  addNet10Bridge(extra.candidate);
+  extra.candidate.payload.push({ path: "candidate/lhm-bridge.runtimeconfig.dev.json", sha256: HASH, bytes: 1, role: "resource" });
+  expect(() => bindMatchingReport(extra)).toThrow("unexpected NET10 bridge sidecar: lhm-bridge.runtimeconfig.dev.json");
+  const duplicate = fixture();
+  addNet10Bridge(duplicate.candidate);
+  duplicate.candidate.payload.push({ ...duplicate.candidate.payload.find(file => file.role === "bridge")!, path: "candidate/assets/copy.bin", role: "resource" });
+  expect(() => bindMatchingReport(duplicate)).toThrow("unexpected NET10 bridge sidecar: assets/copy.bin");
+  const drifted = fixture();
+  addNet10Bridge(drifted.candidate);
+  drifted.candidate.source.inputs.find(file => file.path === inventoryPath)!.sha256 = HASH;
+  expect(() => bindMatchingReport(drifted)).toThrow("NET10 bridge reference missing or changed in source inputs");
+  drifted.candidate.source.inputs = drifted.candidate.source.inputs.filter(file => file.path !== inventoryPath);
+  expect(() => bindMatchingReport(drifted)).toThrow("NET10 bridge reference missing or changed in source inputs");
+});
+test("NET10 bridge recognizes each dedicated output and ignores shared legacy dependencies", () => {
+  const outputs = bridgeManifest.filter(file => file.relative.startsWith("lhm-bridge."));
+  for (const output of outputs) {
+    const f = fixture();
+    const file = f.candidate.payload.find(entry => entry.path === "candidate/lhm-bridge.exe")!;
+    file.sha256 = output.sha256.toLowerCase();
+    file.bytes = output.bytes;
+    expect(() => bindMatchingReport(f)).toThrow("NET10 bridge missing: BlackSharp.Core.dll");
+  }
+  const legacy = fixture();
+  const shared = bridgeManifest.find(file => file.relative === "HidSharp.dll")!;
+  legacy.candidate.payload.push({ path: "candidate/HidSharp.dll", sha256: shared.sha256, bytes: shared.bytes, role: "resource" });
+  expect(bindMatchingReport(legacy).runId).toBe(legacy.report.runId);
 });
 test("superseded policy 1 cannot certify the new font payload", () => {
   const { candidate, report } = fixture();

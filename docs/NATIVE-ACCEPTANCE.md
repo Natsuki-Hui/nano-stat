@@ -382,6 +382,13 @@ tools/PresentMon-LICENSE.txt
 tools/PresentMon-THIRD-PARTY.txt
 ```
 
+**已封存的 [.NET 10 隔离桥](<BRIDGE-NET10-CANDIDATE.md>)**：同候选门禁和独立便携预检都先核对[原始清单](<../tools/lib/net10-bridge-data.json>)的固定 SHA-256，清单损坏或缺失即失败。如果 payload 任意位置命中 `lhm-bridge.*` 五个发布输出（EXE、DLL、deps、runtimeconfig、PDB）之一的哈希，还要：
+
+- 逐一核对 `<assembled>` 下 **203 项**的相对路径、字节数和 SHA-256，包括 PDB。候选和观测同时漏列或替换也不通过。同候选门禁另要求 `source.inputs` 绑定清单的原始字节数和摘要。
+- 拒绝清单外的标记副本，以及根目录额外的 `lhm-bridge.*`、DLL、EXE（主程序除外）、`*.deps.json`、`*.runtimeconfig.json` 和 `*.runtimeconfig.dev.json`。这不等于能识别任意外来文件的来源。
+
+旧桥也使用部分相同的依赖 DLL（如 HidSharp），不能靠它们识别桥。五个输出哈希均未命中时只做通用 payload 检查。清单匹配不证明构建可复现、运行成功、许可完整或允许发布。
+
 **Report 必需字段**：
 
 | 字段 | 实际检查 |

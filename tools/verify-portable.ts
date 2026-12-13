@@ -4,6 +4,7 @@ import { lstat, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { REQUIRED_PAYLOAD_FILES, sha256, type FileIdentity } from "./evidence.ts";
 import { resolveContainedFile } from "./lib/paths.ts";
+import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 type Obj = Record<string, unknown>;
 type Payload = FileIdentity & { role: string };
@@ -87,6 +88,7 @@ function validatePayload(value: unknown): { files: Payload[]; assembled: string 
   for (const suffix of REQUIRED_PAYLOAD_FILES) {
     need(files.some(file => file.path === `${assembled}/${suffix}`), `missing required payload file ${suffix}`);
   }
+  validateNet10BridgePayload(assembled, files);
   return { files, assembled };
 }
 async function canonicalRepository(root: string): Promise<string> {

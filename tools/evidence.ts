@@ -2,6 +2,7 @@
 import { dirname, isAbsolute, resolve, posix } from "node:path";
 import { realpath, readdir, lstat } from "node:fs/promises";
 import { resolveContainedFile } from "./lib/paths.ts";
+import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 export const REQUIRED_CASES = [
   "bridge-source-provenance", "distribution-licenses", "locked-build-tests",
@@ -89,7 +90,7 @@ function timestamp(value: unknown, label: string): number {
   return parsed;
 }
 
-/** Pure binding validation; test fixtures here are never evidence of a real run. */
+/** Structural binding against the pinned inventory; fixtures are never evidence of a real run. */
 export function validateBinding(candidateValue: unknown, reportValue: unknown, candidateHash: string): Binding {
   const candidate = obj(candidateValue, "candidate"), report = obj(reportValue, "report");
   need(candidate.schemaVersion === 1 && report.schemaVersion === 1, "unsupported schemaVersion");
@@ -112,6 +113,7 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   }
   for (const file of payload) need(file.path.startsWith(`${assembled}/`), `payload outside assembled directory: ${file.path}`);
   for (const suffix of REQUIRED_PAYLOAD_FILES) need(payload.some(file => file.path === `${assembled}/${suffix}`), `missing required payload file ${suffix}`);
+  validateNet10BridgePayload(assembled, payload, inputs);
   const tools = obj(candidate.tools, "candidate.tools"), usedTools = obj(report.tools, "report.tools");
   for (const key of TOOL_KEYS) need(text(tools[key], key) === text(usedTools[key], key), `tool version mismatch: ${key}`);
   const observed = files(report.observedPayload, "observedPayload");
