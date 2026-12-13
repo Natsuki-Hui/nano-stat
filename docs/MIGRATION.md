@@ -20,6 +20,10 @@
 
 [上游来源审阅记录](<../native-prototype/licenses/net10-dependencies/REVIEW.json>)将封存 inventory 所列 8 个精确 nupkg 版本（10 个部署资产）与 nuspec 元数据、固定仓库提交、Git blob、部署 DLL 以及实际嵌入资源相连。9 份原样、去重的上游许可/通知原文共 421,694 字节。7 个包的源代码仓库提交已由归档 repository 元数据确定；其中包 DLL 的 `ProductVersion` 后缀与该提交一致，但不代表重建验证或源码交付验收。GitHub 报告六个固定提交中一份为 `valid`、五份为 `unsigned`，因此提交内容锚定不能替代作者身份认证。原来的 29 条阻塞记录不变，发行仍阻止。
 
+## Mono.Posix.NETStandard 来源增补（2026-12-14）
+
+[专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)已把该包精确 NuGet 归档、成功的仓库签名校验、Mono 5.8.0.127 源码 tag 与 XamarinComponents 打包 recipe 连起来；recipe 给出 Windows helper Jenkins build 46 和 Docker image digest。仍缺 NuGet 发布版本与 recipe revision 的确切绑定、Jenkins 构件来源证明、组件级许可/通知适用判定。29 项库存未改，发行保持 blocked；本轮未运行桥或产品。
+
 - 四个第三方 MPL 包在对应提交找到 MPL-2.0 原文；LHM 提交内的 12 个 PawnIo 模块各自匹配上游 blob，且第三方通知含 PawnIO.Modules 的 LGPL-2.1 正文。并非因此厘清模块来源、适用范围或发行条件。
 - PCI 数据库上游头列 GPL-2.0-or-later 或三条款 BSD；USB 数据库解压后经 CRLF→LF 正规化才匹配固定上游 Git blob。没有为 PCI 选定许可证，也没有由数据库包的 MPL 表达式推定权利。
 - Mono 三个已部署二进制仍没有确定来源；两个 NuGet URL 都重定向到可变 `master`。托管 DLL 中的 40 位十六进制字符串是编译器生成的私有实现字段名，不能当作提交号。

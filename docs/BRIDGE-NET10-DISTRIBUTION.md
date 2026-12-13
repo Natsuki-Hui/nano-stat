@@ -37,7 +37,7 @@
 |---|---|
 | BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | 本行三包的归档均声明 MPL-2.0，版权字段均为 `Florian K.`。三个包各自的 `repository commit` 与部署 DLL 的 `ProductVersion` 后缀一致，三个提交中均找到 MPL-2.0 原文。这是来源映射，不是许可证选择，也未核验构建等价。DiskInfoToolkit 的第三方原文另列 CrystalDiskInfo 作者 hiyohiyo；PCI ID 数据头给出 GPL-2.0-or-later 或三条款 BSD 两种选项，USB ID 按换行规范化后才和固定提交的上游源文件吻合，均不从父包 MPL 推定适用范围或发行权。 |
 | LibreHardwareMonitorLib 0.9.6 | 归档声明 MPL-2.0，版权字段为 `LibreHardwareMonitor`。仓库提交与 DLL 版本后缀一致；提交内找到 12 个嵌入 PawnIo 模块逐一匹配的原始 Git blob，并取得项目 LICENSE 与第三方通知（含 PawnIO.Modules 的 LGPL-2.1 正文）。这只能证明固定提交中存在相同字节；未确定这些预编译模块的来源版本、版权、具体许可适用性或通知义务。 |
-| Mono.Posix.NETStandard 1.0.0 | 包内无 license expression 或 repository commit；两个 NuGet 链接均转到可变的 `master`，不作为原文或固定版本证据。托管 DLL、MonoPosixHelper.dll、libMonoPosixHelper.dll 均未能对应到确切源码或许可正文。托管 DLL 中看似 40 位提交号的是 `<PrivateImplementationDetails>` 的字段名，不是源版本声明。 |
+| Mono.Posix.NETStandard 1.0.0 | NuGet Catalog、归档和 repository signature 已独立核实；上游 XamarinComponents 的固定配方为源码线索，明确指向 Mono 5.8.0.127、Jenkins helper build 46 和容器构建。托管 DLL 的 CodeView 路径和两个 native DLL 的构建路径标记与配方相符，但尚未证明该 recipe revision 就是发布包实际 recipe，也未取得/验证 Jenkins helper 构建件。无 license expression；仓库级 Mono LICENSE 不能单独确立三个产物的适用许可。许可适用与完整构建来源仍待审。 |
 | System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确包表达 MIT，仓库声明共同为 `dotnet/dotnet`；两个唯一提交均取得并核对仓库根和 `src/runtime` 的 MIT 原文及第三方通知。具体地，System.CodeDom 与 System.Management 共用提交 `4452502…`，System.IO.Ports 用提交 `c2435c3…`；三个部署 DLL 的 `ProductVersion` 后缀各自吻合。通知适用范围仍需审；未将框架仓库通知整体认定为三个程序集各自需随附的完整列表。三个程序集的 6 项 FxResources/ILLink 资源现已分别追溯到固定提交的源码输入，并按重建字节/资源键值比对；见[增补记录](<../native-prototype/licenses/net10-dependencies/MS-RESOURCES.json>)。 |
 
 新增的 [上游来源审阅记录](<../native-prototype/licenses/net10-dependencies/REVIEW.json>)逐包映射精确归档身份、nuspec、署名元数据、固定提交、Git tree/blob、部署 DLL 与嵌入资源；9 份按字节去重的原文（421,694 字节）分别为：[BlackSharp MPL](<../native-prototype/licenses/net10-dependencies/originals/BlackSharp-MPL.txt>)、[DiskInfoToolkit/RAMSPDToolkit MPL](<../native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt>)、[DiskInfoToolkit 通知](<../native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-NOTICES.txt>)、[LHM MPL](<../native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-MPL.txt>)、[LHM 通知](<../native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-NOTICES.txt>)、[dotnet MIT](<../native-prototype/licenses/net10-dependencies/originals/dotnet-MIT.txt>)、[dotnet 通知](<../native-prototype/licenses/net10-dependencies/originals/dotnet-NOTICES.txt>)、[runtime MIT](<../native-prototype/licenses/net10-dependencies/originals/runtime-MIT.txt>)和[runtime 通知](<../native-prototype/licenses/net10-dependencies/originals/runtime-NOTICES.txt>)。对 14 个上游原文路径的实际文件，按 Git blob SHA-1 校验；两个 dotnet 提交各自独立绑定 4 个文件，共 6 个上游固定提交。GitHub 的提交验证状态中，仅 LHM 提交为 `valid`，另 5 个报告 `unsigned`；提交哈希绑定内容，不等于已认证作者身份。上述是技术溯源证据，不是法律意见、适用范围判定或发布授权。原库存的 29 条记录保持不动。
@@ -72,6 +72,14 @@
 
 未运行候选程序集、上游代码或 MSBuild 任务。以上只证明资源可从固定输入复现，不证明整个 DLL 构建等价、签名真实性、许可适用范围或发布权。原库存的 29 条记录不变，发行仍被阻止。
 
+## Mono.Posix.NETStandard 上游来源补充（2026-12-14）
+
+[Mono 专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)绑定 NuGet registration/catalog 字段、官方 flat-container 归档、三个实际部署成员以及上游固定源码/打包配方。官方归档 2,841,603 字节；SHA-256 `FC5EB593B318FDFBB615C7D6EC29328EE52BA0AC256005CF40555E0ECD509276`，与原 inventory 的包摘要一致；catalog 的 SHA-512 contentHash 也一致。`dotnet nuget verify --all` 在 SDK 10.0.405 下报告 repository signature 验证成功，签名主体为 NuGet.org Repository by Microsoft，时间戳为 2018-10-12 11:23:32。签名证明 NuGet.org 仓库签名链下的归档完整性，不证明包内每个文件的作者/来源或许可适用范围。
+
+XamarinComponents 固定提交 `3e44b5c1c98f8196e9f31164693842246fbbc057` 的 nuspec、README、Makefile、Docker脚本和测试项目均按 Git blob 校验。配方明确使用 Mono `5.8.0.127`（tag 指向 `1eac626536b401a5eb5352db1af8c35b4b825996`）、Windows helper Jenkins build `46`、Docker 镜像摘要 `83ea0864…32dad`，并记录从 Jenkins 下载 native helper。三个部署文件与精确 NuGet 成员逐字节一致；托管 DLL 的 CodeView 指向 Mono.Posix 构建目录，两个 native DLL 暴露与配方/Windows build 路径相符的调试路径。该证据把此前“完全无来源线索”推进为可审计的源码与打包线索，但没有建立已发布包与该固定 XamarinComponents 提交之间的不可否认绑定，也没有独立取证 Jenkins build 46。不得称为可复现构建或完整来源闭环。
+
+Mono 固定源码 tag 的仓库级 `LICENSE` 已取得并按 Git blob 核对；另保存 NuGet catalog 日期对应的历史 LICENSE。其内容是覆盖多个组件/许可的仓库级汇编，不能据此替主人决定本包三个二进制的许可表达式、NOTICE/署名适用范围或分发义务。`MONO-REVIEW.json` 和 29 条原库存均保留 `review: required`；不选择许可，不解除发行阻塞。
+
 ## 如何复核
 
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
@@ -80,4 +88,4 @@
 - [采集自检](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/inventory-validation.json>)、[独立审阅转录](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)与[本轮重新计算](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)相互核对。28 个归档共 875 条目录记录；实际读取并比对 198 个部署成员和 53 个材料成员，不声称逐一验证了所有未选成员的内容或签名。
 - 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
 
-**下一步**：解决 Mono 三份二进制的确切来源和许可；审查所有通知及资源的适用范围；核实宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
+**下一步**：进一步绑定 Mono 包实际发布 recipe 与 Jenkins helper build 46 的精确输入/产物，审阅 Mono 三份二进制的许可及其他通知适用范围；审查其余通知/资源和宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。

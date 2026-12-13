@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "package": "Mono.Posix.NETStandard",
+  "version": "1.0.0",
+  "nuget": {
+    "registrationLeaf": "https://api.nuget.org/v3/registration5-gz-semver2/mono.posix.netstandard/1.0.0.json",
+    "catalog": "https://api.nuget.org/v3/catalog0/data/2018.10.12.03.26.50/mono.posix.netstandard.1.0.0.json",
+    "catalogCommitId": "15f739c9-fcb9-4fe9-8290-0d93c94af2ce",
+    "packageContent": "https://api.nuget.org/v3-flatcontainer/mono.posix.netstandard/1.0.0/mono.posix.netstandard.1.0.0.nupkg",
+    "packageBytes": 2841603,
+    "packageSha256": "FC5EB593B318FDFBB615C7D6EC29328EE52BA0AC256005CF40555E0ECD509276",
+    "packageSha512Base64": "RtGiutQZJAmajvQ0QvBvh73VJye85iW9f9tjZlzF88idLxNMo4lAktP/4Y9ilCpais0LDO0tpoICt9Hdv6wooA==",
+    "nugetContentHashBase64": "vSN/L1uaVwKsiLa95bYu2SGkF0iY3xMblTfxc8alSziPuVfJpj3geVqHGAA75J7cZkMuKpFVikz82Lo6y6LLdA==",
+    "signature": {
+      "status": "verified",
+      "type": "repository",
+      "serviceIndex": "https://api.nuget.org/v3/index.json",
+      "owners": ["Microsoft", "Xamarin"],
+      "certificateSubject": "CN=NuGet.org Repository by Microsoft, O=NuGet.org Repository by Microsoft, L=Redmond, S=Washington, C=US",
+      "certificateSha256": "0E5F38F57DC1BCC806D8494F4F90FBCEDD988B46760709CBEEC6F4219AA6157D",
+      "timestamp": "2018-10-12T11:23:32",
+      "tool": "dotnet nuget verify --all",
+      "sdk": "10.0.405",
+      "log": "../../.runtime/r36-mono/verify.log"
+    },
+    "requireLicenseAcceptance": true,
+    "licenseUrl": "https://go.microsoft.com/fwlink/?linkid=869050",
+    "projectUrl": "https://go.microsoft.com/fwlink/?linkid=869051",
+    "review": "required"
+  },
+  "upstreamRecipe": {
+    "repository": "https://github.com/xamarin/XamarinComponents",
+    "commit": "3e44b5c1c98f8196e9f31164693842246fbbc057",
+    "commitDate": "2018-02-28T16:34:21Z",
+    "paths": [
+      {"path": "XPlat/Mono.Posix/Mono.Posix.NETStandard.nuspec", "gitBlob": "1137709d1e167653e3337eb0c8a8d1eed402e5af", "bytes": 3258, "sha256": "8599cabe8479b03d03b1ee26a108bf459e8d89efd854ac12aa905dcd97d8ce33"},
+      {"path": "XPlat/Mono.Posix/README.md", "gitBlob": "524ba13b9f272782a5ccea573a1198ed97101f26", "bytes": 1550, "sha256": "b42921cf959a1b1a47dd8ef5164a8dfbb5586bcf908838f35c6f09b7d3d4d3ab"},
+      {"path": "XPlat/Mono.Posix/Makefile", "gitBlob": "93d8d6c9f561bb2e7df541d2ed20defd46808666", "bytes": 7438, "sha256": "21a63d817a8381b0b213676298cc46000e773c40bbad007aef7f3560f4bab6fe"},
+      {"path": "XPlat/Mono.Posix/dockerbuild.sh", "gitBlob": "db7962eeb4c35011c724a19f85608b420f87626c", "bytes": 585, "sha256": "ab8c58b01e15e6f992cb920be905318d756bcaa111a71a5798ea98b201521c11"},
+      {"path": "XPlat/Mono.Posix/Test/Mono.Posix.NETStandard.Test-netstandard_2_0.csproj", "gitBlob": "e63176a912ed8750098fad622fe873bd0c959acd", "bytes": 550, "sha256": "72a4022824e8f10d9cf834fe8642988fc7f542ea4468d0ae0c31b6f7d0a67342"}
+    ],
+    "buildInputs": {
+      "monoRelease": "5.8.0.127",
+      "monoTagCommit": "1eac626536b401a5eb5352db1af8c35b4b825996",
+      "windowsHelperJenkinsBuild": 46,
+      "dockerPullTarget": "microsoft/dotnet@sha256:83ea086418516a9b6311acf393f1474d241015902b380ac7c3dfe90f32b72dad",
+      "packageVersion": "1.0.0"
+    },
+    "observedOutputs": [
+      {"path": "Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "be0215d90462adbae5f03d6e5c3a969c9842a866b013df7a395769c5c352fa7e", "pdbPath": "/hostdir/monorepo/mcs/class/Mono.Posix/obj/Release/netstandard2.0/Mono.Posix.NETStandard.pdb"},
+      {"path": "MonoPosixHelper.dll", "bytes": 87600, "sha256": "a57141b26d6ea3326b165bdcb15ca2bcd34737370f52358e12ffc8df41b92c62", "pdbPath": "D:\\j\\workspace\\build-package-win-mono\\2017-10\\msvc\\build\\sgen\\x64\\bin\\Release\\MonoPosixHelper.pdb"},
+      {"path": "libMonoPosixHelper.dll", "bytes": 1495800, "sha256": "b16f77c155a36559a44da32e17e0bf63d899db0bb48c6590bc8eba7bb0ff87a8", "sourcePathMarker": "/cygdrive/d/j/workspace/build-package-win-mono/2017-10/support"}
+    ],
+    "jenkinsArtifactVerification": {
+      "artifactPattern": "https://xamjenkinsartifact.blob.core.windows.net/ng-extract-libmonoposixhelper/46/results/win-7-x64/{libMonoPosixHelper.dll,MonoPosixHelper.dll}",
+      "status": "unverified",
+      "attempt": "2026-12-14",
+      "error": "Invoke-WebRequest: Received an unexpected EOF or 0 bytes from the transport stream.",
+      "note": "The package files were verified against the official NuGet archive; no Jenkins file was obtained or independently matched."
+    },
+    "assessment": "Recipe and source revision are strong provenance leads. They do not prove byte-for-byte binary reproducibility, that the exact recipe revision produced this NuGet package, or that every file in the archive derives from the same build. Jenkins build 46 artifact retrieval / provenance was not independently verified.",
+    "review": "required"
+  },
+  "license": {
+    "nuspecExpression": null,
+    "review": "required",
+    "reason": "The fixed Mono LICENSE is a repository-wide compilation of licenses and notices; it does not by itself map the three distributed binaries to an applicable license or settle downstream obligations. No license has been selected.",
+    "monoLicenseAtSource": {"commit": "1eac626536b401a5eb5352db1af8c35b4b825996", "path": "LICENSE", "gitBlob": "71bfc9eb4ce92efb3aaefacf0a417e558faf3901", "bytes": 73480, "sha256": "b9c18de6ef820b23a9e9db3bddc3820fb42a10bfd90006cd48235f9943827f71"},
+    "monoLicenseAtPackageDate": {"commit": "f546b95edfecad4854ea8fe22b2c3264360eb15a", "path": "LICENSE", "gitBlob": "39d9ac1c111d1d961f57991c4660c4ed2ce84a9c", "bytes": 73496, "sha256": "3b40a54878b5ac2767a764bd082f8772ab27c03b9da9c7328c4c4935725556f7"}
+  },
+  "evidence": "../../.runtime/r36-mono"
+}
