@@ -2,7 +2,13 @@
 
 本页基于本地检查点 `713631bcbcb950da174d1bb95a16580cf0cdd27f`。**只整理决策，不替主人选择、不改变默认项目、不授权运行或发行。**
 
-## 1. 先决定桥接候选路线
+## 主人后续确认：B 新隔离候选
+
+主人已通过本轮确认问题选择 **B：JIT 新隔离候选**。授权仅限新的独占目录里的源码准备与隔离构建；**不改变产品默认项目/原锁，不覆盖旧资源或日常安装，不运行任何产品/桥，不安装驱动或系统运行时，不选择许可证或批准发行**。
+
+[确认记录](<../native-prototype/.runtime/r18-decisions-20261213-1128/owner-choice.json>)保留问题ID、选项与边界。下方及此前[核验](<../native-prototype/.runtime/r18-decisions-20261213-1128/verification.json>)的“未选路线”是确认前的历史状态，不回写旧证据；新候选仍未构建。接续工作：固定当前源/工具/旧产品锁，在新候选副本中使用独立JIT锁与输出路径，核验完整发布清单；实际运行另行明确授权。
+
+## 1. 确认前的桥接候选路线对照
 
 当前 [项目声明](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍为 AOT；开发资源中的 [保全旧桥](<../native/app/lhm-bridge.exe>)来源未与新源码闭合。它与新 AOT、JIT 诊断产物是不同对象，不能混用证明。
 
@@ -32,4 +38,4 @@
 
 [R18核验](<../native-prototype/.runtime/r18-decisions-20261213-1128/verification.json>)绑定当前主程序 **17,308,672 bytes / SHA-256 `3F59A651E44E8DBBC003467A3D5B8EFDC8969122C7E4EC9072C13E55A1088D8F`** 与库存 SHA-256 `0C7788ED62C7DA32660A15C4CCD133C9853E190532F82F7CA60904C7C9A8F594`，核对308个非本轮修改的tracked文件和新资料；不是新的编译、同期捕获或运行认证。最近 [原生217/0/3 ignored](<../native-prototype/.runtime/r17-path-identity-20261213-1044/cargo-test.log>)、[Bun640/1 skipped/0/1379 assertions](<../native-prototype/.runtime/r17-path-identity-20261213-1044/bun-test.log>)及 [51项资源检查](<../native-prototype/.runtime/r17-path-identity-20261213-1044/assets.json>)均是R17历史结果，不冒充本轮新测。
 
-整体迁移目标继续；AOT/许可、真实UI/游戏/混合DPI/独立副本运行与回滚验收未放行。下一步请主人明确 **A或B**；没有选择不视为更改路线或运行许可。
+整体迁移目标继续；AOT/许可、真实UI/游戏/混合DPI/独立副本运行与回滚验收未放行。主人现已选择 **B的新隔离候选源码/构建路线**；这不改变产品默认，不构成任何新增运行、安装或发行许可。

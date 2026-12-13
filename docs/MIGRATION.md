@@ -12,7 +12,7 @@
 
 ## 桥接候选路线与精确许可审阅（2026-12-13）
 
-以检查点 `713631bcbcb950da174d1bb95a16580cf0cdd27f` 为基点，只读整理[下一步决策](<NATIVE-NEXT-DECISIONS.md>)；不自动改变已批准的 AOT 默认路线、choices 或运行权限。
+以检查点 `713631bcbcb950da174d1bb95a16580cf0cdd27f` 为基点，只读整理[下一步决策](<NATIVE-NEXT-DECISIONS.md>)；不自动改变已批准的 AOT 默认路线、choices 或运行权限。资料检查点 `21d4830ae52877bcd557fa206d36acf6007eef4a` 保存后，主人通过[明确确认](<../native-prototype/.runtime/r18-decisions-20261213-1128/owner-choice.json>)选择 **B：JIT 新隔离候选**，仅授权后续新独占目录中的源码准备/隔离构建；不更改产品默认项目/原锁，不运行产品/桥、不覆盖旧资源或日常安装、不安装驱动/系统运行时、不选择许可证或批准发行。下方“等待选择”与原核验记录保留为确认前历史，新候选尚未构建。
 
 - [桥接对照复核](<BRIDGE-NEXT-CHOICE.md>)确认当前五输入与旧同源构建一致，JIT 199文件和最终 AOT 四文件当前 bytes/hash 不变。排PDB为 JIT 198文件/79,191,615 bytes 对旧 AOT 3文件/11,101,992 bytes（7.1331×）；旧一次约25秒EOF退出0的JIT观察不证明资源释放或完整兼容性，授权已消费。A保留AOT隔离修补与B建立JIT新隔离候选均等待主人选择，不修改日常安装或原资源。
 - [67包人类清单](<LICENSE-CHOICE-REVIEW.md>)和[无损机器清单](<../native-prototype/licenses/review-inputs/CHOICE-REVIEW.json>)保留全部原组件/157旧choices映射、127原生与70补充记录；10个原表达式组，67包原选择仍为null且无choices映射项。纯MIT/Apache两组56包中的47包仅有同原生记录的固定短语/copyright信号，9包无原生记录且有未审补充；不是完整正文/适用/归属或批量安全选择证明，另11包的其它表达式/AND条件不能被合并。
