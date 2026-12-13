@@ -1,0 +1,59 @@
+# .NET 10 隔离桥：分发来源与许可待审项
+
+**203 个文件均能对应到本机来源；发行仍被阻止。** 这里核对的是[隔离构建](<BRIDGE-NET10-CANDIDATE.md>)的完整输出（含 PDB，85,658,223 字节），不是已集成的 Native 便携应用。核验基点 `1474ae23bcaed840216f0d482574b1aa993abc0c`，构建源码基点 `983c73a34be26d6623a86a5a0aa01b592ed23359`。本次没有重建或运行桥。
+
+## 文件从哪里来
+
+| 来源 | 文件数 | 已核实的范围 |
+|---|---:|---|
+| Microsoft.NETCore.App.Runtime.win-x64 10.0.16 | 187 | 发布文件、解包缓存和精确 nupkg 成员的长度及 SHA-256 一致 |
+| 9 个 NuGet 包 | 11 | 同上，另核对实际 win-x64 资产；Mono 包提供 1 个托管文件和 2 个原生辅助文件 |
+| 项目托管 DLL | 1 | 发布文件与 bin、obj 输出一致 |
+| apphost、PDB、deps、runtimeconfig | 4 | 对应本次生成输出；未重新执行生成过程，也未复现模板变换 |
+
+前三行共 199 项，对应 [deps](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/final/publish/lhm-bridge.deps.json>)。其余 4 项同样纳入[完整清单](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/candidate-payload.json>)。12 条顶层记录是 9 个包、运行时包、宿主模板包和项目；另有 18 个未部署的锁定包，不能把锁中每一项都算成分发文件。
+
+**更正旧构建报告的“无 runtime 资产”说法。** [还原结果](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/final/obj/project.assets.json#L1570-L1582>)中 `System.IO.FileSystem.AccessControl` 5.0.0 有 Windows runtime 候选，但最终没有作为包节点进入 deps。实际发布的 FileSystem 和 Threading 两个 AccessControl DLL 都来自 10.0.16 运行时包。包内有候选与发布时选中是两件事。
+
+## 20 项嵌入资源：封存摘要勘误
+
+[原摘要第 40 行](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/collection-01/review-summary.json#L40>)误将 18 项归给 LHM。按[资源逐行记录](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/collection-01/EMBEDDED.json>)、实际 PE 元数据、资源区和保留原字节核对，正确分布如下。终态库存的 20 行正确，不回写封存原件。
+
+| 所在程序集 | 数量 | 内容 |
+|---|---:|---|
+| LibreHardwareMonitorLib | 12 | PawnIo 模块 |
+| DiskInfoToolkit | 2 | 压缩的 PCI、USB ID 数据库 |
+| System.CodeDom、System.IO.Ports、System.Management | 各 2，共 6 | 各一份 FxResources 资源和 ILLink 替换描述 |
+
+这些资源已包含在 5 个文件内，不能再加到 203 上。所在程序集不等于版权归属；尤其不能由父包表达式推定 PawnIo 或数据库的许可。
+
+## 哪些材料还缺
+
+[材料清单](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/collection-01/MATERIALS.json>)有 90 条引用（53 条归档成员、33 条本地文件、4 条候选源码副本），按原始内容去重后 65 份。包含元数据和附录，不是 65 份许可证。独立审阅未发现孤立、重复或悬空的引用 ID。
+
+下表 **8 个已部署包**的本机精确 nupkg 内未找到主许可正文。这个判断仅适用于所核归档，不表示上游没有提供授权。
+
+| 包及精确版本 | 还需确认 |
+|---|---|
+| BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | MPL-2.0 表达式对应的正文、对应源码和 Florian K. 署名；数据库另审 |
+| LibreHardwareMonitorLib 0.9.6 | MPL-2.0 正文、对应源码和 LibreHardwareMonitor 署名；12 个 PawnIo 模块的来源与权利另审 |
+| Mono.Posix.NETStandard 1.0.0 | 旧许可 URL 不能代替正文；分别核实托管文件和两个原生辅助文件的来源、许可和署名 |
+| System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确版本的正文、第三方通知和资源适用范围，不从框架包直接套用 |
+
+另需分别审阅：
+
+- **已收原件**：HidSharp 2.6.4 的 `material-0004` 包含 James F. Bellinger 署名与 Apache 2.0 第 4 节，仍需判断通知义务。运行时包的 `material-0052` 和 `material-0053` 分别保留许可正文与 83,209 字节第三方通知；MIT 表达式不替代通知。
+- **宿主模板**：已核实本机 Microsoft.NETCore.App.Host.win-x64 10.0.16 模板身份；本机未找到相应 nupkg，缺精确包的许可、通知与 nuspec。SDK 根目录材料只作附录。宿主模板不等于生成后的 apphost。
+- **项目与交付**：核实生成文件、PDB 分发范围、项目版权及对应源码交付。保留 Evan Lau 与维护者 Hui 的不同角色。历史 MPL 模板不是精确版本的包内原件。
+
+[终态库存](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/collection-01/inventory-final.json>)有 **29 条待审记录**：10 条许可或通知适用性、8 条包内主正文缺失、4 条对应源码及署名待核，另 7 条分别涉及 PawnIo、数据库、未知许可表达式、Mono 文件来源、项目输出、宿主材料、模板变换。记录会交叉，不是 29 个独立法律缺陷。此前 [Rust 许可审阅](<LICENSE-CHOICE-REVIEW.md>)的 97 条阻塞、73 个组件属于另一范围，不能替代或简单相加。
+
+## 如何复核
+
+下列链接指向本机保全目录；本次 Git 检查点只保存文档，不含本地缓存、二进制或原始证据。全新检出不能凭本文还原这些材料。
+
+- [停写记录](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/stop-write.json>)绑定库存 810,571 字节，SHA-256 `67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618`。[证据索引](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/evidence-index.json>)覆盖 107 个文件、5,752,095 字节，另有索引本身和停写记录，共 109 个文件。
+- [采集自检](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/inventory-validation.json>)、[独立审阅转录](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)与[本轮重新计算](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)相互核对。28 个归档共 875 条目录记录；实际读取并比对 198 个部署成员和 53 个材料成员，不声称逐一验证了所有未选成员的内容或签名。
+- 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
+
+**下一步**：按精确版本补齐正文、宿主材料及嵌入资源来源，将源码、版权和通知映射到实际交付物。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。

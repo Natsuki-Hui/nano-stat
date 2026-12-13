@@ -10,6 +10,14 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## .NET 10 隔离桥分发来源复核（2026-12-13）
+
+[分发来源与许可待审项](<BRIDGE-NET10-DISTRIBUTION.md>)覆盖 203 个文件、85,658,223 字节。187 个运行时包文件和 9 个包的 11 个文件与精确归档成员一致；项目 DLL 和其余 4 个生成输出与构建目录一致，未重放生成过程。FileSystem.AccessControl 5.0.0 有 runtime 候选，但实际发布的 DLL 来自运行时包。
+
+- [独立复核](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)发现封存摘要错误：20 项嵌入资源中 LHM 占 12 项，DiskInfoToolkit 占 2 项，三个微软程序集各占 2 项。逐行库存正确，未改封存原件。
+- [材料核验](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)覆盖 90 条引用、65 份去重原件。8 个已部署包的精确归档中未见主许可正文；宿主材料、对应源码、资源来源与通知仍待审。29 条记录不是法律缺陷数，也不与 Rust 的 97 条相加。
+- 本轮只复核材料并记录结果。未执行产品、桥或测试，未修改默认项目、锁、候选或日常安装，未选择许可、生成发行 ZIP 或推送。**发行仍被阻止。**
+
 ## .NET10 LTS 新隔离桥候选构建（2026-12-13）
 
 按[追加授权](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)，在干净检查点 `983c73a34be26d6623a86a5a0aa01b592ed23359` 上完成[全新.NET10候选](<BRIDGE-NET10-CANDIDATE.md>)：仅源码副本/profile/独立锁/构建与静态核验，不修改产品默认，也不构成运行或发行授权。下方“.NET10尚未构建”是R19确认当时的历史状态。
