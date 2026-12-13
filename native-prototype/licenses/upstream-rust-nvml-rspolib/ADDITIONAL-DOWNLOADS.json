@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 3242,
+      "sha256": "0af08b2c21e74cfdd304a225f3f0236efc1f6e0479137caf52f8234c2545d769",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:46.499471+00:00"
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 20045,
+      "sha256": "951b65e20eaef3648606e6ed4d91afa84d7615f1796590853616822db77742b6",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:47.091263+00:00"
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 2394,
+      "sha256": "90db458a476a8a281db32c5580454408bbc55541dd3811ce20fa819a766aba9b",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:47.607437+00:00"
+    }
+  ],
+  "execution": "none"
+}

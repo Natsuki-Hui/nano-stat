@@ -10,6 +10,14 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## NVML / rspolib 来源补充与当前许可阻塞（2026-12-13）
+
+本轮在此前 OpenGL/Lyon review-only 输入上新增 NVML 两个精确包与 rspolib 一个精确包的固定 commit 原文和源包对照，不动原有 choice、不自动选许可。完整边界见 [NVML/Rspolib 材料报告](<RUST-NVML-RSPOLIB-MATERIALS.md>)和 [当前许可库存第 13 节](<RUST-LICENSE-BASELINE.md#L356>)。
+
+- 缓存 `.crate` 哈希均匹配 Cargo.lock；113 个归档普通成员逐字节等于 registry 展开树。12 个固定上游文件与归档作精确或换行规范化比较；NVML manifests 原字节 CRLF/LF 不同但 TOML/统一换行内容相等，rspolib 原始 manifest bytes 一致。不宣称整个 crates.io 包与 Git commit 全树等价。
+- 新隔离 supplement 为 15 个包/100 条引用/71 个去重文件，哈希 `6E0BB2CC85609F849ECD6285A7A0C759243C4EAF37B58E52550541B0663ED53E`；write/check 均按预期 blocked。当前许可库存 322 构建组件上界、**97 条阻塞 / 73 个组件**：67 OR 未决、15 外部正文待审、15 适用范围/归属待审；缺正文候选数为 0，但外部材料不等于法律/发行许可。
+- NVML sys 根正文适用仍未知，NVIDIA header 与 wrapper 中复制 NVIDIA 文档的来源义务仍待审；rspolib Polib 移植与 Django 标记 fixture 仍待审。未运行产品/桥/硬件，未重建 Cargo、改 choices、安装或推送。
+
 ## 固定 OpenGL / Lyon 来源与许可库存增量（2026-12-13）
 
 本轮只把此前已保存的固定上游材料接入许可收集器的**新、隔离、review-only**输入/快照；不运行产品或扩大此前单次 JIT 桥授权。来源细节见 [OpenGL / Lyon 材料审阅](<RUST-GL-LYON-MATERIALS.md>)、[最终核验清单](<../native-prototype/licenses/upstream-rust-gl-lyon/FINAL-VERIFICATION.json>)与[补充输入](<../native-prototype/licenses/review-inputs/RUST-REVIEW-SUPPLEMENT.json>)。

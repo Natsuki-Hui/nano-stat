@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "status": "fixed-external-review-material-only-blocked",
+  "records": [
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 1067,
+      "sha256": "877160c91906b0f08812fb90ed34b77f2810f262ce66c745c0be3590e36f6953",
+      "retrieved_at": "2026-12-12T17:11:46.659580+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 11355,
+      "sha256": "e70785c8a3c78593f88a142d254d17dcbf00ded0a7c67e17dc5d9d0fe4d49f7a",
+      "retrieved_at": "2026-12-12T17:11:47.244060+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 74,
+      "sha256": "278dbc1bd868be83e381da034eddaf59df180e0239351fdb96bf1673d91f649f",
+      "retrieved_at": "2026-12-12T17:11:47.808775+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/README.md",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/README.md",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 4476,
+      "sha256": "0e95a7e57235669c34c36b6227db1f6768763b1244ea24ccf468c05d9199d7ad",
+      "retrieved_at": "2026-12-12T17:11:48.361545+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 987,
+      "sha256": "6611a6ab0b9e2dd8bb5b1e00c16cb9ae234af6f2ee138af917a5af8fc56ce471",
+      "retrieved_at": "2026-12-12T17:11:48.934538+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 39114,
+      "sha256": "a140c87e6ac585d0736e2b68a52336ac81ea7076c3580e5e5f12a8dfe41a2fa1",
+      "retrieved_at": "2026-12-12T17:11:49.577176+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 577,
+      "sha256": "f99ac2fcaf9309f0c7bf356943bd427f17307859ca9bfa4726275772e0a571b5",
+      "retrieved_at": "2026-12-12T17:11:50.103291+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 3250,
+      "sha256": "95fb94487a26c2f5cda10b68d8f7991ea674e947d677f3b4dbc09501b4bd1fb1",
+      "retrieved_at": "2026-12-12T17:11:50.620691+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 2843,
+      "sha256": "4dafe10ddd05000e00c0128a3417da9197cd48ccf271e7cda91877b30e6c4683",
+      "retrieved_at": "2026-12-12T17:11:51.182589+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 332853,
+      "sha256": "375198efbce4c2caaeacd19dc69d2dd8bb7fcf1917cba3c68bdb1830b9c917ee",
+      "retrieved_at": "2026-12-12T17:11:52.273252+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 2538,
+      "sha256": "e3be407206337407679561532132d5cb5c70d44b843a1306615f5a432cd9db14",
+      "retrieved_at": "2026-12-12T17:11:52.840674+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 540550,
+      "sha256": "6e912f0a3c01a72b339b4f572f61b1af43c32d4feb58f4667892c91857e81710",
+      "retrieved_at": "2026-12-12T17:11:54.260191+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 1085,
+      "sha256": "4fe9b5fce8fd028261959d039d19ef66182be088ab48ffa97dbeaef7b35e39c3",
+      "retrieved_at": "2026-12-12T17:11:54.813276+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/Cargo.toml",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/Cargo.toml",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 87,
+      "sha256": "530e461673d2a8331d1f28d09a81d38906700ac301a8e54b932eb39191ba8cd0",
+      "retrieved_at": "2026-12-12T17:11:55.302143+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/README.md",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/README.md",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 1357,
+      "sha256": "9c28a9247a919984f63ba97f68ded3089943d5495f3dc6277778f0b4cd3ed624",
+      "retrieved_at": "2026-12-12T17:11:55.904331+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/Cargo.toml",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/Cargo.toml",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 596,
+      "sha256": "1b100c18b4b00dcc70b0db703a5ce1f9e4789c4b4da5e5068ed2da62bca241ba",
+      "retrieved_at": "2026-12-12T17:11:56.409919+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/lib.rs",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/lib.rs",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 3442,
+      "sha256": "2338772b1438481eb051a1f242f9d12599074373584a118308867d3d0f73d32b",
+      "retrieved_at": "2026-12-12T17:11:56.977774+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/poparser.rs",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/poparser.rs",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 60220,
+      "sha256": "37c894c2a6adc773ac35bcd065122fadc2bd12af45ca6101210403eac5a93abc",
+      "retrieved_at": "2026-12-12T17:11:58.263804+00:00",
+      "response_status": 200
+    },
+    {
+      "path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+      "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "bytes": 3242,
+      "sha256": "0af08b2c21e74cfdd304a225f3f0236efc1f6e0479137caf52f8234c2545d769",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:46.499471+00:00"
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 20045,
+      "sha256": "951b65e20eaef3648606e6ed4d91afa84d7615f1796590853616822db77742b6",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:47.091263+00:00"
+    },
+    {
+      "path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+      "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "bytes": 2394,
+      "sha256": "90db458a476a8a281db32c5580454408bbc55541dd3811ce20fa819a766aba9b",
+      "response_status": 200,
+      "retrieved_at": "2026-12-12T17:14:47.607437+00:00"
+    }
+  ],
+  "packages": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper@0.10.0",
+      "name": "nvml-wrapper",
+      "version": "0.10.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "0c9bff0aa1d48904a1385ea2a8b97576fbdcbc9a3cfccd0d31fe978e1c4038c5",
+      "crate": {
+        "path": "D:\\DevTools\\cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\nvml-wrapper-0.10.0.crate",
+        "bytes": 77841,
+        "sha256": "0c9bff0aa1d48904a1385ea2a8b97576fbdcbc9a3cfccd0d31fe978e1c4038c5"
+      },
+      "crate_manifest_sha256": "6ccca9b59876d0b9ceb06783ef1af87e9e99bda245ba9a8ea504789a720324eb",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "upstream_crate_path": "nvml-wrapper",
+      "cargo_vcs_info": null,
+      "archive_regular_members_equal_to_cache": 38,
+      "archive_license_body_files": [],
+      "original_manifest_bytes_equal": false,
+      "original_manifest_parsed_equal": true,
+      "original_manifest_line_ending_comparison_equal": true,
+      "original_manifest_upstream": {
+        "bytes": 987,
+        "sha256": "6611a6ab0b9e2dd8bb5b1e00c16cb9ae234af6f2ee138af917a5af8fc56ce471",
+        "crlf": 0
+      },
+      "original_manifest_archive": {
+        "bytes": 1020,
+        "sha256": "d0fcd2a9ef788d42a6d0ad92fb250ca6497701bb5c7cca7d392f19aa4f9779f4",
+        "crlf": 33
+      },
+      "direct_upstream_archive_matches": [
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/README.md",
+          "crate_path": "README.md",
+          "upstream_sha256": "0e95a7e57235669c34c36b6227db1f6768763b1244ea24ccf468c05d9199d7ad",
+          "archive_sha256": "30941b7eef98e0a8746aec9da630942fb0b30f5989f5582de84cb3cc295ce905",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 110
+        },
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs",
+          "crate_path": "src/lib.rs",
+          "upstream_sha256": "a140c87e6ac585d0736e2b68a52336ac81ea7076c3580e5e5f12a8dfe41a2fa1",
+          "archive_sha256": "ca1045cc44f008ad97860776fe7d234685e3043dfb0fff9c4ffff60a483fd74c",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 1242
+        }
+      ],
+      "upstream_full_tree_equality": "not verified",
+      "legal_applicability": "review required"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper-sys@0.8.0",
+      "name": "nvml-wrapper-sys",
+      "version": "0.8.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "698d45156f28781a4e79652b6ebe2eaa0589057d588d3aec1333f6466f13fcb5",
+      "crate": {
+        "path": "D:\\DevTools\\cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\nvml-wrapper-sys-0.8.0.crate",
+        "bytes": 37707,
+        "sha256": "698d45156f28781a4e79652b6ebe2eaa0589057d588d3aec1333f6466f13fcb5"
+      },
+      "crate_manifest_sha256": "004ede8e0309626228be2c7cd934f87249aef9d74dc82ff439313d2394fb340e",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "upstream_crate_path": "nvml-wrapper-sys",
+      "cargo_vcs_info": null,
+      "archive_regular_members_equal_to_cache": 7,
+      "archive_license_body_files": [],
+      "original_manifest_bytes_equal": false,
+      "original_manifest_parsed_equal": true,
+      "original_manifest_line_ending_comparison_equal": true,
+      "original_manifest_upstream": {
+        "bytes": 577,
+        "sha256": "f99ac2fcaf9309f0c7bf356943bd427f17307859ca9bfa4726275772e0a571b5",
+        "crlf": 0
+      },
+      "original_manifest_archive": {
+        "bytes": 600,
+        "sha256": "d737fcd71299257beb2197b4f9448f9c9b5ddff981e543fea7f497c478e66bce",
+        "crlf": 23
+      },
+      "direct_upstream_archive_matches": [
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md",
+          "crate_path": "README.md",
+          "upstream_sha256": "95fb94487a26c2f5cda10b68d8f7991ea674e947d677f3b4dbc09501b4bd1fb1",
+          "archive_sha256": "b899363be8cb287fba487589c5e0ffc0fe31ebe6510f6f78d8da6e2f682eea0e",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 79
+        },
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs",
+          "crate_path": "src/lib.rs",
+          "upstream_sha256": "4dafe10ddd05000e00c0128a3417da9197cd48ccf271e7cda91877b30e6c4683",
+          "archive_sha256": "b8f39baedb9456dacd5c8ffd30d1d5ed70452d8ec4a47b09b18ea17ed9f71f4e",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 71
+        },
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs",
+          "crate_path": "src/bindings.rs",
+          "upstream_sha256": "375198efbce4c2caaeacd19dc69d2dd8bb7fcf1917cba3c68bdb1830b9c917ee",
+          "archive_sha256": "138eb890a59086f51a24cb3dd3ada3ce40314937d9807c54a06dc7f7e5b5ce25",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 8494
+        },
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh",
+          "crate_path": "gen_bindings.sh",
+          "upstream_sha256": "e3be407206337407679561532132d5cb5c70d44b843a1306615f5a432cd9db14",
+          "archive_sha256": "161e8f6970a82e3ef38bf74b6fc82006d95d83f08f7018934c43d085e38ab67b",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 78
+        },
+        {
+          "upstream_path": "nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+          "crate_path": "CHANGELOG.md",
+          "upstream_sha256": "0af08b2c21e74cfdd304a225f3f0236efc1f6e0479137caf52f8234c2545d769",
+          "archive_sha256": "d46a2bb643988d5a04b39d508601828833d7482dd5dc3529831e4b5232447f53",
+          "bytes_equal": false,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 111
+        }
+      ],
+      "upstream_full_tree_equality": "not verified",
+      "legal_applicability": "review required"
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rspolib@0.1.2",
+      "name": "rspolib",
+      "version": "0.1.2",
+      "declared_license": "MIT",
+      "lock_checksum": "4fda9a7796aff63a7b1b39ccc93fffaaf65e20042984b4843041a49ca4677535",
+      "crate": {
+        "path": "D:\\DevTools\\cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\rspolib-0.1.2.crate",
+        "bytes": 54704,
+        "sha256": "4fda9a7796aff63a7b1b39ccc93fffaaf65e20042984b4843041a49ca4677535"
+      },
+      "crate_manifest_sha256": "d88570bb2dc60c92c68eb7ac5987f52a60d613bad9ec1c2c67010b5b492b34d7",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "upstream_crate_path": "rust",
+      "cargo_vcs_info": {
+        "git": {
+          "sha1": "8170d99ebad29d894712ccb3dc6d0be2198d3055"
+        },
+        "path_in_vcs": "rust"
+      },
+      "archive_regular_members_equal_to_cache": 68,
+      "archive_license_body_files": [],
+      "original_manifest_bytes_equal": true,
+      "original_manifest_parsed_equal": true,
+      "original_manifest_line_ending_comparison_equal": true,
+      "original_manifest_upstream": {
+        "bytes": 596,
+        "sha256": "1b100c18b4b00dcc70b0db703a5ce1f9e4789c4b4da5e5068ed2da62bca241ba",
+        "crlf": 0
+      },
+      "original_manifest_archive": {
+        "bytes": 596,
+        "sha256": "1b100c18b4b00dcc70b0db703a5ce1f9e4789c4b4da5e5068ed2da62bca241ba",
+        "crlf": 0
+      },
+      "direct_upstream_archive_matches": [
+        {
+          "upstream_path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/README.md",
+          "crate_path": "README.md",
+          "upstream_sha256": "9c28a9247a919984f63ba97f68ded3089943d5495f3dc6277778f0b4cd3ed624",
+          "archive_sha256": "9c28a9247a919984f63ba97f68ded3089943d5495f3dc6277778f0b4cd3ed624",
+          "bytes_equal": true,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 0
+        },
+        {
+          "upstream_path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/lib.rs",
+          "crate_path": "src/lib.rs",
+          "upstream_sha256": "2338772b1438481eb051a1f242f9d12599074373584a118308867d3d0f73d32b",
+          "archive_sha256": "2338772b1438481eb051a1f242f9d12599074373584a118308867d3d0f73d32b",
+          "bytes_equal": true,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 0
+        },
+        {
+          "upstream_path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/poparser.rs",
+          "crate_path": "src/poparser.rs",
+          "upstream_sha256": "37c894c2a6adc773ac35bcd065122fadc2bd12af45ca6101210403eac5a93abc",
+          "archive_sha256": "37c894c2a6adc773ac35bcd065122fadc2bd12af45ca6101210403eac5a93abc",
+          "bytes_equal": true,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 0
+        },
+        {
+          "upstream_path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+          "crate_path": "src/file/mofile.rs",
+          "upstream_sha256": "951b65e20eaef3648606e6ed4d91afa84d7615f1796590853616822db77742b6",
+          "archive_sha256": "951b65e20eaef3648606e6ed4d91afa84d7615f1796590853616822db77742b6",
+          "bytes_equal": true,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 0
+        },
+        {
+          "upstream_path": "rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+          "crate_path": "tests-data/all.po",
+          "upstream_sha256": "90db458a476a8a281db32c5580454408bbc55541dd3811ce20fa819a766aba9b",
+          "archive_sha256": "90db458a476a8a281db32c5580454408bbc55541dd3811ce20fa819a766aba9b",
+          "bytes_equal": true,
+          "line_ending_comparison_equal": true,
+          "upstream_crlf": 0,
+          "archive_crlf": 0
+        }
+      ],
+      "upstream_full_tree_equality": "not verified",
+      "legal_applicability": "review required"
+    }
+  ],
+  "raw_files": 21,
+  "raw_bytes": 1032152,
+  "archive_members_equal_to_cache": 113,
+  "direct_file_matches": 12,
+  "original_manifests_byte_equal": 1,
+  "original_manifests_parsed_and_lf_comparison_equal": 3,
+  "supplement": {
+    "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\RUST-REVIEW-NVML-RSPOLIB.json",
+    "bytes": 52954,
+    "sha256": "6e0bb2cc85609f849ecd6285a7a0c759243c4eaf37b58e52550541b0663ed53e",
+    "packages": 15,
+    "references": 100,
+    "unique_paths": 71
+  },
+  "execution": "none",
+  "upstream_full_trees": "not compared",
+  "distribution": "blocked"
+}

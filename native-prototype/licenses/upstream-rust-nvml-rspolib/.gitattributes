@@ -1,0 +1,4 @@
+* -text -filter -ident -working-tree-encoding
+**/* -text -filter -ident -working-tree-encoding
+nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h whitespace=-blank-at-eol,-blank-at-eof
+rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po whitespace=-blank-at-eol,-blank-at-eof

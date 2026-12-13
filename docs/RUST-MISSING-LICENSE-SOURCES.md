@@ -143,4 +143,10 @@ khronos_api 本地 [api/xml/gl.xml:1–24](<D:/DevTools/cargo/registry/src/index
 
 NVML 的原有历史表格继续如实记录当时尚未知的状态。后续独立报告 [NVML-SOURCE-BINDING.md](<NVML-SOURCE-BINDING.md>) 将 nvml-wrapper 0.10.0 与 nvml-wrapper-sys 0.8.0 的可信来源定位到同一固定 commit `940354559b6131b23734a97050c929483c9b4ad0`，并读取两份精确 manifest 和 MIT/Apache 候选正文；GitHub Release API 返回 404，没有伪称存在 Release 对象。root 后续还核对本地两个 `.crate` SHA-256 与当前 [Cargo.lock:2942–2960](<../native-prototype/Cargo.lock#L2942-L2960>) checksum 一致。
 
-这不是远端 crate 包与 commit 全树/bytes 等价证明，也未复现发布构建。sys manifest 排除 `nvml.h`；固定 commit 的头部含 NVIDIA 1993–2023 notice，生成输入绑定、生成输出义务和根许可适用范围仍须独立审阅。因此本节的“来源缺失”仅对当时快照有效；NVML 现在有来源候选材料，但尚未进入 `SUPPLEMENT.json`、原始 Cargo 正文清单或许可选择，不能把 9 项缺正文统计因此减一，更不改变发行 blocked 状态。
+这不是远端 crate 包与 commit 全树/bytes 等价证明，也未复现发布构建。sys manifest 排除 `nvml.h`；固定 commit 的头部含 NVIDIA 1993–2023 notice，生成输入绑定、生成输出义务和根许可适用范围仍须独立审阅。因此本节的“来源缺失”仅对当时快照有效；NVML 当时有来源候选材料但尚未进入 supplement，不能把 9 项缺正文统计减一。
+
+## 后续隔离材料更新（2026-12-13）
+
+截至新快照，[NVML / rspolib 固定来源报告](<RUST-NVML-RSPOLIB-MATERIALS.md>)与 [RUST-REVIEW-NVML-RSPOLIB.json](<../native-prototype/licenses/review-inputs/RUST-REVIEW-NVML-RSPOLIB.json>)已登记 `nvml-wrapper@0.10.0`、`nvml-wrapper-sys@0.8.0`、`rspolib@0.1.2` 的精确 package ID、lock checksum、manifest hash、commit、原始正文候选与来源证据。旧表保持历史，不反写。
+
+三项缺正文线索已不再显示为 `license-body-missing`，但都仍保留 `external-license-review-required` 与 `external-material-applicability-attribution-review-required`；NVML sys 根正文/生成输出与 NVIDIA notices、rspolib 的 Polib 移植和 Django fixture 都需要进一步人工审阅。新库存为 97 blocker / 73 components，发行继续 blocked。取得并哈希绑定材料不构成法律适用结论或自动 OR 选择。

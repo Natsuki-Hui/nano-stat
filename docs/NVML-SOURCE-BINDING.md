@@ -88,3 +88,9 @@
 - 本地缓存的 [wrapper 0.10.0 原包](<D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/nvml-wrapper-0.10.0.crate>)、[sys 0.8.0 原包](<D:/DevTools/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/nvml-wrapper-sys-0.8.0.crate>)仅用 glob 确认存在；本轮未读取归档内部元数据、未解包、未计算/核验 checksum。故不对缓存原包与解包目录或远程 commit 的全树/bytes 等价作断言。
 - 未运行 cargo、构建、测试、产品、生成脚本或安装；未下载程序、源包/仓库归档；未改缓存、choices、收集器、现有许可文件、bundle、门禁数字或其他文档。
 - 本任务唯一写入为本文件。开始时已存在的其他未跟踪路径未触碰。本文件保留原有发行门禁状态；后续如需正文补入发行物、选择 OR 许可或宣称义务完成，须另行授权、审核并验证。
+
+## 2026-12-13 后续固定材料对照（历史范围补充）
+
+后续只读审阅将固定根候选、wrapper/sys README 与源码取样、CHANGELOG、bindings、生成脚本和完整 540,550-byte NVML header 保存于 [隔离材料目录](<../native-prototype/licenses/upstream-rust-nvml-rspolib/README.md>)。精确 `.crate` hashes 与 lock checksums 相等；38 + 7 个普通归档成员逐字节匹配 registry 展开树。固定 changelog 支持 sys 0.8.0 使用 NVML 12.2 header/bindgen 0.68.1。wrapper 文档另说明部分 NVIDIA API 文档复制自 NVIDIA；`nvml.h` 的完整 notice 与输出范围义务仍待复核。
+
+这不证明 `.crate` 与 upstream commit 全树相等、NVIDIA 原始 SDK 来源完整、根 MIT/Apache 正文对 sys 全内容适用，也未选择 OR 分支。新 bundle 状态及 15 包/97 blocker 见 [RUST-NVML-RSPOLIB-MATERIALS.md](<../docs/RUST-NVML-RSPOLIB-MATERIALS.md>)与 [许可基线第 13 节](<../docs/RUST-LICENSE-BASELINE.md#L356>)；本文件上文保留当时未归档材料的历史描述。
