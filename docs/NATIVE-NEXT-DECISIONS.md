@@ -8,6 +8,12 @@
 
 [确认记录](<../native-prototype/.runtime/r18-decisions-20261213-1128/owner-choice.json>)保留问题ID、选项与边界。下方及此前[核验](<../native-prototype/.runtime/r18-decisions-20261213-1128/verification.json>)的“未选路线”是确认前的历史状态，不回写旧证据；新候选仍未构建。接续工作：固定当前源/工具/旧产品锁，在新候选副本中使用独立JIT锁与输出路径，核验完整发布清单；实际运行另行明确授权。
 
+## 新进展：JIT 桥候选已构建，仍不授权运行
+
+在源码基点 `10cd22dc4ec7ec5d7f4fb5d636a1f3fa86a2701f` 上已完成[新的独占桥候选](<BRIDGE-JIT-CANDIDATE.md>)：locked restore / no-restore publish均exit0，完整199文件 / 79,227,083 bytes，排PDB198文件 / 79,191,615 bytes，规范载荷身份 SHA-256 `237DBCD3D8F4F694644CE39A141E1E6310539E5195F2B321A3A6524E081E3DCE`。root与独立reviewer静态全核通过；原项目/锁/资源和日常安装不动，未运行或测试新产物。上方“未构建”保留为确认当时的历史状态。
+
+但[官方支持表](https://raw.githubusercontent.com/dotnet/core/main/release-notes/README.md)已将.NET8（8.0.34）标为EOL，支持截止2026-11-10；本次2026-12-13结果只作为对照，不当受支持正式发行候选。建议接续单独评审.NET10 LTS的新副本/独立锁与兼容性，不能自动升级默认或依赖，更不能把本次构建成功当新增运行、安装或发行许可。
+
 ## 1. 确认前的桥接候选路线对照
 
 当前 [项目声明](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍为 AOT；开发资源中的 [保全旧桥](<../native/app/lhm-bridge.exe>)来源未与新源码闭合。它与新 AOT、JIT 诊断产物是不同对象，不能混用证明。

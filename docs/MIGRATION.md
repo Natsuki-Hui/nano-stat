@@ -10,6 +10,16 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## JIT 新隔离桥候选构建与支持风险（2026-12-13）
+
+按主人确认的B路线，在干净源码检查点 `10cd22dc4ec7ec5d7f4fb5d636a1f3fa86a2701f` 上完成[新的独占JIT桥候选](<BRIDGE-JIT-CANDIDATE.md>)；这是桥的构建/静态核验，不是已经集成或验收的完整Native便携应用。
+
+- 新目录中 `restore --locked-mode` / `publish --no-restore` 均exit0，0警告/0错误；SDK10.0.405，profile关闭AOT/trim/singlefile、显式self-contained/win-x64及RuntimeFrameworkVersion8.0.34。[原项目](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍AOT=true，[产品锁](<../native/app/lhm-bridge/packages.lock.json>)与[独立候选锁](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/src/packages.lock.json>)原字节不变；实际runtimeconfig包含Microsoft.NETCore.App8.0.34，未安装系统运行时。
+- [完整199文件清单](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/candidate-payload.json>)为79,227,083 bytes，排PDB198文件/79,191,615 bytes；[规范载荷身份](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/candidate-payload-identity.txt>)SHA `237DBCD3D8F4F694644CE39A141E1E6310539E5195F2B321A3A6524E081E3DCE`，不是ZIP hash。与旧JIT集合相同、196项hash相同，只EXE/DLL/PDB变化，PDB少4bytes；不宣称完整差异因果或无缓存复现。
+- [根代理全量核验](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/candidate-verification.json>)与独立reviewer核对完整payload、manifest、规范身份、504项证据索引和CSV；[旧输入后验](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/baseline-post-build-verification.json>)确认312个非本轮修改tracked文件、旧JIT199/AOT4、当前Native EXE `3F59A651E44E8DBBC003467A3D5B8EFDC8969122C7E4EC9072C13E55A1088D8F` 与原许可库存 `0C7788ED62C7DA32660A15C4CCD133C9853E190532F82F7CA60904C7C9A8F594` 未变。首次静态CSV导出exit1及不完整文件保留，续证据exit0，非构建失败，未重构建或执行产物。
+- [官方支持表](https://raw.githubusercontent.com/dotnet/core/main/release-notes/README.md)标.NET8（最新8.0.34）已EOL，支持截止2026-11-10；本次2026-12-13构建只保留受控对照，不当受支持发行版本。建议单独评审.NET10 LTS的新候选框架/锁/兼容性，不自动升级默认、依赖或覆盖旧候选。技术构建通过不解除生命周期、许可或真实验收门禁；Native库存97/73不是JIT完整专属许可闭包。
+- 未运行任何新产品/桥/测试，旧单次JIT授权不适用；未验证硬件/WMI/IPMI、消费者/UI/OSD/游戏/ETW、清理、混合DPI或独立部署。未改默认/原锁/旧资源，未安装驱动/系统运行时、切换日常版本、选择许可、生成发行ZIP或推送。整体目标继续，release仍blocked。
+
 ## 桥接候选路线与精确许可审阅（2026-12-13）
 
 以检查点 `713631bcbcb950da174d1bb95a16580cf0cdd27f` 为基点，只读整理[下一步决策](<NATIVE-NEXT-DECISIONS.md>)；不自动改变已批准的 AOT 默认路线、choices 或运行权限。资料检查点 `21d4830ae52877bcd557fa206d36acf6007eef4a` 保存后，主人通过[明确确认](<../native-prototype/.runtime/r18-decisions-20261213-1128/owner-choice.json>)选择 **B：JIT 新隔离候选**，仅授权后续新独占目录中的源码准备/隔离构建；不更改产品默认项目/原锁，不运行产品/桥、不覆盖旧资源或日常安装、不安装驱动/系统运行时、不选择许可证或批准发行。下方“等待选择”与原核验记录保留为确认前历史，新候选尚未构建。
