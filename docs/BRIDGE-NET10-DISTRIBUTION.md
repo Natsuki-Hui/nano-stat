@@ -35,8 +35,8 @@
 
 | 包及精确版本 | 本次增补后的判断 |
 |---|---|
-| BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | 三包连同下一行 LHM 共四个第三方 MPL 包：归档的 MPL-2.0 表达式、Git `repository commit` 与 DLL `ProductVersion` 后缀完全吻合；三个不同提交中均找到 MPL-2.0 原文，归档 copyright 为 Florian K.。这是来源映射，不是许可证选择，也未核验构建等价。DiskInfoToolkit 的第三方原文另列 CrystalDiskInfo 作者 hiyohiyo；PCI ID 数据头给出 GPL-2.0-or-later 或三条款 BSD 两种选项，USB ID 按换行规范化后才和固定提交的上游源文件吻合，均不从父包 MPL 推定适用范围或发行权。 |
-| LibreHardwareMonitorLib 0.9.6 | 精确归档 MPL-2.0、固定提交和 DLL 版本后缀一致；提交内找到 12 个嵌入 PawnIo 模块逐一匹配的原始 Git blob，并取得项目 LICENSE 与第三方通知（含 PawnIO.Modules 的 LGPL-2.1 正文）。这只能证明固定提交中存在相同字节；未确定这些预编译模块的来源版本、版权、具体许可适用性或通知义务。 |
+| BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | 本行三包的归档均声明 MPL-2.0，版权字段均为 `Florian K.`。三个包各自的 `repository commit` 与部署 DLL 的 `ProductVersion` 后缀一致，三个提交中均找到 MPL-2.0 原文。这是来源映射，不是许可证选择，也未核验构建等价。DiskInfoToolkit 的第三方原文另列 CrystalDiskInfo 作者 hiyohiyo；PCI ID 数据头给出 GPL-2.0-or-later 或三条款 BSD 两种选项，USB ID 按换行规范化后才和固定提交的上游源文件吻合，均不从父包 MPL 推定适用范围或发行权。 |
+| LibreHardwareMonitorLib 0.9.6 | 归档声明 MPL-2.0，版权字段为 `LibreHardwareMonitor`。仓库提交与 DLL 版本后缀一致；提交内找到 12 个嵌入 PawnIo 模块逐一匹配的原始 Git blob，并取得项目 LICENSE 与第三方通知（含 PawnIO.Modules 的 LGPL-2.1 正文）。这只能证明固定提交中存在相同字节；未确定这些预编译模块的来源版本、版权、具体许可适用性或通知义务。 |
 | Mono.Posix.NETStandard 1.0.0 | 包内无 license expression 或 repository commit；两个 NuGet 链接均转到可变的 `master`，不作为原文或固定版本证据。托管 DLL、MonoPosixHelper.dll、libMonoPosixHelper.dll 均未能对应到确切源码或许可正文。托管 DLL 中看似 40 位提交号的是 `<PrivateImplementationDetails>` 的字段名，不是源版本声明。 |
 | System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确包表达 MIT，仓库声明共同为 `dotnet/dotnet`；两个唯一提交均取得并核对仓库根和 `src/runtime` 的 MIT 原文及第三方通知。具体地，System.CodeDom 与 System.Management 共用提交 `4452502…`，System.IO.Ports 用提交 `c2435c3…`；三个部署 DLL 的 `ProductVersion` 后缀各自吻合。通知适用范围仍需审；未将框架仓库通知整体认定为三个程序集各自需随附的完整列表。三个程序集共 6 项 FxResources/ILLink 资源尚未在本次独立匹配其源码对象。 |
 
