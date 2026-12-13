@@ -1,3 +1,4 @@
 .gitattributes text eol=lf
 RUST-REVIEW-SUPPLEMENT.json -text -filter -ident -working-tree-encoding
 RUST-REVIEW-NVML-RSPOLIB.json -text -filter -ident -working-tree-encoding
+CHOICE-REVIEW.json text eol=lf -filter -ident -working-tree-encoding

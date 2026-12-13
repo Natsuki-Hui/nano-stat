@@ -1,0 +1,35 @@
+# 下一步：桥接候选路线与许可审阅
+
+本页基于本地检查点 `713631bcbcb950da174d1bb95a16580cf0cdd27f`。**只整理决策，不替主人选择、不改变默认项目、不授权运行或发行。**
+
+## 1. 先决定桥接候选路线
+
+当前 [项目声明](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍为 AOT；开发资源中的 [保全旧桥](<../native/app/lhm-bridge.exe>)来源未与新源码闭合。它与新 AOT、JIT 诊断产物是不同对象，不能混用证明。
+
+| 路线 | 已有实证 | 下一步工作 | 仍然不证明 |
+|---|---|---|---|
+| **A：保留 AOT，先隔离修补** | 同源历史 AOT 已构建；最终诊断有28条 warnings/diagnostics及9条 will-always-throw 说明 | 精确 LHM 0.9.6 NvApi 泛型 delegate 补丁评审/独立编译；再单独决定 WMI/IPMI 兼容方案和能力边界 | 告警消失不代表硬件通过；不能直接关闭主板能力或 blanket-root/NoWarn 消警 |
+| **B：JIT self-contained 新隔离候选** | 同源199文件构建通过；同一组字节曾有一次本机约25秒采样、EOF退出0 | 在新独占目录建立候选构建/锁/完整资源与许可清单；后续真实运行另行授权 | 那一次观察不证明驱动资源释放、所有机器、WMI/IPMI、Native消费者/UI/游戏整合或发行 |
+
+**本系统建议优先评估 B 的新隔离候选**：已有一次基本观测，可避开本轮 AOT 编译模式的可达性障碍；代价是更大的运行时和分发审阅范围。此建议不是“JIT 已全面稳定”或许可认证，也不直接把 JIT 改成产品默认。
+
+准确体积口径：双方均排除 PDB，旧 AOT 为3文件 / **11,101,992 bytes**，JIT 为198文件 / **79,191,615 bytes**，约 **7.1331×**；包含PDB时JIT实际199文件。不是ZIP尺寸、内存或启动时间。当前五个桥输入仍匹配旧对照，JIT 199文件当前字节也匹配；完整证据与权限边界见 [桥接路线报告](<BRIDGE-NEXT-CHOICE.md>)、[旧构建对照](<BRIDGE-JIT-COMPARISON.md>)和 [单次观测报告](<BRIDGE-JIT-RUNTIME.md>)。
+
+选择 B 只允许后续设计/建立新的隔离候选，**不自动修改原默认项目/锁，不覆盖旧资源或日常安装，不追认新的运行权限**。若还要将 JIT 设为产品默认，必须另行明确批准。选择 A 也不允许暗中丢弃原有采集能力。
+
+## 2. 许可审阅现在可以逐项处理
+
+最新 [库存原件](<../native-prototype/.runtime/r17-path-identity-20261213-1044/license-bundle-final/SOURCES.json>)仍为 **322构建组件上界 / 97阻塞 / 73含阻塞组件**：67 OR选择未决、15外部正文待审、15适用范围/归属待审。它不是JIT 199文件的专属完整分发闭包。
+
+- [67包人类清单](<LICENSE-CHOICE-REVIEW.md>)按10个原表达式分组，列明全部成员、当前选择、材料位置与其它阻塞。
+- [无损机器清单](<../native-prototype/licenses/review-inputs/CHOICE-REVIEW.json>)保留67原组件、157条旧choices映射及127原生/70补充记录的身份。它 **不是 collector `--choices` 输入**；未生成新选择或删除阻塞。
+- 两种纯 MIT/Apache 表达式共56包：47包有同一原生记录的固定短语/copyright提示，9包没有原生记录、仅有待审补充。**47只是 substring candidate-only，不能据此判断完整正文、适用、完整归属或批量安全选择。**另11包有其它表达式/附加条件，不能按纯双许可处理。
+- 应先核对每包可采用正文及版权/NOTICE、AND附加条件和真实分发范围，再明确分支选择；外部材料和其它桥/.NET/字体/图标义务不会因选择一个OR分支自动解除。
+
+## 3. 本轮实际完成与未做
+
+本轮仅核验/生成决策资料及一个精确 LF 属性。没有重建或运行产品、桥、硬件、GUI、游戏或ETW，没有生成发行ZIP、安装、切换日常程序或推送。
+
+[R18核验](<../native-prototype/.runtime/r18-decisions-20261213-1128/verification.json>)绑定当前主程序 **17,308,672 bytes / SHA-256 `3F59A651E44E8DBBC003467A3D5B8EFDC8969122C7E4EC9072C13E55A1088D8F`** 与库存 SHA-256 `0C7788ED62C7DA32660A15C4CCD133C9853E190532F82F7CA60904C7C9A8F594`，核对308个非本轮修改的tracked文件和新资料；不是新的编译、同期捕获或运行认证。最近 [原生217/0/3 ignored](<../native-prototype/.runtime/r17-path-identity-20261213-1044/cargo-test.log>)、[Bun640/1 skipped/0/1379 assertions](<../native-prototype/.runtime/r17-path-identity-20261213-1044/bun-test.log>)及 [51项资源检查](<../native-prototype/.runtime/r17-path-identity-20261213-1044/assets.json>)均是R17历史结果，不冒充本轮新测。
+
+整体迁移目标继续；AOT/许可、真实UI/游戏/混合DPI/独立副本运行与回滚验收未放行。下一步请主人明确 **A或B**；没有选择不视为更改路线或运行许可。
