@@ -14,6 +14,12 @@
 
 但[官方支持表](https://raw.githubusercontent.com/dotnet/core/main/release-notes/README.md)已将.NET8（8.0.34）标为EOL，支持截止2026-11-10；本次2026-12-13结果只作为对照，不当受支持正式发行候选。建议接续单独评审.NET10 LTS的新副本/独立锁与兼容性，不能自动升级默认或依赖，更不能把本次构建成功当新增运行、安装或发行许可。
 
+## 主人追加确认：仅新候选副本迁移.NET10 LTS
+
+主人已通过[运行时范围确认](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)允许评审并构建.NET10 LTS的新隔离候选；仅新副本的API/依赖/独立锁和必要最小兼容调整，不改采集语义。**不更改原产品项目/源/锁，不覆盖.NET8对照、旧资源或日常安装，不运行产品/桥、不安装驱动或系统运行时，不选择许可或批准发行。**
+
+.NET10候选尚未构建；接续在全新独占目录保全当前源与工具，评审框架/锁兼容性，生成新的候选锁与输出并核验完整清单。上方.NET8结果及其EOL门禁仍保持，不回写旧证据。
+
 ## 1. 确认前的桥接候选路线对照
 
 当前 [项目声明](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍为 AOT；开发资源中的 [保全旧桥](<../native/app/lhm-bridge.exe>)来源未与新源码闭合。它与新 AOT、JIT 诊断产物是不同对象，不能混用证明。

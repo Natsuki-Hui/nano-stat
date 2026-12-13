@@ -12,7 +12,7 @@
 
 ## JIT 新隔离桥候选构建与支持风险（2026-12-13）
 
-按主人确认的B路线，在干净源码检查点 `10cd22dc4ec7ec5d7f4fb5d636a1f3fa86a2701f` 上完成[新的独占JIT桥候选](<BRIDGE-JIT-CANDIDATE.md>)；这是桥的构建/静态核验，不是已经集成或验收的完整Native便携应用。
+按主人确认的B路线，在干净源码检查点 `10cd22dc4ec7ec5d7f4fb5d636a1f3fa86a2701f` 上完成[新的独占JIT桥候选](<BRIDGE-JIT-CANDIDATE.md>)；这是桥的构建/静态核验，不是已经集成或验收的完整Native便携应用。报告检查点 `3ef75c169d5868384014ce01d355ce9d6684690c` 保存后，主人另经[明确确认](<../native-prototype/.runtime/r19-jit-candidate-review-20261213-1250/owner-runtime-choice.json>)批准仅在新候选副本中评审并迁移.NET10 LTS、建立独立锁与隔离构建；必要最小兼容调整不得改采集语义。原产品项目/源/锁、所有旧产物和日常安装保持不动，运行、安装、许可选择和发行仍未授权；新.NET10候选尚未构建。
 
 - 新目录中 `restore --locked-mode` / `publish --no-restore` 均exit0，0警告/0错误；SDK10.0.405，profile关闭AOT/trim/singlefile、显式self-contained/win-x64及RuntimeFrameworkVersion8.0.34。[原项目](<../native/app/lhm-bridge/lhm-bridge.csproj>)仍AOT=true，[产品锁](<../native/app/lhm-bridge/packages.lock.json>)与[独立候选锁](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/src/packages.lock.json>)原字节不变；实际runtimeconfig包含Microsoft.NETCore.App8.0.34，未安装系统运行时。
 - [完整199文件清单](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/candidate-payload.json>)为79,227,083 bytes，排PDB198文件/79,191,615 bytes；[规范载荷身份](<../native-prototype/.runtime/jit-candidate-20261213-124801-adf9e79b/candidate-payload-identity.txt>)SHA `237DBCD3D8F4F694644CE39A141E1E6310539E5195F2B321A3A6524E081E3DCE`，不是ZIP hash。与旧JIT集合相同、196项hash相同，只EXE/DLL/PDB变化，PDB少4bytes；不宣称完整差异因果或无缓存复现。
