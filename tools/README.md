@@ -141,6 +141,8 @@ bun tools/verify-launch-paths.ts $repo `
 
 - 普通 GUI 在窗口/采集启动前、且仅 `--trace` 启用时记录一条 `launch-paths`：schemaVersion 1、实际 PID/毫秒时间，以及 image/resources/state/cwd/trace 各路径的 `requested/canonical/error`。失败保留 `canonical: null` 和错误，不以猜测值补齐；观察模块不创建状态目录。既有 trace 初始化仍会创建显式 trace 的父目录并以 CreateNew 写文件，记录是在这之后的快照，不能证明更早 state 为空或不存在；未来获授权测试前应准备全新空 state 目录。诊断模式仍不写 GUI trace。
 - 预检要求唯一 launch-paths/collector-start/collector-stop 的完整 JSONL 顺序、启动 PID 一致、管理员字段为 true；关联实际 trace 文件和独立 EXE/resource/state/cwd 路径，拒绝未知值、链接、硬链接、重定向和偶然漂移。Rust 原始 canonical 的本机 `\\?\C:\` 前缀只按明确盘符形式转换比较，不接受 UNC/其他设备命名空间。
+- 观察模块只在 `Path::to_str()` 成功时保存路径字符串；无效 Unicode 请求/结果保留 null/error，合法中文、emoji、组合字符或字面 U+FFFD 原样保留。这不承诺整个 GUI/CLI 支持所有非 Unicode OS 参数；纯内存测试不代表实际创建或启动了这类路径。
+- 拼写比较之外，两处绑定另核对当前文件系统 `dev/ino`，以 `lstat({ bigint: true })` 避免超过 2^53 的身份被 Number 舍入；新预检内部身份/时间/size 快照用十进制字符串并重复检查。未知身份、错误类型或前后变化保守拒绝；精度和文件系统支持取决于平台，不认证真实进程/加载时字节，也不是恶意并发安全沙箱。Windows 大小写敏感 flag 未启用，相关身份差异仅由纯夹具覆盖。
 - 新路径预检与同候选门禁在 Windows 仅折叠 ASCII 大小写，非 ASCII canonical 拼写采取更严格匹配；不把 JavaScript 全 Unicode 折叠当作 NTFS 等价规则。真实 `K`/`K` 不同目录的映像/资源错配已在两处复现并修复；保留 schema1/policy2 与原权限、路径限制。
 - trace 最多 32 MiB，严格 UTF-8、末尾换行、逐行 JSON；不截断旧记录来隐藏额外事件。两次内容/目录/记录检查保留 SHA-256 与实际路径；原始 collector-stop 的 result/cleanup_error 也保留，不能当作已证明清理。
 - 成功仅 `path-binding-consistent / release: blocked`：证明当前磁盘内容和记录字段一致，**不验证 Git clean/revision 或实际编译来源，不认证记录、进程/模块、加载时字节、动作、状态隔离、时间或许可真实性**。不改变策略 2 的仓库内映像绑定，也不能把本工具或 [合成测试](<tests/launch-paths.test.ts>)输出填成 portable-isolation passed。

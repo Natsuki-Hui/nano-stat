@@ -2,10 +2,77 @@ import { expect, test } from "bun:test";
 import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, sha256, validateBinding, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs, verifyEvidence } from "../evidence.ts";
+import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sameFileSystemIdentity, sha256, validateBinding,
+  verifyFileSystemIdentity, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs, verifyEvidence,
+  type FileSystemMetadata, type FileSystemMetadataReader } from "../evidence.ts";
 
 // Synthetic structures only: these are NOT reports of UI, games, sensors, or licenses.
 const HASH = "a".repeat(64);
+const metadata: FileSystemMetadata = { dev: 7n, ino: 2n ** 53n + 3n, kind: "file", birthtimeNs: 1_700_000_000_000_000_000n };
+
+test("pure exact metadata identity keeps adjacent inodes above 2^53 distinct", () => {
+  const adjacent = { ...metadata, ino: metadata.ino + 1n };
+  expect(Number(adjacent.ino)).toBe(Number(metadata.ino)); // Deliberately lossy Number would collide.
+  expect(sameFileSystemIdentity(metadata, { ...metadata }, "file")).toBe(true);
+  expect(sameFileSystemIdentity(metadata, adjacent, "file")).toBe(false);
+  expect(sameFileSystemIdentity({ ...metadata, birthtimeNs: undefined }, { ...metadata, birthtimeNs: undefined }, "file")).toBe(true);
+});
+for (const field of ["dev", "ino"] as const) {
+  for (const invalid of [0n, -1n, undefined, null, 7, "7"]) {
+    test(`pure metadata rejects ${field} ${String(invalid)} (${typeof invalid}) on either endpoint`, () => {
+      const invalidMetadata = { ...metadata, [field]: invalid };
+      expect(sameFileSystemIdentity(invalidMetadata, metadata, "file")).toBe(false);
+      expect(sameFileSystemIdentity(metadata, invalidMetadata, "file")).toBe(false);
+      expect(sameFileSystemIdentity(invalidMetadata, invalidMetadata, "file")).toBe(false);
+    });
+  }
+}
+for (const invalid of [undefined, null, [], "metadata", 7, {}]) {
+  test(`pure metadata rejects unknown snapshot ${String(invalid)}`, () => {
+    expect(sameFileSystemIdentity(invalid, metadata, "file")).toBe(false);
+    expect(sameFileSystemIdentity(metadata, invalid, "file")).toBe(false);
+  });
+}
+for (const kind of [undefined, "directory", "symlink", "other", 7]) {
+  test(`pure metadata rejects wrong file entry kind ${String(kind)}`, () => {
+    expect(sameFileSystemIdentity({ ...metadata, kind }, metadata, "file")).toBe(false);
+    expect(sameFileSystemIdentity(metadata, { ...metadata, kind }, "file")).toBe(false);
+  });
+}
+test("pure metadata requires directory kind on both endpoints and rejects generation drift", () => {
+  const directory = { ...metadata, kind: "directory" };
+  expect(sameFileSystemIdentity(directory, { ...directory }, "directory")).toBe(true);
+  expect(sameFileSystemIdentity(metadata, metadata, "directory")).toBe(false);
+  expect(sameFileSystemIdentity(directory, metadata, "directory")).toBe(false);
+  expect(sameFileSystemIdentity(metadata, directory, "directory")).toBe(false);
+  expect(sameFileSystemIdentity(metadata, { ...metadata, dev: metadata.dev + 1n }, "file")).toBe(false);
+  expect(sameFileSystemIdentity(metadata, { ...metadata, birthtimeNs: metadata.birthtimeNs! + 1n }, "file")).toBe(false);
+  for (const birthtimeNs of [undefined, null, "1", 1, -1n]) {
+    expect(sameFileSystemIdentity(metadata, { ...metadata, birthtimeNs }, "file")).toBe(false);
+  }
+});
+test("pure synthetic case-sensitive ASCII aliases cannot match different identities (no live Windows flag probe)", () => {
+  const upper = { ...metadata, path: "C:\\synthetic\\K\\app.exe" };
+  const lower = { ...metadata, path: "C:\\synthetic\\k\\app.exe", ino: metadata.ino + 1n };
+  expect(upper.path.toLowerCase()).toBe(lower.path.toLowerCase());
+  expect(sameFileSystemIdentity(upper, lower, "file")).toBe(false);
+});
+
+test("independent bigint lstat binds real temp files/directories and rejects two distinct real paths/types", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "nanostat-metadata-identity-")));
+  const a = join(root, "a.txt"), b = join(root, "b.txt"), directory = join(root, "directory");
+  await writeFile(a, "same synthetic bytes"); await writeFile(b, "same synthetic bytes"); await mkdir(directory);
+  const fileIdentity = await verifyFileSystemIdentity(a, a, "file", "synthetic file");
+  expect(typeof fileIdentity.dev).toBe("bigint"); expect(typeof fileIdentity.ino).toBe("bigint");
+  expect(sameFileSystemIdentity(fileIdentity, await readFileSystemMetadata(a), "file")).toBe(true);
+  await verifyFileSystemIdentity(directory, directory, "directory", "synthetic directory");
+  await expect(verifyFileSystemIdentity(a, b, "file", "distinct real files")).rejects.toThrow("filesystem identity");
+  await expect(verifyFileSystemIdentity(root, directory, "directory", "distinct real directories")).rejects.toThrow("filesystem identity");
+  await expect(verifyFileSystemIdentity(directory, directory, "file", "wrong file kind")).rejects.toThrow("wrong type");
+  await expect(verifyFileSystemIdentity(a, a, "directory", "wrong directory kind")).rejects.toThrow("wrong type");
+  const alias = join(root, "alias.txt"); await symlink(a, alias, "file");
+  await expect(verifyFileSystemIdentity(alias, a, "file", "linked endpoint")).rejects.toThrow("linked");
+});
 function fixture() {
   const root = resolve("synthetic-candidate");
   const runId = "synthetic-run-0001";
@@ -119,6 +186,7 @@ for (const field of ["image", "resourceRoot"] as const) {
     expect(actual).not.toBe(expected);
     expect(actual.toLowerCase()).toBe(expected.toLowerCase());
     expect(`${actualStat.dev}:${actualStat.ino}`).not.toBe(`${expectedStat.dev}:${expectedStat.ino}`);
+    await expect(verifyFileSystemIdentity(actual, expected, field === "image" ? "file" : "directory", "real Unicode endpoints")).rejects.toThrow("filesystem identity");
     const candidateBytes = await Bun.file(f.report.launch.image).arrayBuffer();
     const actualBytes = await Bun.file(join(f.root, alternateRoot, "app.exe")).arrayBuffer();
     expect(sha256(actualBytes)).not.toBe(sha256(candidateBytes));
@@ -132,6 +200,35 @@ for (const field of ["image", "resourceRoot"] as const) {
     await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(
       field === "image" ? "recorded launched image differs from candidate app" : "resourceRoot must be the assembled candidate directory",
     );
+  }, 30_000);
+}
+
+for (const field of ["image", "resourceRoot"] as const) {
+  for (const signal of ["ino", "birthtimeNs"] as const) {
+    test(`full evidence final rebind rejects injected ${field} ${signal} drift, not a live system claim`, async () => {
+      const f = await fullEvidenceFixture(); let reads = 0;
+      const target = f.report.launch[field];
+      const readMetadata: FileSystemMetadataReader = async path => {
+        const info = await readFileSystemMetadata(path);
+        if (path === target && ++reads > 2) return { ...info, [signal]: info[signal]! + 1n };
+        return info;
+      };
+      await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath, readMetadata)).rejects.toThrow(
+        field === "image" ? "recorded launched image filesystem identity changed" : "resourceRoot filesystem identity changed",
+      );
+      expect(reads).toBe(4); // Both final endpoints match each other, but not the initial pair.
+    }, 30_000);
+  }
+  test(`full evidence rejects injected ${field} unreadable/unknown metadata without fallback`, async () => {
+    const f = await fullEvidenceFixture();
+    const unknown: FileSystemMetadataReader = async path => path === f.report.launch[field]
+      ? { ...await readFileSystemMetadata(path), ino: 0n } : readFileSystemMetadata(path);
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath, unknown)).rejects.toThrow("filesystem identity");
+    const unreadable: FileSystemMetadataReader = async path => {
+      if (path === f.report.launch[field]) throw new Error("synthetic metadata unavailable");
+      return readFileSystemMetadata(path);
+    };
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath, unreadable)).rejects.toThrow("synthetic metadata unavailable");
   }, 30_000);
 }
 

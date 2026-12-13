@@ -10,11 +10,103 @@ use std::{
     io,
     path::{Path, PathBuf},
 };
+#[cfg(windows)]
+use std::{
+    ffi::OsString,
+    os::windows::ffi::{OsStrExt, OsStringExt},
+};
 
 fn known(requested: &str, canonical: &str) -> PathObservation {
     PathObservation::resolve(Ok(PathBuf::from(requested)), |_| {
         Ok(PathBuf::from(canonical))
     })
+}
+
+#[cfg(windows)]
+fn unpaired_surrogate_path(prefix: &str) -> PathBuf {
+    let mut wide: Vec<u16> = prefix.encode_utf16().collect();
+    wide.push(0xd800);
+    PathBuf::from(OsString::from_wide(&wide))
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_unpaired_surrogate_fixture_is_not_unicode_and_display_is_lossy() {
+    let prefix = r"C:\fixture\";
+    let path = unpaired_surrogate_path(prefix);
+    let wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    let mut expected: Vec<u16> = prefix.encode_utf16().collect();
+    expected.push(0xd800);
+    assert_eq!(wide, expected);
+    assert_eq!(path.to_str(), None);
+
+    let displayed = path.display().to_string();
+    assert_eq!(displayed, format!("{prefix}\u{fffd}"));
+    assert_ne!(Path::new(&displayed).as_os_str(), path.as_os_str());
+}
+
+#[cfg(windows)]
+#[test]
+fn non_unicode_request_is_null_and_never_canonicalized() {
+    let requested = unpaired_surrogate_path(r"C:\fixture\requested\");
+    assert_eq!(requested.to_str(), None);
+    let observed = PathObservation::resolve(Ok(requested), |_| {
+        panic!("a non-Unicode request must not be canonicalized")
+    });
+    assert_eq!(
+        serde_json::to_value(observed).unwrap(),
+        json!({
+            "requested": null,
+            "canonical": null,
+            "error": "requested path is not valid Unicode",
+        })
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn non_unicode_canonical_preserves_valid_request_and_reports_null_canonical() {
+    let requested = r"C:\便携\.\资源";
+    let canonical = unpaired_surrogate_path(r"\\?\C:\便携\资源\");
+    assert_eq!(canonical.to_str(), None);
+    let observed = PathObservation::resolve(Ok(PathBuf::from(requested)), |path| {
+        assert_eq!(path.to_str(), Some(requested));
+        Ok(canonical)
+    });
+    assert_eq!(
+        serde_json::to_value(observed).unwrap(),
+        json!({
+            "requested": requested,
+            "canonical": null,
+            "error": "canonical path is not valid Unicode",
+        })
+    );
+}
+
+#[test]
+fn valid_chinese_and_unicode_paths_preserve_exact_spelling() {
+    let requested = "C:\\便携\\.\\资源\\😀\\e\u{301}";
+    let canonical = "\\\\?\\C:\\便携\\资源\\😀\\e\u{301}";
+    let observed = PathObservation::resolve(Ok(PathBuf::from(requested)), |path| {
+        assert_eq!(path.to_str(), Some(requested));
+        Ok(PathBuf::from(canonical))
+    });
+    assert_eq!(
+        serde_json::to_value(observed).unwrap(),
+        json!({"requested": requested, "canonical": canonical, "error": null})
+    );
+}
+
+#[test]
+fn literal_replacement_character_is_valid_unicode_and_preserved() {
+    let requested = "C:\\fixture\\\u{fffd}";
+    let canonical = "\\\\?\\C:\\fixture\\\u{fffd}";
+    assert_eq!(Path::new(requested).to_str(), Some(requested));
+    assert_eq!(Path::new(canonical).to_str(), Some(canonical));
+    assert_eq!(
+        serde_json::to_value(known(requested, canonical)).unwrap(),
+        json!({"requested": requested, "canonical": canonical, "error": null})
+    );
 }
 
 #[test]
@@ -25,8 +117,8 @@ fn requested_and_canonical_fixture_preserve_distinct_spellings() {
         assert_eq!(path, requested.as_path());
         Ok(canonical.clone())
     });
-    assert_eq!(observed.requested, Some(requested.display().to_string()));
-    assert_eq!(observed.canonical, Some(canonical.display().to_string()));
+    assert_eq!(observed.requested, Some(requested.to_str().unwrap().to_owned()));
+    assert_eq!(observed.canonical, Some(canonical.to_str().unwrap().to_owned()));
     assert_eq!(observed.error, None);
     assert_ne!(observed.requested, observed.canonical);
 }
@@ -43,7 +135,7 @@ fn canonicalization_failure_preserves_request_and_real_resolver_error() {
     assert_eq!(
         serde_json::to_value(observed).unwrap(),
         json!({
-            "requested": requested.display().to_string(),
+            "requested": requested.to_str().unwrap().to_owned(),
             "canonical": null,
             "error": expected_error,
         })
@@ -135,23 +227,23 @@ fn missing_state_is_reported_without_creating_it_or_failing_capture() {
     assert!(value["recordedAtUnixMs"].is_i64());
     assert_eq!(
         value["paths"]["image"]["requested"],
-        image.display().to_string()
+        image.to_str().unwrap().to_owned()
     );
     assert_eq!(
         value["paths"]["image"]["canonical"],
-        image.canonicalize().unwrap().display().to_string()
+        image.canonicalize().unwrap().to_str().unwrap().to_owned()
     );
     assert_eq!(
         value["paths"]["resources"]["requested"],
-        resources.display().to_string()
+        resources.to_str().unwrap().to_owned()
     );
     assert_eq!(
         value["paths"]["trace"]["requested"],
-        image.display().to_string()
+        image.to_str().unwrap().to_owned()
     );
     assert_eq!(
         value["paths"]["state"]["requested"],
-        missing_state.display().to_string()
+        missing_state.to_str().unwrap().to_owned()
     );
     assert_eq!(value["paths"]["state"]["canonical"], serde_json::Value::Null);
     assert_eq!(value["paths"]["state"]["error"], real_error);

@@ -179,6 +179,47 @@ function git(root: string, args: string[]): string {
   need(result.exitCode === 0 && !result.exitedDueToTimeout, `git check failed: ${result.stderr?.toString() ?? "unknown"}`);
   return result.stdout!.toString().trim();
 }
+/** Exact lstat identity, not a PID/module/loaded-byte authentication claim. */
+export type FileSystemEntryKind = "file" | "directory";
+export type FileSystemMetadata = {
+  dev: bigint; ino: bigint; kind: FileSystemEntryKind | "symlink" | "other";
+  birthtimeNs?: bigint;
+};
+export type FileSystemMetadataReader = (path: string) => Promise<FileSystemMetadata>;
+
+/** Fail closed on unknown/zero/lossy identity or a nonmatching entry type.
+ * birthtimeNs is only an additional generation signal; platform precision varies.
+ * No Number coercion or JSON serialization of the bigint fields is involved.
+ */
+export function sameFileSystemIdentity(observed: unknown, expected: unknown, kind: FileSystemEntryKind): boolean {
+  const valid = (value: unknown): value is FileSystemMetadata => {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+    const entry = value as Record<string, unknown>;
+    return entry.kind === kind && typeof entry.dev === "bigint" && entry.dev > 0n
+      && typeof entry.ino === "bigint" && entry.ino > 0n
+      && (entry.birthtimeNs === undefined || (typeof entry.birthtimeNs === "bigint" && entry.birthtimeNs >= 0n));
+  };
+  return valid(observed) && valid(expected) && observed.dev === expected.dev && observed.ino === expected.ino
+    && observed.birthtimeNs === expected.birthtimeNs;
+}
+
+export async function readFileSystemMetadata(path: string): Promise<FileSystemMetadata> {
+  const info = await lstat(path, { bigint: true });
+  return { dev: info.dev, ino: info.ino,
+    kind: info.isSymbolicLink() ? "symlink" : info.isFile() ? "file" : info.isDirectory() ? "directory" : "other",
+    ...(info.birthtimeNs === undefined ? {} : { birthtimeNs: info.birthtimeNs }) };
+}
+
+/** Independent reads of observed/expected endpoints; path equality is not identity.
+ * The reader seam permits synthetic drift tests, not trusted runtime observations.
+ */
+export async function verifyFileSystemIdentity(observedPath: string, expectedPath: string, kind: FileSystemEntryKind,
+  label: string, readMetadata: FileSystemMetadataReader = readFileSystemMetadata): Promise<FileSystemMetadata> {
+  const observed = await readMetadata(observedPath), expected = await readMetadata(expectedPath);
+  need(sameFileSystemIdentity(observed, expected, kind), `${label}: filesystem identity differs, is unknown, linked, or has wrong type`);
+  return expected;
+}
+
 function samePath(a: string, b: string): boolean {
   // Conservative canonical comparison, not full NTFS Unicode equivalence.
   // Unicode lowercasing can merge distinct Windows entries (e.g. K and K).
@@ -240,7 +281,8 @@ export function validateTrackedInputs(listing: string, inputs: FileIdentity[]): 
   }
 }
 
-export async function verifyEvidence(root: string, candidatePath: string, reportPath: string): Promise<{ status: "passed"; runId: string; candidateSha256: string }> {
+export async function verifyEvidence(root: string, candidatePath: string, reportPath: string,
+  readMetadata: FileSystemMetadataReader = readFileSystemMetadata): Promise<{ status: "passed"; runId: string; candidateSha256: string }> {
   const manifestFile = await resolveContainedFile(root, candidatePath), reportFile = await resolveContainedFile(root, reportPath);
   const raw = await Bun.file(manifestFile).arrayBuffer(), reportBytes = await Bun.file(reportFile).arrayBuffer();
   need(raw.byteLength <= 8 * 1024 * 1024 && reportBytes.byteLength <= 8 * 1024 * 1024, "evidence JSON too large");
@@ -256,8 +298,16 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
   await verifyIdentities(root, binding.files);
   const appPath = await resolveContainedFile(root, binding.app.path);
-  need(samePath(await realpath(binding.image), appPath), "recorded launched image differs from candidate app");
-  need(samePath(await realpath(binding.resourceRoot), dirname(appPath)), "resourceRoot must be the assembled candidate directory");
+  async function bindLaunchPaths(expectedApp: string) {
+    // Retain canonical/ASCII restrictions. Metadata can only tighten, never widen.
+    need(samePath(await realpath(binding.image), expectedApp), "recorded launched image differs from candidate app");
+    need(samePath(await realpath(binding.resourceRoot), dirname(expectedApp)), "resourceRoot must be the assembled candidate directory");
+    return {
+      image: await verifyFileSystemIdentity(binding.image, expectedApp, "file", "recorded launched image", readMetadata),
+      resources: await verifyFileSystemIdentity(binding.resourceRoot, dirname(expectedApp), "directory", "resourceRoot", readMetadata),
+    };
+  }
+  const firstLaunch = await bindLaunchPaths(appPath);
   // Recheck JSON and identities after reads: accidental edits during validation cannot pass.
   need(sha256(await Bun.file(manifestFile).arrayBuffer()) === candidateHash, "candidate changed during verification");
   need(sha256(await Bun.file(reportFile).arrayBuffer()) === sha256(reportBytes), "report changed during verification");
@@ -266,6 +316,13 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
   validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
   need(git(root, ["rev-parse", "HEAD"]) === binding.revision && git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "source changed during verification");
+  const finalApp = await resolveContainedFile(root, binding.app.path);
+  need(samePath(finalApp, appPath), "candidate app path changed during verification");
+  const finalLaunch = await bindLaunchPaths(finalApp);
+  need(sameFileSystemIdentity(firstLaunch.image, finalLaunch.image, "file"), "recorded launched image filesystem identity changed during verification");
+  need(sameFileSystemIdentity(firstLaunch.resources, finalLaunch.resources, "directory"), "resourceRoot filesystem identity changed during verification");
+  // Repeated metadata snapshots detect drift, not hostile TOCTOU, PID identity,
+  // actual loaded modules/bytes, or every reparse-point race.
   return { status: "passed", runId: binding.runId, candidateSha256: candidateHash };
 }
 if (import.meta.main) {

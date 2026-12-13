@@ -16,6 +16,7 @@ pub struct PathObservation {
 
 impl PathObservation {
     /// Resolve a supplied request without substituting a guessed path on either failure.
+    /// Reject non-Unicode paths rather than recording a lossy display spelling.
     /// The resolver is injectable so fixtures need no filesystem changes.
     pub fn resolve(
         requested: io::Result<PathBuf>,
@@ -23,12 +24,28 @@ impl PathObservation {
     ) -> Self {
         match requested {
             Ok(path) => {
-                let requested = Some(path.display().to_string());
+                let requested = match path.to_str() {
+                    Some(requested) => Some(requested.to_owned()),
+                    None => {
+                        return Self {
+                            requested: None,
+                            canonical: None,
+                            error: Some("requested path is not valid Unicode".to_owned()),
+                        };
+                    }
+                };
                 match canonicalize(&path) {
-                    Ok(canonical) => Self {
-                        requested,
-                        canonical: Some(canonical.display().to_string()),
-                        error: None,
+                    Ok(canonical) => match canonical.to_str() {
+                        Some(canonical) => Self {
+                            requested,
+                            canonical: Some(canonical.to_owned()),
+                            error: None,
+                        },
+                        None => Self {
+                            requested,
+                            canonical: None,
+                            error: Some("canonical path is not valid Unicode".to_owned()),
+                        },
                     },
                     Err(error) => Self {
                         requested,

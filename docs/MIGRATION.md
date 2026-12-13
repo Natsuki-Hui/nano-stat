@@ -10,6 +10,18 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 路径记录与文件系统身份精度（2026-12-13）
+
+在检查点 `2dbead61f198352a2e15e3abc8d4b43d0f2b28c4` 上继续收紧 [路径观察模块](<../native-prototype/src/launch_paths.rs>)与两处路径绑定；不改变原绑定位置、schema/policy2、产品启动模式或权限。
+
+- 观察模块以 `to_str()` 判定能否无损表示路径；无效 Unicode 请求不再 canonicalize，记录 null/error；无效 canonical 保留有效请求。合法中文、emoji、组合字符和字面 U+FFFD 不被误判。本模块的处理不等于整个 GUI/CLI 支持任意非 Unicode 参数；未实际启动产品。
+- 在 canonical/ASCII 拼写约束之外增加当前文件系统身份核对，采用 `lstat({ bigint: true })` 的精确 dev/ino，初末重复绑定；新预检内部快照使用十进制字符串保留元数据精度。身份未知、类型错误、不同身份或漂移均保守拒绝，不声称所有文件系统、恶意并发或真实进程身份已经认证。Windows 大小写敏感目录未启用/实测，相关元数据边界由纯夹具验证。
+- 补充内部 stamp 的运行时校验后才转十进制字符串：dev/ino 必须是正 bigint，birthtimeNs/size 非负，mtimeNs/ctimeNs 是 bigint 并允许合法负 epoch。原先仅 `String()` 的防御缺口由纯反例覆盖；没有 Number→BigInt 回退，也未把它说成实际文件系统事故。
+- [原生回归](<../native-prototype/.runtime/r17-path-identity-20261213-1044/cargo-test.log>) **217 passed / 0 failed / 3 ignored**（189+12+5+11），locked/offline release build 与 Windows scoped metadata 成功；[全工具回归](<../native-prototype/.runtime/r17-path-identity-20261213-1044/bun-test.log>) **640 passed / 1 skipped / 0 failed，1379 assertions**，[typecheck](<../native-prototype/.runtime/r17-path-identity-20261213-1044/bun-typecheck.log>)通过，[资源检查](<../native-prototype/.runtime/r17-path-identity-20261213-1044/assets.json>) 51 项通过但 release blocked。唯一 Bun skip 仍是默认 Windows 临时目录无法构造同名大小写冲突；三个原生窗口/性能 ignored 未启用。
+- [新原生产物](<../native-prototype/.runtime/r17-path-identity-20261213-1044/native-inputs-post.json>)为 **17,308,672 bytes / SHA-256 `3F59A651E44E8DBBC003467A3D5B8EFDC8969122C7E4EC9072C13E55A1088D8F` / 1.5.0.0**；[PE 清单](<../native-prototype/.runtime/r17-path-identity-20261213-1044/embedded.manifest>)保留 requireAdministrator、uiAccess=false、PerMonitorV2、UTF-8、longPathAware。旧 [产物与源码快照](<../native-prototype/.runtime/r17-path-identity-20261213-1044/source-inputs.json>)与 [独立源 tar](<../native-prototype/.runtime/r17-path-identity-20261213-1044/prechange-source.tar>)均保留；[完整核验](<../native-prototype/.runtime/r17-path-identity-20261213-1044/verification.json>)确认 301 原输入及 6 项已测试代码稳定，属于 dirty-tree 回归，不是冻结、同期捕获或无缓存可复现证明。
+- 初次许可调用因 [相对 supplement-root](<../native-prototype/.runtime/r17-path-identity-20261213-1044/license-write.log>)被严格 CLI 拒绝（exit 2）；只修正为绝对根、保留失败现场，未改生成器或放宽门禁。[恢复 write/check](<../native-prototype/.runtime/r17-path-identity-20261213-1044/license-exit-codes-final.json>)均 exit 1=review blocked。新 [库存清单](<../native-prototype/.runtime/r17-path-identity-20261213-1044/license-bundle-final/SOURCES.json>) SHA-256 `0C7788ED62C7DA32660A15C4CCD133C9853E190532F82F7CA60904C7C9A8F594` 绑定当前 EXE/JSONL/metadata/锁及既有 choices/supplement；仍是 **322 构建组件上界 / 97 阻塞 / 73 组件**，67 OR 未决+15 外部正文+15 范围归属待审。两份各 685 显式文件+清单=686 的闭包全核；正文、选择和阻塞不变，7 个组件 artifact 顺序变化但多重集一致，旧库存不被覆盖。
+- 未运行产品/桥/硬件/UI/游戏/ETW、生成发行包、安装或推送。AOT、许可及真实验收仍未放行；上述代码和内容核验不能填作运行 passed。
+
 ## 普通 GUI 启动路径记录与关联预检（2026-12-13）
 
 在检查点 `c7de5194689940e397277798998e46cb72e041be` 上补普通 GUI 的 opt-in [启动路径记录](<../native-prototype/src/launch_paths.rs>)与 [只读关联预检](<../tools/verify-launch-paths.ts>)；现有 collector-start 只有 PID，不能替代实际 EXE/resource/state/cwd 路径。完整调用边界见 [工具说明](<../tools/README.md>)与 [portable-isolation 合同](<NATIVE-ACCEPTANCE.md#L303>)。
@@ -117,8 +129,8 @@ root 后续独立复核：实际 publish 文件集合精确为清单的 199 项�
 | --- | --- | --- |
 | 0 现场保全 | 完整备份、逐项删除/未跟踪台账、恢复演练；未确认项不静默删除 | 完成：备份和恢复核验通过，台账覆盖 224 项 |
 | 1 源码检查点 | 归档旧 HEAD、迁移分支、明确 unverified 检查点；恢复桥源与许可输入 | 检查点 7584c33；桥旧源、诊断依赖锁及四项直接许可已恢复；桥等价和完整许可仍 blocked |
-| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 212 项测试通过（3 ignored）；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
-| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、559 测试通过（1 skipped / 0 failed）与 typecheck 通过、最新资源检查 51/51；策略 2 强制新字体正文；不代表真实验收或发行通过 |
+| 2 原生基线 | 修复构建路径/资源/权限/ETW，执行锁定回归及隔离诊断 | 最新 release 构建和 217 项测试通过（3 ignored）；PE 清单已重新核对；真实传感器/GUI/ETW 生命周期未验收 |
+| 3 Bun 工具链 | 私有开发 package、冻结锁文件、TS 类型检查及工具单测；Cargo 不依赖 Bun | 完成开发工具：版本/锁固定、640 测试通过（1 skipped / 0 failed）与 typecheck 通过、最新资源检查 51/51；策略 2 强制新字体正文；不代表真实验收或发行通过 |
 | 4 当前 UI 验收 | 内联设置、芯片拖拽、主题、托盘、OSD、采集与生命周期同候选证据 | [当前合同](<NATIVE-ACCEPTANCE.md>)已建立；真实操作尚未执行，待授权与前置阻塞闭合 |
 | 5 便携交付 | 完整资源/许可、干净解压运行、哈希门禁、安装/配置分离回滚 | 打包入口改为同候选门禁；无通过验收的 ZIP，不覆盖安装 |
 

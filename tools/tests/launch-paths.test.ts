@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { link, lstat, mkdir, mkdtemp, readdir, realpath, rename, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REQUIRED_PAYLOAD_FILES, sha256, type FileIdentity } from "../evidence.ts";
-import { MAX_TRACE_BYTES, verifyLaunchPaths } from "../verify-launch-paths.ts";
+import { REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sha256, verifyFileSystemIdentity,
+  type FileIdentity, type FileSystemMetadataReader } from "../evidence.ts";
+import { launchPathStamp, MAX_TRACE_BYTES, verifyLaunchPaths } from "../verify-launch-paths.ts";
 
 // Only unique system-temp directories, fake EXE strings, and synthetic JSONL.
 // Keep fixtures. No product/bridge/Git/extraction/copy/install or real evidence.
@@ -91,6 +92,8 @@ for (const field of ["image", "resources"] as const) {
     expect((await lstat(ascii)).ino).not.toBe((await lstat(kelvin)).ino);
     f.launch.paths.image = observed(path.join(ascii, "app.exe")); f.launch.paths.resources = observed(ascii);
     f.launch.paths[field] = observed(await realpath(field === "image" ? alternateImage : kelvin)); await writeTrace(f);
+    await expect(verifyFileSystemIdentity(f.launch.paths[field].canonical!, field === "image" ? path.join(ascii, "app.exe") : ascii,
+      field === "image" ? "file" : "directory", "real Unicode endpoints")).rejects.toThrow("filesystem identity");
     await rejectedWithoutWrite(f, "independently specified path");
   });
 }
@@ -118,6 +121,101 @@ windowsUnicodeTest("ASCII case variants still match the real Windows canonical p
   }
   await writeTrace(f); const before = await snapshot(f.base); expect((await verify(f)).release).toBe("blocked"); expect(await snapshot(f.base)).toBe(before);
 });
+
+const exactStampInput = { dev: 2n ** 53n + 3n, ino: 2n ** 53n + 3n, birthtimeNs: 2n ** 53n + 3n,
+  size: 2n ** 53n + 3n, mtimeNs: 2n ** 53n + 3n, ctimeNs: 2n ** 53n + 3n };
+for (const field of ["dev", "ino"] as const) {
+  for (const invalid of [0n, -1n, undefined, null, 7, "7"]) {
+    test(`pure stamp rejects unknown/lossy ${field} ${String(invalid)} (${typeof invalid}) for directory and file`, () => {
+      for (const file of [false, true]) expect(() => launchPathStamp({ ...exactStampInput, [field]: invalid }, file)).toThrow(`${field} must be a positive bigint`);
+    });
+  }
+}
+for (const field of ["birthtimeNs", "size"] as const) {
+  for (const invalid of [undefined, null, 7, "7", -1n]) {
+    test(`pure stamp rejects invalid ${field} ${String(invalid)} (${typeof invalid}) before String conversion`, () => {
+      expect(() => launchPathStamp({ ...exactStampInput, [field]: invalid }, true)).toThrow(`${field} must be a nonnegative bigint`);
+      if (field === "birthtimeNs") expect(() => launchPathStamp({ ...exactStampInput, [field]: invalid })).toThrow("birthtimeNs must be a nonnegative bigint");
+    });
+  }
+}
+for (const field of ["mtimeNs", "ctimeNs"] as const) {
+  for (const invalid of [undefined, null, 7, "7"]) {
+    test(`pure file stamp rejects missing/lossy ${field} ${String(invalid)} (${typeof invalid})`, () => {
+      expect(() => launchPathStamp({ ...exactStampInput, [field]: invalid }, true)).toThrow(`${field} must be a bigint`);
+    });
+  }
+}
+test("pure stamp rejects absent nanosecond fields and unknown metadata objects", () => {
+  for (const field of ["birthtimeNs", "mtimeNs", "ctimeNs"] as const) {
+    const missing: Obj = { ...exactStampInput }; delete missing[field];
+    expect(() => launchPathStamp(missing, true)).toThrow(field);
+  }
+  for (const invalid of [undefined, null, [], 7, "metadata"]) expect(() => launchPathStamp(invalid)).toThrow("expected object");
+});
+test("pure stamp permits zero birthtime/size and legitimate negative epoch file timestamps", () => {
+  const info = { ...exactStampInput, birthtimeNs: 0n, size: 0n, mtimeNs: -1n, ctimeNs: -2n };
+  expect(launchPathStamp(info, true)).toEqual({ dev: String(info.dev), ino: String(info.ino), birthtimeNs: "0", size: "0", mtimeNs: "-1", ctimeNs: "-2" });
+  expect(launchPathStamp({ dev: info.dev, ino: info.ino, birthtimeNs: 0n })).toEqual({ dev: String(info.dev), ino: String(info.ino), birthtimeNs: "0" });
+});
+for (const field of ["dev", "ino", "birthtimeNs", "size", "mtimeNs", "ctimeNs"] as const) {
+  test(`pure internal bigint stamp preserves adjacent >2^53 ${field} without JSON bigint serialization`, () => {
+    const adjacent = { ...exactStampInput, [field]: exactStampInput[field] + 1n };
+    expect(Number(exactStampInput[field])).toBe(Number(adjacent[field]));
+    const first = launchPathStamp(exactStampInput, true), second = launchPathStamp(adjacent, true);
+    expect(first[field]).toBe(String(exactStampInput[field]));
+    expect(JSON.stringify(first)).not.toBe(JSON.stringify(second));
+    expect(JSON.parse(JSON.stringify(first))).toEqual(first);
+  });
+}
+test("internal stamps accept real bigint temp metadata while public trace bytes remain a number", async () => {
+  const f = await fixture(), info = await lstat(traceFile(f), { bigint: true });
+  const stamp = launchPathStamp(info, true);
+  expect(stamp.dev).toBe(String(info.dev)); expect(stamp.ino).toBe(String(info.ino));
+  expect(stamp.birthtimeNs).toBe(String(info.birthtimeNs)); expect(stamp.size).toBe(String(info.size));
+  const result = await verify(f); expect(typeof result.traceBytes).toBe("number");
+  expect(BigInt(result.traceBytes)).toBe(info.size); expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+});
+
+test("real temp image/resources receive separate initial and final metadata reads without writes", async () => {
+  const f = await fixture(), before = await snapshot(f.base), reads = new Map<string, number>();
+  const readMetadata: FileSystemMetadataReader = async path => {
+    reads.set(path, (reads.get(path) ?? 0) + 1); return readFileSystemMetadata(path);
+  };
+  expect((await verifyLaunchPaths(f.repository, CANDIDATE, f.extracted, f.state, TRACE, readMetadata)).release).toBe("blocked");
+  expect(reads.get(path.join(f.extracted, "app.exe"))).toBe(4); expect(reads.get(f.extracted)).toBe(4);
+  expect(await snapshot(f.base)).toBe(before);
+});
+for (const field of ["image", "resources"] as const) {
+  for (const signal of ["ino", "birthtimeNs"] as const) {
+    test(`final rebind rejects injected ${field} ${signal} drift, not a live Windows case-sensitive claim`, async () => {
+      const f = await fixture(), before = await snapshot(f.base); let reads = 0;
+      const target = f.launch.paths[field].canonical!;
+      const readMetadata: FileSystemMetadataReader = async path => {
+        const info = await readFileSystemMetadata(path);
+        if (path === target && ++reads > 2) return { ...info, [signal]: info[signal]! + 1n };
+        return info;
+      };
+      await expect(verifyLaunchPaths(f.repository, CANDIDATE, f.extracted, f.state, TRACE, readMetadata)).rejects.toThrow(`${field} filesystem identity changed`);
+      expect(reads).toBe(4); expect(await snapshot(f.base)).toBe(before);
+    });
+  }
+  test(`rejects injected unknown ${field} metadata even when both endpoints match`, async () => {
+    const f = await fixture(), before = await snapshot(f.base);
+    const readMetadata: FileSystemMetadataReader = async path => path === f.launch.paths[field].canonical
+      ? { ...await readFileSystemMetadata(path), dev: 0n } : readFileSystemMetadata(path);
+    await expect(verifyLaunchPaths(f.repository, CANDIDATE, f.extracted, f.state, TRACE, readMetadata)).rejects.toThrow("filesystem identity");
+    expect(await snapshot(f.base)).toBe(before);
+  });
+  windowsUnicodeTest(`ASCII-equal ${field} paths cannot bypass injected distinct metadata (synthetic only, no FS flag)`, async () => {
+    const f = await fixture(), upper = f.launch.paths[field].canonical!.replace(/[a-z]/g, character => character.toUpperCase());
+    f.launch.paths[field] = observed(upper); await writeTrace(f); const before = await snapshot(f.base);
+    const readMetadata: FileSystemMetadataReader = async path => path === upper
+      ? { ...await readFileSystemMetadata(path), ino: 2n ** 53n + 3n } : { ...await readFileSystemMetadata(path), ino: 2n ** 53n + 4n };
+    await expect(verifyLaunchPaths(f.repository, CANDIDATE, f.extracted, f.state, TRACE, readMetadata)).rejects.toThrow("filesystem identity");
+    expect(await snapshot(f.base)).toBe(before);
+  });
+}
 
 test("synthetic path binding is consistent, release blocked, no writes and no hardware truth claim", async () => {
   const f = await fixture(), before = await snapshot(f.base), result = await verify(f);
@@ -356,7 +454,7 @@ for (const onRead of [1, 2]) {
   test(`rejects real extraction-root redirection during trace read ${onRead}`, async () => {
     const f = await fixture(), target = path.join(f.outside, "moved-extract"); await rejectReadDrift(f, traceFile(f), onRead, async () => {
       await rename(f.extracted, target); await symlink(target, f.extracted, process.platform === "win32" ? "junction" : "dir");
-    }, "redirected");
+    }, onRead === 1 ? "filesystem identity" : "redirected");
   });
 }
 test("rejects identical-byte trace file replacement, not just hash changes", async () => {

@@ -1,9 +1,9 @@
 // Read-only binding of synthetic/native launch-paths claims to independently
 // extracted content. Never executes products, bridges, Git, or an evidence gate.
-import type { Stats } from "node:fs";
 import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
-import { sha256 } from "./evidence.ts";
+import { readFileSystemMetadata, sameFileSystemIdentity, sha256, verifyFileSystemIdentity,
+  type FileSystemEntryKind, type FileSystemMetadataReader } from "./evidence.ts";
 import { resolveContainedFile } from "./lib/paths.ts";
 import { resolveIndependentDirectory, verifyPortable } from "./verify-portable.ts";
 
@@ -139,10 +139,23 @@ function parseTrace(raw: ArrayBuffer): { launch: Launch; collector: Collector } 
   // JSON.parse semantics intentionally do not promise duplicate JSON-key detection.
   return { launch, collector };
 }
-type Stamp = { dev: number; ino: number; birthtimeMs: number; size?: number; mtimeMs?: number; ctimeMs?: number };
-function stamp(info: Stats, file = false): Stamp {
-  return { dev: info.dev, ino: info.ino, birthtimeMs: info.birthtimeMs,
-    ...(file ? { size: info.size, mtimeMs: info.mtimeMs, ctimeMs: info.ctimeMs } : {}) };
+type Stamp = { dev: string; ino: string; birthtimeNs: string; size?: string; mtimeNs?: string; ctimeNs?: string };
+/** Internal decimal strings retain bigint precision and remain JSON-safe.
+ * Nanosecond fields do not imply nanosecond filesystem timestamp resolution.
+ */
+export function launchPathStamp(info: unknown, file = false): Stamp {
+  const { dev, ino, birthtimeNs, size, mtimeNs, ctimeNs } = object(info, "filesystem stamp");
+  need(typeof dev === "bigint" && dev > 0n, "filesystem stamp: dev must be a positive bigint");
+  need(typeof ino === "bigint" && ino > 0n, "filesystem stamp: ino must be a positive bigint");
+  need(typeof birthtimeNs === "bigint" && birthtimeNs >= 0n, "filesystem stamp: birthtimeNs must be a nonnegative bigint");
+  if (file) {
+    need(typeof size === "bigint" && size >= 0n, "filesystem stamp: size must be a nonnegative bigint");
+    // Negative epoch timestamps can be legitimate; their exact bigint type matters.
+    need(typeof mtimeNs === "bigint", "filesystem stamp: mtimeNs must be a bigint");
+    need(typeof ctimeNs === "bigint", "filesystem stamp: ctimeNs must be a bigint");
+  }
+  return { dev: String(dev), ino: String(ino), birthtimeNs: String(birthtimeNs),
+    ...(file ? { size: String(size), mtimeNs: String(mtimeNs), ctimeNs: String(ctimeNs) } : {}) };
 }
 function unchanged(a: Stamp, b: Stamp, label: string): void {
   need(JSON.stringify(a) === JSON.stringify(b), `${label} replaced or changed during verification`);
@@ -151,21 +164,21 @@ async function directory(repository: string, root: string): Promise<{ root: stri
   localAbsolute(root, "directoryRoot");
   const canonical = await resolveIndependentDirectory(repository, root);
   need(samePath(canonical, root), "directoryRoot canonical Unicode spelling differs from requested root");
-  return { root: canonical, stamp: stamp(await lstat(canonical)) };
+  return { root: canonical, stamp: launchPathStamp(await lstat(canonical, { bigint: true })) };
 }
 async function checkedFile(root: string, relative: string, label: string, maximum: number): Promise<{ file: string; stamp: Stamp }> {
   const file = await resolveContainedFile(root, relative), lexical = path.join(root, ...relative.split("/"));
   need(samePath(file, lexical), `${label} path is redirected or noncanonical`);
-  const info = await lstat(file);
-  need(info.isFile() && !info.isSymbolicLink() && info.nlink === 1, `${label} must be a single-linked regular file`);
-  need(info.size <= maximum, `${label} exceeds ${maximum === MAX_TRACE_BYTES ? "32 MiB (MAX_TRACE_BYTES=33554432); no truncation" : "8 MiB"}`);
+  const info = await lstat(file, { bigint: true });
+  need(info.isFile() && !info.isSymbolicLink() && info.nlink === 1n, `${label} must be a single-linked regular file`);
+  need(info.size <= BigInt(maximum), `${label} exceeds ${maximum === MAX_TRACE_BYTES ? "32 MiB (MAX_TRACE_BYTES=33554432); no truncation" : "8 MiB"}`);
   for (let current = path.dirname(lexical); ; current = path.dirname(current)) {
     const parent = await lstat(current);
     need(parent.isDirectory() && !parent.isSymbolicLink() && samePath(await realpath(current), current), `${label} ancestor is redirected or non-directory`);
     if (samePath(current, root)) break;
     need(path.dirname(current) !== current, `${label} ancestor escaped root`);
   }
-  return { file, stamp: stamp(info, true) };
+  return { file, stamp: launchPathStamp(info, true) };
 }
 async function readFile(root: string, relative: string, label: string, maximum: number) {
   const before = await checkedFile(root, relative, label, maximum);
@@ -174,11 +187,18 @@ async function readFile(root: string, relative: string, label: string, maximum: 
   const after = await checkedFile(root, relative, label, maximum);
   need(samePath(before.file, after.file), `${label} path changed during verification`);
   unchanged(before.stamp, after.stamp, label);
-  need(raw.byteLength === after.stamp.size, `${label} byte count changed during verification`);
+  need(BigInt(raw.byteLength) === BigInt(after.stamp.size!), `${label} byte count changed during verification`);
   return { ...after, raw, sha256: sha256(raw) };
 }
 function bind(observed: Observation, expected: string, label: string): void {
   need(samePath(observed.requested, expected) && samePath(observed.canonical, expected), `${label} does not match the independently specified path`);
+}
+async function bindRuntimePath(observed: Observation, expected: string, kind: FileSystemEntryKind,
+  label: string, readMetadata: FileSystemMetadataReader) {
+  bind(observed, expected, label);
+  // Independent lstat of the canonical observation AND the caller/candidate path.
+  // ASCII path equality alone cannot establish physical filesystem identity.
+  return verifyFileSystemIdentity(observed.canonical, expected, kind, label, readMetadata);
 }
 
 /** Path/content consistency ONLY. Claims do not authenticate a process, loaded
@@ -186,12 +206,13 @@ function bind(observed: Observation, expected: string, label: string): void {
  * Repeated snapshots detect accidental drift, not hostile concurrent mutation or
  * every possible reparse point; this tool is not a filesystem/process sandbox.
  */
-export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: string, extractionRoot: string, stateRoot: string, traceRelativePath: string): Promise<LaunchPathsResult> {
+export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: string, extractionRoot: string, stateRoot: string, traceRelativePath: string,
+  readMetadata: FileSystemMetadataReader = readFileSystemMetadata): Promise<LaunchPathsResult> {
   canonicalRelative(traceRelativePath, "traceRelativePath");
   canonicalRelative(candidatePath, "candidatePath");
   const firstExtraction = await directory(repositoryRoot, extractionRoot), firstState = await directory(repositoryRoot, stateRoot);
   disjoint(firstExtraction.root, firstState.root);
-  const repository = await realpath(repositoryRoot), repositoryStamp = stamp(await lstat(repository));
+  const repository = await realpath(repositoryRoot), repositoryStamp = launchPathStamp(await lstat(repository, { bigint: true }));
   const initialCandidate = await checkedFile(repository, candidatePath, "candidate", MAX_CANDIDATE_BYTES);
   const firstPortable = await verifyPortable(repositoryRoot, candidatePath, extractionRoot);
   // Read app layout only AFTER existing independent-payload verification; bind the
@@ -206,7 +227,8 @@ export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: s
   const image = path.join(firstExtraction.root, path.posix.basename(app.path));
   const firstTrace = await readFile(firstState.root, traceRelativePath, "trace", MAX_TRACE_BYTES);
   const { launch, collector } = parseTrace(firstTrace.raw);
-  bind(launch.paths.image, image, "image"); bind(launch.paths.resources, firstExtraction.root, "resources");
+  const firstImageIdentity = await bindRuntimePath(launch.paths.image, image, "file", "image", readMetadata);
+  const firstResourceIdentity = await bindRuntimePath(launch.paths.resources, firstExtraction.root, "directory", "resources", readMetadata);
   bind(launch.paths.state, firstState.root, "state"); bind(launch.paths.trace, firstTrace.file, "trace");
   // cwd comes exclusively from this observation, NOT the verifier/caller cwd.
   const firstCwd = await directory(repositoryRoot, launch.paths.cwd.canonical);
@@ -230,7 +252,11 @@ export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: s
   }
   bind(launch.paths.trace, secondTrace.file, "trace");
   need(samePath(await realpath(repositoryRoot), repository), "repositoryRoot canonical path changed during verification");
-  unchanged(repositoryStamp, stamp(await lstat(repository)), "repositoryRoot");
+  unchanged(repositoryStamp, launchPathStamp(await lstat(repository, { bigint: true })), "repositoryRoot");
+  const finalImageIdentity = await bindRuntimePath(launch.paths.image, path.join(secondExtraction.root, path.posix.basename(app.path)), "file", "image", readMetadata);
+  const finalResourceIdentity = await bindRuntimePath(launch.paths.resources, secondExtraction.root, "directory", "resources", readMetadata);
+  need(sameFileSystemIdentity(firstImageIdentity, finalImageIdentity, "file"), "image filesystem identity changed during verification");
+  need(sameFileSystemIdentity(firstResourceIdentity, finalResourceIdentity, "directory"), "resources filesystem identity changed during verification");
   return { status: "path-binding-consistent", release: "blocked", candidateSha256: firstPortable.candidateSha256,
     traceSha256: firstTrace.sha256, traceBytes: firstTrace.raw.byteLength, pid: launch.pid, recordedAtUnixMs: launch.recordedAtUnixMs,
     extractionRoot: secondExtraction.root, stateRoot: secondState.root, workingDirectory: secondCwd.root,
