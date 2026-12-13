@@ -44,7 +44,7 @@
     "buildInputs": {
       "monoRelease": "5.8.0.127",
       "monoTagCommit": "1eac626536b401a5eb5352db1af8c35b4b825996",
-      "monoTagDate": "2018-02-09T02:42:37Z",
+      "monoTagCommitterDate": "2018-02-08T21:31:22Z",
       "windowsHelperJenkinsBuild": 46,
       "dockerPullTarget": "microsoft/dotnet@sha256:83ea086418516a9b6311acf393f1474d241015902b380ac7c3dfe90f32b72dad",
       "packageVersion": "1.0.0"
@@ -55,15 +55,21 @@
       {"path": "libMonoPosixHelper.dll", "bytes": 1495800, "sha256": "b16f77c155a36559a44da32e17e0bf63d899db0bb48c6590bc8eba7bb0ff87a8", "sourcePathMarker": "/cygdrive/d/j/workspace/build-package-win-mono/2017-10/support"}
     ],
     "recipeToArchiveMapping": {
-      "status": "verified",
+      "status": "archive-members-mapped; build-output-bytes-unavailable",
       "nuspecBinaryMappings": 21,
       "allMappingsMatchArchiveMembers": true,
+      "sharedSourceTargets": [
+        {"source": "build/any/Mono.Posix.NETStandard.dll", "entry": "ref/netstandard2.0/Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "e2d54b30b068c3bf27675983df6d4fc9ab028682d2d2118b1585d4940775faea"},
+        {"source": "build/any/Mono.Posix.NETStandard.dll", "entry": "runtimes/win-x64/lib/netstandard2.0/Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "be0215d90462adbae5f03d6e5c3a969c9842a866b013df7a395769c5c352fa7e"},
+        {"source": "build/any/Mono.Posix.NETStandard.dll", "entry": "runtimes/win-x86/lib/netstandard2.0/Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "21c3d43ada589df34e99f5f374a0e97408872b5cacff5b79c1dd190b2434a1dd"}
+      ],
+      "archiveMemberComparison": "These three targets have different full-file hashes. Their PE section bytes, metadata SHA-256, MVID and CodeView path/GUID are the same. Relative to ref/netstandard2.0, PE checksum bytes 216-217 and Authenticode certificate-table bytes differ; current Windows Authenticode verification reports all three valid with the same Xamarin Inc. signer certificate thumbprint. The recipe build/any file itself was not acquired, so no binary equality with that build output is claimed.",
       "sourceSyscallBlob": "c750e5fa86b353b625f01b0f5d1227c6a43c4dc4",
       "patchBlob": "4d8a12afe727eb354236162b740a2251c45226d8",
       "patchAppliedToSourceLines": [3786, 3869],
       "patchResultSha256": "515bb4a726c8abb961e910fd7112e3adb526d17b795b81beb0884eb5fc9aeb64",
-      "metadataComparison": "The recipe's source + patch marks sys_epoll_wait.ee and sys_poll.ufds In,Out. All three managed netstandard2.0 runtime payloads expose those parameter flags; the win-x64 payload hash exactly matches the nuspec source mapping build/any/Mono.Posix.NETStandard.dll.",
-      "evidence": "../../.runtime/r37-mono-inputs/recipe-check.json"
+      "metadataComparison": "The recipe's source + patch marks sys_epoll_wait.ee and sys_poll.ufds In,Out. All three shared-source archive members expose those parameter flags and share metadata; they are not byte-identical.",
+      "evidence": "../../.runtime/r38-mono-check/run-04.json"
     },
     "jenkinsArtifactVerification": {
       "artifactPattern": "https://xamjenkinsartifact.blob.core.windows.net/ng-extract-libmonoposixhelper/46/results/win-7-x64/{libMonoPosixHelper.dll,MonoPosixHelper.dll}",
@@ -72,7 +78,11 @@
       "error": "Invoke-WebRequest: Received an unexpected EOF or 0 bytes from the transport stream.",
       "note": "The package files were verified against the official NuGet archive; no Jenkins file was obtained or independently matched."
     },
-    "assessment": "Recipe and source revision are strong provenance leads. They do not prove byte-for-byte binary reproducibility, that the exact recipe revision produced this NuGet package, or that every file in the archive derives from the same build. Jenkins build 46 artifact retrieval / provenance was not independently verified.",
+    "nativeHelperCoffTimestamps": [
+      {"path": "MonoPosixHelper.dll", "coffTimestampUtc": "2018-02-09T02:42:37Z"},
+      {"path": "libMonoPosixHelper.dll", "coffTimestampUtc": "2018-02-09T02:57:31Z"}
+    ],
+    "assessment": "Recipe and source revision are strong provenance leads. The fixed Mono commit committer date is 2018-02-08T21:31:22Z; the two native DLL COFF timestamps are later and must not be treated as the tag/commit date. Shared-source NuGet targets differ at PE checksum and Authenticode certificate-table bytes, while their PE sections and managed metadata agree; the actual build/any file is unavailable for direct comparison. This does not prove byte-for-byte binary reproducibility, that the exact recipe revision produced this NuGet package, or that every file in the archive derives from the same build. Jenkins build 46 artifact retrieval / provenance was not independently verified.",
     "review": "required"
   },
   "license": {

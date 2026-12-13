@@ -22,11 +22,11 @@
 
 ## Mono.Posix.NETStandard 来源增补（2026-12-14）
 
-[专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)已把该包精确 NuGet 归档、成功的仓库签名校验、Mono 5.8.0.127 源码 tag 与 XamarinComponents 打包 recipe 连起来；recipe 给出 Windows helper Jenkins build 46 和 Docker image digest。Nuspec 的 21 个 DLL 映射均与官方归档成员对应；固定补丁对两个 P/Invoke 参数的 In/Out 变化与部署 Win-x64 assembly 元数据相符。仍缺 NuGet 发布版本与 recipe revision 的确切绑定、Jenkins 构件来源证明、组件级许可/通知适用判定。29 项库存未改，发行保持 blocked；本轮未运行桥或产品。
+[专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)已把该包精确 NuGet 归档、成功的仓库签名校验、Mono 5.8.0.127 源码 tag 与 XamarinComponents 打包 recipe 连起来；recipe 给出 Windows helper Jenkins build 46 和 Docker image digest。Nuspec 的 21 个 DLL 映射均与官方归档成员对应；固定补丁对两个 P/Invoke 参数的 In/Out 变化与三份同源映射 DLL 的元数据相符。三者整个文件 hash 不同，PE 节和 managed metadata 相同，差异在 PE checksum 和 Authenticode 证书表；实际 build/any 中间文件未取得，故不声称二进制匹配。先前把 helper COFF 时间误写为 tag 日期，现已改为分别记录：Mono commit committer 时间 `2018-02-08T21:31:22Z`，两个 helper 时间戳 `2018-02-09T02:42:37Z` / `2018-02-09T02:57:31Z`。仍缺 NuGet 发布版本与 recipe revision 的确切绑定、Jenkins 构件来源证明、组件许可/通知适用判定。29 项库存未改，发行保持 blocked；本轮未运行桥或产品。
 
 - 四个第三方 MPL 包在对应提交找到 MPL-2.0 原文；LHM 提交内的 12 个 PawnIo 模块各自匹配上游 blob，且第三方通知含 PawnIO.Modules 的 LGPL-2.1 正文。并非因此厘清模块来源、适用范围或发行条件。
 - PCI 数据库上游头列 GPL-2.0-or-later 或三条款 BSD；USB 数据库解压后经 CRLF→LF 正规化才匹配固定上游 Git blob。没有为 PCI 选定许可证，也没有由数据库包的 MPL 表达式推定权利。
-- Mono 三个已部署二进制已有 NuGet 归档、固定 Mono 源码/打包配方和补丁/元数据比对线索；但已发布包与该配方的绑定、Jenkins native helper 构件取证及组件许可映射仍未完成。旧 URL 重定向和托管 DLL 私有字段名都不能独立闭合来源，详见本节及[专项审阅](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)。
+- Mono 三个已部署二进制已有 NuGet 归档、固定 Mono 源码/打包配方和补丁/元数据比对线索；共同源映射的三个托管 DLL 经过独立 PE/签名比对，但未获得 recipe 的 build/any 中间字节，发布包与该配方的绑定、Jenkins native helper 构件取证及组件许可映射仍未完成。旧 URL 重定向和托管 DLL 私有字段名都不能独立闭合来源，详见本节及[专项审阅](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)。
 - 三个微软包各有 MIT 声明，并绑定各自精确 `dotnet/dotnet` 提交；提交中可核验仓库根和 `src/runtime` 的 MIT/第三方原文。六项 FxResources/ILLink 资源现已按固定提交源码重建并逐项核对；通知适用范围仍待审，见[资源增补记录](<../native-prototype/licenses/net10-dependencies/MS-RESOURCES.json>)。
 
 本次只采集、校验和记录原文，未运行桥或产品、未改候选/锁/封存清单、未选许可、未安装驱动或运行时、未打包或推送。
