@@ -108,6 +108,24 @@ pwsh -NoProfile -File native-prototype/scripts/package-native.ps1 `
 
 [证据测试](<tests/evidence.test.ts>)、[打包入口测试](<tests/package-script.test.ts>)仅使用独占临时夹具、合成 ZIP 和真实门禁负例；它们不生成真实 passed 验收，也不运行旧安装/前台脚本。门禁只证明本地字节绑定一致，不能验证截图内容、人工操作真实性或许可结论；必须先审查原始动作时间线。
 
+## 独立解压内容预检（不是发布验收）
+
+[verify-portable.ts](<verify-portable.ts>)只读比较候选清单与已独立解压的目录；不会解压 ZIP、复制文件、启动产品或生成通过报告。它不要求完整验收报告，以免把内容预检与 `portable-isolation` 真实运行验收互相设为前提。
+
+```powershell
+# 仅示意调用形状；两个 EXAMPLE 路径都须由真实输入替换。
+bun tools/verify-portable.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'C:\Temp\Nano Stat Portable EXAMPLE'
+```
+
+- 接受 `schemaVersion=1 / policyVersion=2` 的候选；源码 revision/clean 仅做字段语法检查，**不认证 Git、构建、工具版本或实际冻结动作**。读取原始候选 SHA-256，并去掉 payload 的 assembled 前缀后逐文件比较。
+- 解压根必须为规范本机盘符绝对目录，与仓库无祖先/后代/相等关系；拒绝 UNC、设备路径、重定向、symlink/junction、硬链接、非普通文件、大小写冲突、未列目录/文件以及 Bun/Node 开发运行时。文件集合、bytes 和 SHA-256 必须匹配；再次检查清单及目录，检测偶然漂移，不承诺防恶意并发替换。
+- 成功输出 `status: "content-verified"`、`release: "blocked"`、`candidateSha256`、实际 `extractionRoot` 和 `files`，失败 exit 1；须保留原始清单及调用记录，才能解释核了哪棵树。未认证 ZIP 来源、真实解压动作、进程/模块、设置隔离、GUI、硬件、游戏、混合 DPI、清理或许可；合成测试成功不能填成真实验收 passed。
+- **当前策略 2 的限制仍在**：[evidence.ts](<evidence.ts>)把 `launch.image/resourceRoot` 的 canonical 路径绑定到仓库内 assembled。本工具未添加独立仓库外副本的运行绑定；最终位置仍需另行审阅设计。源码链接的外部拼写不是真正独立副本，禁止用链接回接或虚改路径绕过。
+
+[独立内容测试](<tests/portable.test.ts>)只写独占系统临时夹具，保留失败现场；不执行真实 EXE，不创建项目发行 ZIP。全工具回归仍使用 `bun test tools/tests`。
+
 ## 不是发布许可证
 
 **源码回归 ≠ 发布验收。** 即使 `ok: true`，报告也始终明确 `release: "blocked"`：
@@ -120,3 +138,4 @@ API 依据：Context7 查询 Bun 1.4.5，返回最近可用 1.4.2 文档（本�
 [原生测试](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/test/writing-tests.mdx)、
 [禁用生命周期](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lifecycle.mdx)、
 [锁文件](https://github.com/oven-sh/bun/blob/bun-v1.4.2/docs/pm/lockfile.mdx)。
+独立目录检查参照 [Node.js 文件系统 API](https://github.com/nodejs/node/blob/main/doc/api/fs.md) 的 `lstat/readdir/realpath/Stats.nlink` 契约，实际在 Bun 1.4.5 执行兼容 API；这不引入 Node 产品运行依赖。

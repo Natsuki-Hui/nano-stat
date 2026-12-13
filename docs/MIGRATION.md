@@ -10,6 +10,15 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 便携独立解压内容预检（2026-12-13）
+
+在本地检查点 `08e97087980da6d01fb9c99da8ad9e47a824d6a8` 上新增 [只读内容校验](<../tools/verify-portable.ts>)及 [合成反例](<../tools/tests/portable.test.ts>)，不修改产品、默认桥模式、打包入口或现有证据策略。调用形状和边界见 [工具说明](<../tools/README.md>)与 [portable-isolation 合同](<NATIVE-ACCEPTANCE.md#L303>)。
+
+- 对候选原字节 SHA-256 与仓库外规范独立目录作 payload suffix 映射，严格验证文件集合/bytes/hash、必需许可与固定桥/PresentMon 布局，拒绝链接、硬链接、开发运行时与未列目录/文件；重复检查检测偶然漂移。成功仅为 `content-verified / release: blocked`，保留实际 `extractionRoot`，不是 Git/构建、ZIP 来源、真实解压动作或运行验收。
+- 独立审查确认当前策略 2 把实际映像/resourceRoot 的 canonical 路径固定在仓库内 assembled；新预检不修复真正独立仓库外副本的运行绑定。最终路径的真实运行证据仍需另行设计/审阅与授权；不得放宽 samePath、使用源码链接别名或填写虚假报告绕过。
+- [本轮全工具回归](<../native-prototype/.runtime/r15-portable-content-20261213-0917/bun-test.log>)为 **291 passed / 1 skipped / 0 failed，541 assertions**；其中新内容校验 143 passed / 1 skipped，唯一 skip 是 Windows 默认不区分大小写的临时目录无法创建同名大小写冲突。真实 symlink/junction、payload/candidate hardlink、两遍期间根替换及 bytes/hash/文件集合漂移均实际执行；未将权限失败计作 pass。[类型检查](<../native-prototype/.runtime/r15-portable-content-20261213-0917/bun-typecheck.log>)通过，[资源检查](<../native-prototype/.runtime/r15-portable-content-20261213-0917/assets.json>)通过但 release blocked；[原输入核验](<../native-prototype/.runtime/r15-portable-content-20261213-0917/post-regression-inputs.json>)确认原 301 个 tracked 文件与历史 EXE 未变，这是内容核验，不是新的原生构建或冻结证明。
+- 本增量不运行主程序/桥/硬件/UI/游戏/ETW，不生成项目 ZIP、安装、改驱动或推送。当前许可仍是此前快照的 **97 条阻塞 / 73 个组件**，默认 AOT 兼容性及真实验收未放行；历史原生 205/0/3 ignored 不冒充本轮新结果。
+
 ## NVML / rspolib 来源补充与当前许可阻塞（2026-12-13）
 
 本轮在此前 OpenGL/Lyon review-only 输入上新增 NVML 两个精确包与 rspolib 一个精确包的固定 commit 原文和源包对照，不动原有 choice、不自动选许可。完整边界见 [NVML/Rspolib 材料报告](<RUST-NVML-RSPOLIB-MATERIALS.md>)和 [当前许可库存第 13 节](<RUST-LICENSE-BASELINE.md#L356>)。

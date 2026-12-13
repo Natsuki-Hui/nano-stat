@@ -306,6 +306,8 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 - **操作**：在获授权后按真实 EXE/resource-dir/state-dir 启动；从与源码无关的工作目录验证，不借 PATH/编译机路径找资源；核查进程树/模块及资源读取位置，修改设置后正常退出/重启。若把包复制到新的最终位置，先为该最终副本记录 payload 与冻结关系，再验收；不能用另一路径截图替原 launch.image。
 - **可观察通过标准**：主 EXE 同级桥和 tools 下固定 PresentMon 足够运行；不依赖 WebView2、Bun、Node、node_modules、源码目录或开发机绝对路径。状态仅落在指定 state，日常旧版/默认状态不被读写；资源和许可文件不被产品改写。无驱动环境只做既定缺测，不自动安装驱动。
 - **证据**：候选完整文件/hash清单、实际进程/模块/资源路径、独占状态前后快照、受控运行记录与退出、日常状态未改的边界证据（避免无关隐私内容）。
+- **独立内容预检（不是 passed）**：可用 [verify-portable.ts](<../tools/verify-portable.ts>)只读比较候选原字节 SHA-256 与仓库外解压目录的精确文件集合/bytes/hash；根重定向、symlink/junction、硬链接、未列目录/文件及开发运行时均拒绝。它不解压 ZIP、不启动应用、不要求完整报告，成功也只输出 `content-verified / release: blocked`；不证明 ZIP 来源、真实解压动作或运行隔离。不能用合成夹具输出替代本项实测。
+- **当前绑定限制**：策略 2 的 [evidence.ts](<../tools/evidence.ts>)仍要求 `launch.image/resourceRoot` 的 canonical 路径对应仓库内 assembled；本预检不会改变该逻辑，不能认证独立仓库外最终副本的实际启动。外部源码链接别名不等于独立副本；最终位置的运行绑定尚需另行审阅，不得虚改 launch 字段或以链接回接源码绕过。
 - **失败/blocked**：运行需要开发运行时、回退旧源码资源、覆盖日常状态为 failed；缺包/许可/来源或无法证明实际启动副本为 blocked。源码相同不等于不同路径 payload 已测。
 - **初始**：**not_run**。
 
