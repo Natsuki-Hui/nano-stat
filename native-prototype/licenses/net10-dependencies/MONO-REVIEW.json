@@ -9,8 +9,10 @@
     "packageContent": "https://api.nuget.org/v3-flatcontainer/mono.posix.netstandard/1.0.0/mono.posix.netstandard.1.0.0.nupkg",
     "packageBytes": 2841603,
     "packageSha256": "FC5EB593B318FDFBB615C7D6EC29328EE52BA0AC256005CF40555E0ECD509276",
-    "packageSha512Base64": "RtGiutQZJAmajvQ0QvBvh73VJye85iW9f9tjZlzF88idLxNMo4lAktP/4Y9ilCpais0LDO0tpoICt9Hdv6wooA==",
-    "nugetContentHashBase64": "vSN/L1uaVwKsiLa95bYu2SGkF0iY3xMblTfxc8alSziPuVfJpj3geVqHGAA75J7cZkMuKpFVikz82Lo6y6LLdA==",
+    "archiveSha512Base64": "RtGiutQZJAmajvQ0QvBvh73VJye85iW9f9tjZlzF88idLxNMo4lAktP/4Y9ilCpais0LDO0tpoICt9Hdv6wooA==",
+    "catalogPackageHashAlgorithm": "SHA512",
+    "catalogPackageHashBase64": "RtGiutQZJAmajvQ0QvBvh73VJye85iW9f9tjZlzF88idLxNMo4lAktP/4Y9ilCpais0LDO0tpoICt9Hdv6wooA==",
+    "lockedPackageContentHashBase64": "vSN/L1uaVwKsiLa95bYu2SGkF0iY3xMblTfxc8alSziPuVfJpj3geVqHGAA75J7cZkMuKpFVikz82Lo6y6LLdA==",
     "signature": {
       "status": "verified",
       "type": "repository",
@@ -42,15 +44,27 @@
     "buildInputs": {
       "monoRelease": "5.8.0.127",
       "monoTagCommit": "1eac626536b401a5eb5352db1af8c35b4b825996",
+      "monoTagDate": "2018-02-09T02:42:37Z",
       "windowsHelperJenkinsBuild": 46,
       "dockerPullTarget": "microsoft/dotnet@sha256:83ea086418516a9b6311acf393f1474d241015902b380ac7c3dfe90f32b72dad",
       "packageVersion": "1.0.0"
     },
     "observedOutputs": [
-      {"path": "Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "be0215d90462adbae5f03d6e5c3a969c9842a866b013df7a395769c5c352fa7e", "pdbPath": "/hostdir/monorepo/mcs/class/Mono.Posix/obj/Release/netstandard2.0/Mono.Posix.NETStandard.pdb"},
+      {"path": "Mono.Posix.NETStandard.dll", "bytes": 189504, "sha256": "be0215d90462adbae5f03d6e5c3a969c9842a866b013df7a395769c5c352fa7e", "pdbPath": "/hostdir/monorepo/mcs/class/Mono.Posix/obj/Release/netstandard2.0/Mono.Posix.NETStandard.pdb", "metadataSha256": "44e72ac29c8deb3f2441fe4435c747d36e6df28f8840b09bda06b4c1085dc8d4", "mvid": "82b5aac8-9cbd-41ad-ab86-485b359e24a7", "syscallParameters": ["sys_epoll_wait.ee: In, Out", "sys_poll.ufds: In, Out"]},
       {"path": "MonoPosixHelper.dll", "bytes": 87600, "sha256": "a57141b26d6ea3326b165bdcb15ca2bcd34737370f52358e12ffc8df41b92c62", "pdbPath": "D:\\j\\workspace\\build-package-win-mono\\2017-10\\msvc\\build\\sgen\\x64\\bin\\Release\\MonoPosixHelper.pdb"},
       {"path": "libMonoPosixHelper.dll", "bytes": 1495800, "sha256": "b16f77c155a36559a44da32e17e0bf63d899db0bb48c6590bc8eba7bb0ff87a8", "sourcePathMarker": "/cygdrive/d/j/workspace/build-package-win-mono/2017-10/support"}
     ],
+    "recipeToArchiveMapping": {
+      "status": "verified",
+      "nuspecBinaryMappings": 21,
+      "allMappingsMatchArchiveMembers": true,
+      "sourceSyscallBlob": "c750e5fa86b353b625f01b0f5d1227c6a43c4dc4",
+      "patchBlob": "4d8a12afe727eb354236162b740a2251c45226d8",
+      "patchAppliedToSourceLines": [3786, 3869],
+      "patchResultSha256": "515bb4a726c8abb961e910fd7112e3adb526d17b795b81beb0884eb5fc9aeb64",
+      "metadataComparison": "The recipe's source + patch marks sys_epoll_wait.ee and sys_poll.ufds In,Out. All three managed netstandard2.0 runtime payloads expose those parameter flags; the win-x64 payload hash exactly matches the nuspec source mapping build/any/Mono.Posix.NETStandard.dll.",
+      "evidence": "../../.runtime/r37-mono-inputs/recipe-check.json"
+    },
     "jenkinsArtifactVerification": {
       "artifactPattern": "https://xamjenkinsartifact.blob.core.windows.net/ng-extract-libmonoposixhelper/46/results/win-7-x64/{libMonoPosixHelper.dll,MonoPosixHelper.dll}",
       "status": "unverified",
@@ -66,7 +80,9 @@
     "review": "required",
     "reason": "The fixed Mono LICENSE is a repository-wide compilation of licenses and notices; it does not by itself map the three distributed binaries to an applicable license or settle downstream obligations. No license has been selected.",
     "monoLicenseAtSource": {"commit": "1eac626536b401a5eb5352db1af8c35b4b825996", "path": "LICENSE", "gitBlob": "71bfc9eb4ce92efb3aaefacf0a417e558faf3901", "bytes": 73480, "sha256": "b9c18de6ef820b23a9e9db3bddc3820fb42a10bfd90006cd48235f9943827f71"},
-    "monoLicenseAtPackageDate": {"commit": "f546b95edfecad4854ea8fe22b2c3264360eb15a", "path": "LICENSE", "gitBlob": "39d9ac1c111d1d961f57991c4660c4ed2ce84a9c", "bytes": 73496, "sha256": "3b40a54878b5ac2767a764bd082f8772ab27c03b9da9c7328c4c4935725556f7"}
+    "monoLicenseAtCatalogPublishedDate": {"commit": "f546b95edfecad4854ea8fe22b2c3264360eb15a", "path": "LICENSE", "gitBlob": "39d9ac1c111d1d961f57991c4660c4ed2ce84a9c", "bytes": 73496, "sha256": "3b40a54878b5ac2767a764bd082f8772ab27c03b9da9c7328c4c4935725556f7"},
+    "patentPromise": {"commit": "1eac626536b401a5eb5352db1af8c35b4b825996", "path": "PATENTS.TXT", "gitBlob": "a868428bb19ce1548a4bf2e6bea7405856dcc03c", "bytes": 2303, "sha256": "4d764e3d098f8aad23f70f29e34165c7836b7e1cc49ced2a73b175edb89e4891", "record": "originals/Mono-PATENTS-at-5.8.0.127.txt"},
+    "preservedRepositoryLicense": "originals/Mono-Repository-LICENSE-at-5.8.0.127.txt"
   },
   "evidence": "../../.runtime/r36-mono"
 }

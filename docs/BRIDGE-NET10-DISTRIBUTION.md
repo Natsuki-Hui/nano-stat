@@ -74,11 +74,13 @@
 
 ## Mono.Posix.NETStandard 上游来源补充（2026-12-14）
 
-[Mono 专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)绑定 NuGet registration/catalog 字段、官方 flat-container 归档、三个实际部署成员以及上游固定源码/打包配方。官方归档 2,841,603 字节；SHA-256 `FC5EB593B318FDFBB615C7D6EC29328EE52BA0AC256005CF40555E0ECD509276`，与原 inventory 的包摘要一致；catalog 的 SHA-512 contentHash 也一致。`dotnet nuget verify --all` 在 SDK 10.0.405 下报告 repository signature 验证成功，签名主体为 NuGet.org Repository by Microsoft，时间戳为 2018-10-12 11:23:32。签名证明 NuGet.org 仓库签名链下的归档完整性，不证明包内每个文件的作者/来源或许可适用范围。
+[Mono 专项记录](<../native-prototype/licenses/net10-dependencies/MONO-REVIEW.json>)绑定 NuGet registration/catalog 字段、官方 flat-container 归档、三个实际部署成员以及上游固定源码/打包配方。官方归档 2,841,603 字节；SHA-256 `FC5EB593B318FDFBB615C7D6EC29328EE52BA0AC256005CF40555E0ECD509276`。NuGet Catalog 的 `packageHash` 是整个归档的 SHA-512；不同字段 `contentHash` 是锁文件所用包内容摘要。此前一处误称 Catalog SHA-512 为 contentHash，现已更正。独立下载计算结果与 Catalog `packageHash` 相同；验签输出及隔离锁的 `contentHash` 彼此相同，且不同于归档 SHA-512。`dotnet nuget verify --all` 在 SDK 10.0.405 下报告 repository signature 验证成功，签名主体为 NuGet.org Repository by Microsoft，时间戳为 2018-10-12 11:23:32。签名证明 NuGet.org 仓库签名链下的归档完整性，不证明包内每个文件的作者/来源或许可适用范围。
 
-XamarinComponents 固定提交 `3e44b5c1c98f8196e9f31164693842246fbbc057` 的 nuspec、README、Makefile、Docker脚本和测试项目均按 Git blob 校验。配方明确使用 Mono `5.8.0.127`（tag 指向 `1eac626536b401a5eb5352db1af8c35b4b825996`）、Windows helper Jenkins build `46`、Docker 镜像摘要 `83ea0864…32dad`，并记录从 Jenkins 下载 native helper。三个部署文件与精确 NuGet 成员逐字节一致；托管 DLL 的 CodeView 指向 Mono.Posix 构建目录，两个 native DLL 暴露与配方/Windows build 路径相符的调试路径。该证据把此前“完全无来源线索”推进为可审计的源码与打包线索，但没有建立已发布包与该固定 XamarinComponents 提交之间的不可否认绑定，也没有独立取证 Jenkins build 46。不得称为可复现构建或完整来源闭环。
+XamarinComponents 固定提交 `3e44b5c1c98f8196e9f31164693842246fbbc057`（UTC 2018-02-28 16:34:21）的 nuspec、README、Makefile、Docker脚本和测试项目均按 Git blob 校验。配方明确使用 Mono `5.8.0.127`（tag 指向 `1eac626536b401a5eb5352db1af8c35b4b825996`，UTC 2018-02-09 02:42:37）、Windows helper Jenkins build `46`、Docker 镜像摘要 `83ea0864…32dad`，并记录从 Jenkins 下载 native helper。nuspec 的 21 个 DLL/RID 目标都唯一匹配 NuGet 归档成员。该 Makefile 对 Mono `Syscall.cs` 应用固定补丁 `PR-7024.patch`，给 `sys_epoll_wait.ee` 和 `sys_poll.ufds` 标注 `[In,Out]`；从固定源文件按精确行应用这两处变更后，封存 Win-x64 runtime DLL 元数据也显示对应 In/Out 参数标记。Win-x64 托管 DLL 的 SHA-256 与配方 `build/any/Mono.Posix.NETStandard.dll` 目标完全相同。部署成员、CodeView/PDB 路径和两个 native DLL 的构建路径标记均与 recipe 的产物布局相容。运行时对比扩大了来源证据，但不证明这个固定 recipe revision 就是 NuGet 发布时实际执行的 recipe。
 
-Mono 固定源码 tag 的仓库级 `LICENSE` 已取得并按 Git blob 核对；另保存 NuGet catalog 日期对应的历史 LICENSE。其内容是覆盖多个组件/许可的仓库级汇编，不能据此替主人决定本包三个二进制的许可表达式、NOTICE/署名适用范围或分发义务。`MONO-REVIEW.json` 和 29 条原库存均保留 `review: required`；不选择许可，不解除发行阻塞。
+NuGet package repository signature 验证成功，不等于上游作者对每个归档文件的署名。Mono Jenkins build 46 的构件未能独立取证，官方下载请求返回 EOF；故 native helper 的部署哈希尚未与上游归档件闭合。上述材料不是二进制可复现构建，不是完整来源闭环。
+
+Mono 固定源码 tag 的仓库级 `LICENSE` 与 `PATENTS.TXT` 均已取得、按 Git blob 核对并保留原始字节；另保存 NuGet Catalog `published` 日期对应的历史 LICENSE。仓库 LICENSE 开头概述 runtime/class libraries 一般适用 MIT，同时列举 BSD 和其他组件；这提供了更具体的审查方向，但仓库汇编本身不能完成三个部署二进制逐一映射、NOTICE/署名适用范围或分发义务判断。PATENTS.TXT 是单独的专利承诺，不是软件许可。`MONO-REVIEW.json` 和 29 条原库存均保留 `review: required`；不选择许可，不解除发行阻塞。
 
 ## 如何复核
 

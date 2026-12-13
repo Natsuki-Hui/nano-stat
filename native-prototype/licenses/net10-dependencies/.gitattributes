@@ -5,3 +5,4 @@ originals/* -text -filter -ident -working-tree-encoding
 originals/LibreHardwareMonitor-NOTICES.txt whitespace=-blank-at-eol
 originals/dotnet-NOTICES.txt whitespace=-blank-at-eol,-blank-at-eof
 originals/runtime-NOTICES.txt whitespace=-blank-at-eof
+originals/Mono-Repository-LICENSE-at-5.8.0.127.txt whitespace=-blank-at-eol
