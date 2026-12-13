@@ -1,0 +1,66 @@
+{
+  "schema": "nano-stat/net10-hostpack-review/v1",
+  "baseline": "5e4573a59bfde40940431d0a0f5377c47a9c7b85",
+  "sealedInventory": {
+    "bytes": 810571,
+    "sha256": "67d2534108bd8c4e9331dbd5f472fc1f8a6040f4062cc13c5001aa7f31d11618"
+  },
+  "package": "Microsoft.NETCore.App.Host.win-x64",
+  "version": "10.0.16",
+  "archive": {
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-x64/10.0.16/microsoft.netcore.app.host.win-x64.10.0.16.nupkg",
+    "receivedUTC": "2026-12-13T14:34:41.939882+00:00",
+    "status": 200,
+    "bytes": 5799662,
+    "sha256": "d62e00bbc67dcf36519f938fc36cda246da8db8c06ac9df98f31bac9b3206555",
+    "etag": "0x8DF5557F144276A"
+  },
+  "archiveEntries": 24,
+  "signaturePresent": true,
+  "signatureVerified": false,
+  "rawArchiveHashIsNuGetContentHash": false,
+  "template": {
+    "entry": "runtimes/win-x64/native/apphost.exe",
+    "bytes": 160768,
+    "sha256": "ae8f9f4deaf8ccbcac32d7513062d3847d14a7b46cbd883bd2edd6afa5d49796",
+    "equalsInstalledTemplate": true
+  },
+  "generatedApphost": {
+    "relative": "lhm-bridge.exe",
+    "bytes": 162304,
+    "sha256": "b744625228c9752d78d3069a9afbf5c47c3386fe7635ff0171135d8a04c6f30d",
+    "equalsTemplate": false,
+    "transformationReplayed": false
+  },
+  "originalMaterials": [
+    {
+      "entry": "Microsoft.NETCore.App.Host.win-x64.nuspec",
+      "bytes": 1019,
+      "sha256": "434eb7dd07e38c842fefc5b8c82185a91b1a20e4dc4487d87aa1e1646df1f67f"
+    },
+    {
+      "entry": "LICENSE.TXT",
+      "bytes": 1139,
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b"
+    },
+    {
+      "entry": "THIRD-PARTY-NOTICES.TXT",
+      "bytes": 83209,
+      "sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20"
+    }
+  ],
+  "comparisonOnly": {
+    "LICENSE.TXT": {
+      "runtimeMaterial": "material-0052",
+      "bytesEqual": true
+    },
+    "THIRD-PARTY-NOTICES.TXT": {
+      "runtimeMaterial": "material-0053",
+      "bytesEqual": true
+    }
+  },
+  "appliesTo": "host-template-contribution only; not a deployed package or a license decision",
+  "priorReviewRecord": "exact-hostpack-license-notice-nuspec-missing-in-local-pack",
+  "review": "required",
+  "release": "blocked"
+}

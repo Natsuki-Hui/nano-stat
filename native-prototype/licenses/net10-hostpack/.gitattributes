@@ -1,0 +1,6 @@
+.gitattributes text eol=lf
+REVIEW.json text eol=lf
+LICENSE.TXT -text -filter -ident -working-tree-encoding whitespace=cr-at-eol
+# Preserve the final blank line in the 10.0.16 archive member.
+THIRD-PARTY-NOTICES.TXT -text -filter -ident -working-tree-encoding whitespace=cr-at-eol,-blank-at-eof
+Microsoft.NETCore.App.Host.win-x64.nuspec -text -filter -ident -working-tree-encoding whitespace=cr-at-eol

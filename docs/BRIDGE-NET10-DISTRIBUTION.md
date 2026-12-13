@@ -43,17 +43,25 @@
 另需分别审阅：
 
 - **已收原件**：HidSharp 2.6.4 的 `material-0004` 包含 James F. Bellinger 署名与 Apache 2.0 第 4 节，仍需判断通知义务。运行时包的 `material-0052` 和 `material-0053` 分别保留许可正文与 83,209 字节第三方通知；MIT 表达式不替代通知。
-- **宿主模板**：已核实本机 Microsoft.NETCore.App.Host.win-x64 10.0.16 模板身份；本机未找到相应 nupkg，缺精确包的许可、通知与 nuspec。SDK 根目录材料只作附录。宿主模板不等于生成后的 apphost。
+- **宿主模板**：原库存只找到本机模板，未找到对应 nupkg。后续从官方归档补齐了精确版本的三个原件，见下节。仍须审查通知适用范围和模板变换。
 - **项目与交付**：核实生成文件、PDB 分发范围、项目版权及对应源码交付。保留 Evan Lau 与维护者 Hui 的不同角色。历史 MPL 模板不是精确版本的包内原件。
 
 [终态库存](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/collection-01/inventory-final.json>)有 **29 条待审记录**：10 条许可或通知适用性、8 条包内主正文缺失、4 条对应源码及署名待核，另 7 条分别涉及 PawnIo、数据库、未知许可表达式、Mono 文件来源、项目输出、宿主材料、模板变换。记录会交叉，不是 29 个独立法律缺陷。此前 [Rust 许可审阅](<LICENSE-CHOICE-REVIEW.md>)的 97 条阻塞、73 个组件属于另一范围，不能替代或简单相加。
 
+## 宿主模板补充核验（2026-12-13）
+
+在 `5e4573a` 之后，从 [NuGet 官方归档](https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-x64/10.0.16/microsoft.netcore.app.host.win-x64.10.0.16.nupkg) 独立取得 Microsoft.NETCore.App.Host.win-x64 10.0.16。归档 5,799,662 字节，SHA-256 `d62e00bbc67dcf36519f938fc36cda246da8db8c06ac9df98f31bac9b3206555`。这是下载字节的摘要，不是 NuGet contentHash；归档含签名文件，未验签。
+
+- [来源记录](<../native-prototype/licenses/net10-hostpack/REVIEW.json>)：包内 `runtimes/win-x64/native/apphost.exe` 与原库存记录的本机模板逐字节相同（160,768 字节）。它不是发布目录中生成后的 `lhm-bridge.exe`（162,304 字节）。本次没有重放生成过程，也不证明本机模板最初的安装渠道。
+- [包元数据](<../native-prototype/licenses/net10-hostpack/Microsoft.NETCore.App.Host.win-x64.nuspec>)注明 MIT、Microsoft 和仓库提交 `70751fcf866e05a69b085a8d9e233b5da81aef80`。[许可正文](<../native-prototype/licenses/net10-hostpack/LICENSE.TXT>)保留 .NET Foundation and Contributors 署名；[第三方通知](<../native-prototype/licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT>)单独保存。两份原文分别与运行时包的 `material-0052`、`material-0053` 字节一致，但来源独立，不能仅凭相同内容判定适用范围。
+- 宿主包只提供模板，不属于上表 8 个缺主正文的已部署包。补充材料未写入封存库存，不将原有 29 条记录改成 28 条，也不改变发布目录的文件集合或放行状态。
+
 ## 如何复核
 
-下列链接指向本机保全目录；本次 Git 检查点只保存文档，不含本地缓存、二进制或原始证据。全新检出不能凭本文还原这些材料。
+宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
 
 - [停写记录](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/stop-write.json>)绑定库存 810,571 字节，SHA-256 `67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618`。[证据索引](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/evidence-index.json>)覆盖 107 个文件、5,752,095 字节，另有索引本身和停写记录，共 109 个文件。
 - [采集自检](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/inventory-validation.json>)、[独立审阅转录](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)与[本轮重新计算](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)相互核对。28 个归档共 875 条目录记录；实际读取并比对 198 个部署成员和 53 个材料成员，不声称逐一验证了所有未选成员的内容或签名。
 - 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
 
-**下一步**：按精确版本补齐正文、宿主材料及嵌入资源来源，将源码、版权和通知映射到实际交付物。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
+**下一步**：按精确版本追溯 8 个包的许可正文和嵌入资源来源，核实宿主通知的适用范围，将源码、版权和通知映射到实际交付物。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
