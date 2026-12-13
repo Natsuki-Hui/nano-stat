@@ -1,0 +1,136 @@
+{
+  "schema": "nano-stat/net10-ms-resources/v1",
+  "baseline": "7da8e460ac1bd972066af5c38e7e2f0d31136873",
+  "sealedInventory": {
+    "bytes": 810571,
+    "sha256": "67d2534108bd8c4e9331dbd5f472fc1f8a6040f4062cc13c5001aa7f31d11618"
+  },
+  "repository": "https://github.com/dotnet/dotnet",
+  "scope": "Embedded resources only; package and assembly provenance in REVIEW.json. No execution of assemblies, upstream code or MSBuild tasks.",
+  "release": "blocked",
+  "licenseChoice": null,
+  "noticeApplicability": "unreviewed",
+  "signatureVerified": false,
+  "assemblyBuildEquivalenceVerified": false,
+  "method": {
+    "runtime": "10.0.15",
+    "upstream": "GitHub Contents API at each package commit; git hash-object --no-filters and SHA-256 on decoded bytes.",
+    "strings": "Strings.resx data name/value pairs via XDocument; compare all keys and values ordinally to ResourceTypeCode.String data. ResourceWriter.AddResource(string,string) then Generate; compare full bytes.",
+    "substitutions": "Use assembly simple name and FxResources.<assembly>.SR in template. Retain only direct child elements of linker; XmlWriter indent, UTF-8 BOM, CRLF, no declaration. Compare full bytes."
+  },
+  "sharedInputsAtBothCommits": [
+    {
+      "path": "src/runtime/eng/ILLink.Substitutions.Resources.template",
+      "gitBlob": "f08ff35dc1d34545ce84a7780a04f6f97af46e37",
+      "bytes": 944,
+      "sha256": "bb220db1ae167f6a88873b40bc6c14ce484630f92c0a56fd205c1b2d17540159"
+    },
+    {
+      "path": "src/runtime/eng/illink.targets",
+      "gitBlob": "29dd3dd83bf76a2ce5894bb090a101c4bd5ea968",
+      "bytes": 17132,
+      "sha256": "a1f43573cf47b25e2d1a0cbc3eae3d1757a7cead1fd9712da8bce260ba7c0ae4"
+    },
+    {
+      "path": "src/runtime/eng/resources.targets",
+      "gitBlob": "65b880d91a7f76c513064e0e043153d6b39e0a4c",
+      "bytes": 2121,
+      "sha256": "51d48e4435a7efdcb62b38253370627b9880254dbd8234bfbcf5ab4eb068fe65"
+    },
+    {
+      "path": "src/runtime/src/tools/illink/src/ILLink.Tasks/CombineLinkerXmlFiles.cs",
+      "gitBlob": "68bb0446b8d1ba6dc7254ec2a1e46ca0e2a3a150",
+      "bytes": 1631,
+      "sha256": "55fe14b1b2aafcd34f91fa48d72b3c1bc72a922a153f561d88376f5619b9ae16"
+    }
+  ],
+  "packages": [
+    {
+      "package": "System.CodeDom",
+      "version": "10.0.2",
+      "commit": "44525024595742ebe09023abe709df51de65009b",
+      "dll": {
+        "entry": "lib/net10.0/System.CodeDom.dll",
+        "bytes": 185096,
+        "sha256": "4601240981dae4637ad8bd2e731dd18aa69298e83d61e9b1b67bd679e401eeeb"
+      },
+      "stringsSource": {
+        "path": "src/runtime/src/libraries/System.CodeDom/src/Resources/Strings.resx",
+        "gitBlob": "fdf82e7bcd445d68c153861dbd6f20ff1a1e2941",
+        "bytes": 6313,
+        "sha256": "3d6bec18efd5e424abbb59d864fa5943946731e645c8dd62c5c0dba8b41a7da0"
+      },
+      "strings": {
+        "name": "FxResources.System.CodeDom.SR.resources",
+        "equalOrdinalPairs": 22,
+        "bytes": 3007,
+        "sha256": "abc2995469db6e34905f0c645efc48cf7d719211b3193020ccf1b2144afd9f63",
+        "byteIdentical": true
+      },
+      "substitutions": {
+        "name": "ILLink.Substitutions.xml",
+        "bytes": 834,
+        "sha256": "3c9f5baeef7fb0a4f323e25243e5857180c29c148fa3853eb038c36138721fc4",
+        "byteIdentical": true
+      }
+    },
+    {
+      "package": "System.IO.Ports",
+      "version": "10.0.3",
+      "commit": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "dll": {
+        "entry": "runtimes/win/lib/net10.0/System.IO.Ports.dll",
+        "bytes": 89400,
+        "sha256": "331ff3528809bf54382461fdf0fbdfdcb6c221d770da7c755ef531801a80554a"
+      },
+      "stringsSource": {
+        "path": "src/runtime/src/libraries/System.IO.Ports/src/Resources/Strings.resx",
+        "gitBlob": "d7a4303c7efed19d3f6dac8e7f9709bd7dd446a7",
+        "bytes": 12518,
+        "sha256": "06f919e6b6624e332ea0693c8e74adb3f9c0a61ea7a367173b1c10b14f02bdcc"
+      },
+      "strings": {
+        "name": "FxResources.System.IO.Ports.SR.resources",
+        "equalOrdinalPairs": 44,
+        "bytes": 5840,
+        "sha256": "9bed4200a916f6aea67dbf7bfee9c71ef682309de88be81ae0ce2b47410ff6bf",
+        "byteIdentical": true
+      },
+      "substitutions": {
+        "name": "ILLink.Substitutions.xml",
+        "bytes": 837,
+        "sha256": "e33da0ffdf0fbb18a4bfc1acf08ba6717720da2ace3315976599ae2caddf9601",
+        "byteIdentical": true
+      }
+    },
+    {
+      "package": "System.Management",
+      "version": "10.0.2",
+      "commit": "44525024595742ebe09023abe709df51de65009b",
+      "dll": {
+        "entry": "runtimes/win/lib/net10.0/System.Management.dll",
+        "bytes": 314680,
+        "sha256": "7e84191a217de1647d75e3f7bf52d09b85bf14a303c30a3974cc47266819f468"
+      },
+      "stringsSource": {
+        "path": "src/runtime/src/libraries/System.Management/src/Resources/Strings.resx",
+        "gitBlob": "ea07c0daca673283352196ca94d6a391943330d5",
+        "bytes": 15217,
+        "sha256": "90a89d0fc12b69e83c532fd14b64c83347a2d46593398d25704ea5c759ec00b3"
+      },
+      "strings": {
+        "name": "FxResources.System.Management.SR.resources",
+        "equalOrdinalPairs": 79,
+        "bytes": 10152,
+        "sha256": "c6cc0727ea800008e40e68f1762b776a55347bb678dfb4999e93f7add7762bd6",
+        "byteIdentical": true
+      },
+      "substitutions": {
+        "name": "ILLink.Substitutions.xml",
+        "bytes": 843,
+        "sha256": "d097a9b21229464fe8c2d5ccc235769e1133408714907c77a91e5381a4cb3ec2",
+        "byteIdentical": true
+      }
+    }
+  ]
+}

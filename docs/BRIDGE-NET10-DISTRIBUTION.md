@@ -38,7 +38,7 @@
 | BlackSharp.Core 1.0.7、DiskInfoToolkit 1.1.2、RAMSPDToolkit-NDD 1.4.2 | 本行三包的归档均声明 MPL-2.0，版权字段均为 `Florian K.`。三个包各自的 `repository commit` 与部署 DLL 的 `ProductVersion` 后缀一致，三个提交中均找到 MPL-2.0 原文。这是来源映射，不是许可证选择，也未核验构建等价。DiskInfoToolkit 的第三方原文另列 CrystalDiskInfo 作者 hiyohiyo；PCI ID 数据头给出 GPL-2.0-or-later 或三条款 BSD 两种选项，USB ID 按换行规范化后才和固定提交的上游源文件吻合，均不从父包 MPL 推定适用范围或发行权。 |
 | LibreHardwareMonitorLib 0.9.6 | 归档声明 MPL-2.0，版权字段为 `LibreHardwareMonitor`。仓库提交与 DLL 版本后缀一致；提交内找到 12 个嵌入 PawnIo 模块逐一匹配的原始 Git blob，并取得项目 LICENSE 与第三方通知（含 PawnIO.Modules 的 LGPL-2.1 正文）。这只能证明固定提交中存在相同字节；未确定这些预编译模块的来源版本、版权、具体许可适用性或通知义务。 |
 | Mono.Posix.NETStandard 1.0.0 | 包内无 license expression 或 repository commit；两个 NuGet 链接均转到可变的 `master`，不作为原文或固定版本证据。托管 DLL、MonoPosixHelper.dll、libMonoPosixHelper.dll 均未能对应到确切源码或许可正文。托管 DLL 中看似 40 位提交号的是 `<PrivateImplementationDetails>` 的字段名，不是源版本声明。 |
-| System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确包表达 MIT，仓库声明共同为 `dotnet/dotnet`；两个唯一提交均取得并核对仓库根和 `src/runtime` 的 MIT 原文及第三方通知。具体地，System.CodeDom 与 System.Management 共用提交 `4452502…`，System.IO.Ports 用提交 `c2435c3…`；三个部署 DLL 的 `ProductVersion` 后缀各自吻合。通知适用范围仍需审；未将框架仓库通知整体认定为三个程序集各自需随附的完整列表。三个程序集共 6 项 FxResources/ILLink 资源尚未在本次独立匹配其源码对象。 |
+| System.CodeDom 10.0.2、System.IO.Ports 10.0.3、System.Management 10.0.2 | 各精确包表达 MIT，仓库声明共同为 `dotnet/dotnet`；两个唯一提交均取得并核对仓库根和 `src/runtime` 的 MIT 原文及第三方通知。具体地，System.CodeDom 与 System.Management 共用提交 `4452502…`，System.IO.Ports 用提交 `c2435c3…`；三个部署 DLL 的 `ProductVersion` 后缀各自吻合。通知适用范围仍需审；未将框架仓库通知整体认定为三个程序集各自需随附的完整列表。三个程序集的 6 项 FxResources/ILLink 资源现已分别追溯到固定提交的源码输入，并按重建字节/资源键值比对；见[增补记录](<../native-prototype/licenses/net10-dependencies/MS-RESOURCES.json>)。 |
 
 新增的 [上游来源审阅记录](<../native-prototype/licenses/net10-dependencies/REVIEW.json>)逐包映射精确归档身份、nuspec、署名元数据、固定提交、Git tree/blob、部署 DLL 与嵌入资源；9 份按字节去重的原文（421,694 字节）分别为：[BlackSharp MPL](<../native-prototype/licenses/net10-dependencies/originals/BlackSharp-MPL.txt>)、[DiskInfoToolkit/RAMSPDToolkit MPL](<../native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt>)、[DiskInfoToolkit 通知](<../native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-NOTICES.txt>)、[LHM MPL](<../native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-MPL.txt>)、[LHM 通知](<../native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-NOTICES.txt>)、[dotnet MIT](<../native-prototype/licenses/net10-dependencies/originals/dotnet-MIT.txt>)、[dotnet 通知](<../native-prototype/licenses/net10-dependencies/originals/dotnet-NOTICES.txt>)、[runtime MIT](<../native-prototype/licenses/net10-dependencies/originals/runtime-MIT.txt>)和[runtime 通知](<../native-prototype/licenses/net10-dependencies/originals/runtime-NOTICES.txt>)。对 14 个上游原文路径的实际文件，按 Git blob SHA-1 校验；两个 dotnet 提交各自独立绑定 4 个文件，共 6 个上游固定提交。GitHub 的提交验证状态中，仅 LHM 提交为 `valid`，另 5 个报告 `unsigned`；提交哈希绑定内容，不等于已认证作者身份。上述是技术溯源证据，不是法律意见、适用范围判定或发布授权。原库存的 29 条记录保持不动。
 
@@ -58,6 +58,20 @@
 - [包元数据](<../native-prototype/licenses/net10-hostpack/Microsoft.NETCore.App.Host.win-x64.nuspec>)注明 MIT、Microsoft 和仓库提交 `70751fcf866e05a69b085a8d9e233b5da81aef80`。[许可正文](<../native-prototype/licenses/net10-hostpack/LICENSE.TXT>)保留 .NET Foundation and Contributors 署名；[第三方通知](<../native-prototype/licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT>)单独保存。两份原文分别与运行时包的 `material-0052`、`material-0053` 字节一致，但来源独立，不能仅凭相同内容判定适用范围。
 - 宿主包只提供模板，不属于上表 8 个缺主正文的已部署包。补充材料未写入封存库存，不将原有 29 条记录改成 28 条，也不改变发布目录的文件集合或放行状态。
 
+## 微软包嵌入资源增补（2026-12-14）
+
+[独立比对记录](<../native-prototype/licenses/net10-dependencies/MS-RESOURCES.json>)列出三个部署 DLL、各自提交下的 `Strings.resx` 和两次提交共有的四份构建输入。对 11 个「提交 + 路径」组合，核对 GitHub 返回的 Git blob SHA-1 与长度，并记录原始字节的 SHA-256。
+
+| 程序集 | 完全相同的字符串键值对 | FxResources 字节 | ILLink 字节 |
+|---|---:|---:|---:|
+| System.CodeDom | 22 | 3,007 | 834 |
+| System.IO.Ports | 44 | 5,840 | 837 |
+| System.Management | 79 | 10,152 | 843 |
+
+在 .NET 10.0.15 下按键名匹配全部 145 对键值，以 `Ordinal` 比较键名和内容，不折叠大小写、不规范化字符串。用 `ResourceWriter` 重新序列化三份字符串资源。另将程序集名和资源名代入 ILLink 模板，只保留 `linker` 的直接子元素，再以 UTF-8 BOM、CRLF、缩进、无 XML 声明写出。六份输出与封存资源逐字节相同。
+
+未运行候选程序集、上游代码或 MSBuild 任务。以上只证明资源可从固定输入复现，不证明整个 DLL 构建等价、签名真实性、许可适用范围或发布权。原库存的 29 条记录不变，发行仍被阻止。
+
 ## 如何复核
 
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
@@ -66,4 +80,4 @@
 - [采集自检](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/inventory-validation.json>)、[独立审阅转录](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/independent-review.json>)与[本轮重新计算](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/distribution-verification.json>)相互核对。28 个归档共 875 条目录记录；实际读取并比对 198 个部署成员和 53 个材料成员，不声称逐一验证了所有未选成员的内容或签名。
 - 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
 
-**下一步**：解决 Mono 三份二进制的确切来源和许可；审查所有通知及资源的适用范围；匹配六个微软嵌入资源；核实宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
+**下一步**：解决 Mono 三份二进制的确切来源和许可；审查所有通知及资源的适用范围；核实宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。

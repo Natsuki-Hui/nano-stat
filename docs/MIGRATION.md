@@ -23,7 +23,7 @@
 - 四个第三方 MPL 包在对应提交找到 MPL-2.0 原文；LHM 提交内的 12 个 PawnIo 模块各自匹配上游 blob，且第三方通知含 PawnIO.Modules 的 LGPL-2.1 正文。并非因此厘清模块来源、适用范围或发行条件。
 - PCI 数据库上游头列 GPL-2.0-or-later 或三条款 BSD；USB 数据库解压后经 CRLF→LF 正规化才匹配固定上游 Git blob。没有为 PCI 选定许可证，也没有由数据库包的 MPL 表达式推定权利。
 - Mono 三个已部署二进制仍没有确定来源；两个 NuGet URL 都重定向到可变 `master`。托管 DLL 中的 40 位十六进制字符串是编译器生成的私有实现字段名，不能当作提交号。
-- 三个微软包各有 MIT 声明，并绑定各自精确 `dotnet/dotnet` 提交；提交中可核验仓库根和 `src/runtime` 的 MIT/第三方原文。通知适用范围及六个微软嵌入资源的独立源码匹配仍待审。
+- 三个微软包各有 MIT 声明，并绑定各自精确 `dotnet/dotnet` 提交；提交中可核验仓库根和 `src/runtime` 的 MIT/第三方原文。六项 FxResources/ILLink 资源现已按固定提交源码重建并逐项核对；通知适用范围仍待审，见[资源增补记录](<../native-prototype/licenses/net10-dependencies/MS-RESOURCES.json>)。
 
 本次只采集、校验和记录原文，未运行桥或产品、未改候选/锁/封存清单、未选许可、未安装驱动或运行时、未打包或推送。
 
