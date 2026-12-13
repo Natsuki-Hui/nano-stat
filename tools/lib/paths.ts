@@ -1,6 +1,14 @@
 import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
+/** Conservative canonical-path comparison: Windows folds ASCII only.
+ * JavaScript Unicode lowercasing equates distinct Windows entries such as K and K.
+ */
+export function sameCanonicalPath(a: string, b: string): boolean {
+  const foldAscii = (value: string) => value.replace(/[A-Z]/g, character => character.toLowerCase());
+  return process.platform === "win32" ? foldAscii(a) === foldAscii(b) : a === b;
+}
+
 /** Resolve a canonical regular file beneath an absolute, existing directory.
  * No I/O is performed on the requested file until its lexical path is validated.
  * This is a read-only path guard, not protection against concurrent filesystem mutation.

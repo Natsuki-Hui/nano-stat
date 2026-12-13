@@ -1,7 +1,7 @@
 // Read-only evidence binding gate. It never runs tests or manufactures a passed result.
 import { dirname, isAbsolute, resolve, posix } from "node:path";
 import { realpath, readdir, lstat } from "node:fs/promises";
-import { resolveContainedFile } from "./lib/paths.ts";
+import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
 import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 export const REQUIRED_CASES = [
@@ -222,16 +222,10 @@ export async function verifyFileSystemIdentity(observedPath: string, expectedPat
   return expected;
 }
 
-function samePath(a: string, b: string): boolean {
-  // Conservative canonical comparison, not full NTFS Unicode equivalence.
-  // Unicode lowercasing can merge distinct Windows entries (e.g. K and K).
-  const foldAscii = (path: string) => path.replace(/[A-Z]/g, character => character.toLowerCase());
-  return process.platform === "win32" ? foldAscii(a) === foldAscii(b) : a === b;
-}
 async function canonicalDirectory(root: string, relative: string): Promise<string> {
   const expected = resolve(await realpath(root), relativePath(relative, "directory"));
   const actual = await realpath(expected);
-  need(samePath(actual, expected) && (await lstat(expected)).isDirectory(), `redirected or non-directory path: ${relative}`);
+  need(sameCanonicalPath(actual, expected) && (await lstat(expected)).isDirectory(), `redirected or non-directory path: ${relative}`);
   return actual;
 }
 
@@ -250,7 +244,7 @@ export async function verifyPayloadClosure(root: string, appPath: string, payloa
       else {
         need(item.isFile(), `payload is not a regular file: ${path}`);
         const file = await resolveContainedFile(root, path);
-        need(samePath(file, resolve(await realpath(root), path)), `redirected payload file: ${path}`);
+        need(sameCanonicalPath(file, resolve(await realpath(root), path)), `redirected payload file: ${path}`);
         need((await lstat(file)).nlink === 1, `payload hard links or unknown link count: ${path}`);
         actual.add(path);
       }
@@ -270,7 +264,7 @@ export async function verifyRunIsolation(root: string, runId: string, stateDir: 
   for (const entry of [...artifacts, { path: `${stateDir}/settings.json` }]) {
     need(entry.path.startsWith(`${runRoot}/`), "artifact outside this run-id");
     const actual = await resolveContainedFile(root, entry.path);
-    need(samePath(actual, resolve(await realpath(root), entry.path)), `redirected run file: ${entry.path}`);
+    need(sameCanonicalPath(actual, resolve(await realpath(root), entry.path)), `redirected run file: ${entry.path}`);
     need((await lstat(actual)).nlink === 1, `run hard links or unknown link count: ${entry.path}`);
   }
 }
@@ -291,7 +285,7 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   const candidateHash = sha256(raw);
   const binding = validateBinding(JSON.parse(new TextDecoder().decode(raw)), JSON.parse(new TextDecoder().decode(reportBytes)), candidateHash);
   const canonicalRoot = await realpath(root);
-  need(samePath(await realpath(git(root, ["rev-parse", "--show-toplevel"])), canonicalRoot), "root is not repository root");
+  need(sameCanonicalPath(await realpath(git(root, ["rev-parse", "--show-toplevel"])), canonicalRoot), "root is not repository root");
   need(git(root, ["rev-parse", "HEAD"]) === binding.revision, "current revision differs from frozen candidate");
   need(git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "working tree is not clean; do not certify another source state");
   need(Bun.version === binding.bunVersion, "Bun version differs from candidate toolchain");
@@ -302,8 +296,8 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   const appPath = await resolveContainedFile(root, binding.app.path);
   async function bindLaunchPaths(expectedApp: string) {
     // Retain canonical/ASCII restrictions. Metadata can only tighten, never widen.
-    need(samePath(await realpath(binding.image), expectedApp), "recorded launched image differs from candidate app");
-    need(samePath(await realpath(binding.resourceRoot), dirname(expectedApp)), "resourceRoot must be the assembled candidate directory");
+    need(sameCanonicalPath(await realpath(binding.image), expectedApp), "recorded launched image differs from candidate app");
+    need(sameCanonicalPath(await realpath(binding.resourceRoot), dirname(expectedApp)), "resourceRoot must be the assembled candidate directory");
     return {
       image: await verifyFileSystemIdentity(binding.image, expectedApp, "file", "recorded launched image", readMetadata),
       resources: await verifyFileSystemIdentity(binding.resourceRoot, dirname(expectedApp), "directory", "resourceRoot", readMetadata),
@@ -319,7 +313,7 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
   need(git(root, ["rev-parse", "HEAD"]) === binding.revision && git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "source changed during verification");
   const finalApp = await resolveContainedFile(root, binding.app.path);
-  need(samePath(finalApp, appPath), "candidate app path changed during verification");
+  need(sameCanonicalPath(finalApp, appPath), "candidate app path changed during verification");
   const finalLaunch = await bindLaunchPaths(finalApp);
   need(sameFileSystemIdentity(firstLaunch.image, finalLaunch.image, "file"), "recorded launched image filesystem identity changed during verification");
   need(sameFileSystemIdentity(firstLaunch.resources, finalLaunch.resources, "directory"), "resourceRoot filesystem identity changed during verification");

@@ -3,7 +3,7 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { REQUIRED_PAYLOAD_FILES, sha256, type FileIdentity } from "./evidence.ts";
-import { resolveContainedFile } from "./lib/paths.ts";
+import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
 import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 type Obj = Record<string, unknown>;
@@ -32,9 +32,6 @@ function canonicalRelative(value: unknown, label: string): string {
       || /^(?:con|prn|aux|nul|conin\$|conout\$|clock\$|com[1-9¹²³]|lpt[1-9¹²³])(?: *\.|$)/i.test(part)),
   `${label}: expected canonical forward-relative path`);
   return value;
-}
-function samePath(a: string, b: string): boolean {
-  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 function ancestorOrSame(a: string, b: string): boolean {
   const relative = path.relative(a, b);
@@ -103,9 +100,9 @@ async function independentRoot(repository: string, root: string): Promise<string
   // Local native absolute paths only: do not silently normalize '.', '..', trailing
   // separators, Windows drive-relative/root-relative, UNC, or device namespace paths.
   need(path.isAbsolute(root) && (process.platform !== "win32" || /^[a-z]:\\/i.test(root))
-    && samePath(root, path.resolve(root)), "extractionRoot must be a canonical local absolute path");
+    && sameCanonicalPath(root, path.resolve(root)), "extractionRoot must be a canonical local absolute path");
   const canonical = await realpath(root);
-  need(samePath(canonical, root), "extractionRoot is redirected or noncanonical");
+  need(sameCanonicalPath(canonical, root), "extractionRoot is redirected or noncanonical");
   need(!ancestorOrSame(repository, canonical) && !ancestorOrSame(canonical, repository),
     "extractionRoot must be independent: no repository ancestor, descendant, or equality");
   // lstat each ancestor as well, rejecting redirectors Node can identify even where
@@ -123,7 +120,7 @@ export async function resolveIndependentDirectory(repositoryRoot: string, direct
 }
 async function candidateBytes(repository: string, relative: string): Promise<ArrayBuffer> {
   const file = await resolveContainedFile(repository, relative);
-  need(samePath(file, path.join(repository, ...relative.split("/"))), "candidate path is redirected");
+  need(sameCanonicalPath(file, path.join(repository, ...relative.split("/"))), "candidate path is redirected");
   const info = await lstat(file);
   need(info.isFile() && !info.isSymbolicLink() && info.nlink === 1, "candidate must be a single-linked regular file");
   need(info.size <= MAX_CANDIDATE_BYTES, "candidate JSON exceeds 8 MiB");
@@ -143,7 +140,7 @@ async function verifyClosure(repository: string, root: string, files: FileIdenti
   async function visit(directory: string, parent: string): Promise<void> {
     const directoryInfo = await lstat(directory);
     need(directoryInfo.isDirectory() && !directoryInfo.isSymbolicLink()
-      && samePath(await realpath(directory), directory), `redirected extraction directory: ${parent || "."}`);
+      && sameCanonicalPath(await realpath(directory), directory), `redirected extraction directory: ${parent || "."}`);
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const relative = canonicalRelative(parent ? `${parent}/${entry.name}` : entry.name, "extracted path");
       noDevelopmentRuntime(relative);
@@ -152,7 +149,7 @@ async function verifyClosure(repository: string, root: string, files: FileIdenti
       seen.set(key, relative);
       const file = path.join(root, ...relative.split("/")), info = await lstat(file);
       need(!entry.isSymbolicLink() && !info.isSymbolicLink()
-        && samePath(await realpath(file), file), `redirected extraction entry (symlink/junction/reparse): ${relative}`);
+        && sameCanonicalPath(await realpath(file), file), `redirected extraction entry (symlink/junction/reparse): ${relative}`);
       if (info.isDirectory()) {
         // Stricter than a file-only manifest: unlisted directories, including empty
         // ones, are rejected. All legitimate parent directories are implied by files.
