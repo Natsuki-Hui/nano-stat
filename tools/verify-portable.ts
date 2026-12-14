@@ -2,7 +2,7 @@
 // Never launches a product, bridge, shell, extraction tool, Git, or evidence gate.
 import { lstat, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
-import { REQUIRED_PAYLOAD_FILES, sha256, type FileIdentity } from "./evidence.ts";
+import { checkPayloadRuntimeNames, REQUIRED_PAYLOAD_FILES, sha256, type FileIdentity } from "./evidence.ts";
 import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
 import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
@@ -37,10 +37,6 @@ function ancestorOrSame(a: string, b: string): boolean {
   const relative = path.relative(a, b);
   return relative === "" || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
-function noDevelopmentRuntime(relative: string): void {
-  need(!relative.split("/").some(part => ["node_modules", "bun.exe", "node.exe"].includes(part.toLowerCase())),
-    `development runtime is forbidden: ${relative}`);
-}
 function validatePayload(value: unknown): { files: Payload[]; assembled: string } {
   const candidate = object(value, "candidate");
   need(candidate.schemaVersion === 1, "unsupported schemaVersion");
@@ -66,7 +62,7 @@ function validatePayload(value: unknown): { files: Payload[]; assembled: string 
       `payload[${index}].bytes: expected positive safe integer`);
     need(typeof item.role === "string" && item.role.trim().length > 0 && item.role.trim() === item.role
       && !/[\x00-\x1f\x7f-\x9f]/.test(item.role), `payload[${index}].role: expected nonempty canonical string`);
-    noDevelopmentRuntime(relative);
+    checkPayloadRuntimeNames(relative);
     const segments = relative.split("/");
     for (let length = 1; length < segments.length; length++) register(segments.slice(0, length).join("/"), "directory");
     register(relative, "file");
@@ -143,7 +139,7 @@ async function verifyClosure(repository: string, root: string, files: FileIdenti
       && sameCanonicalPath(await realpath(directory), directory), `redirected extraction directory: ${parent || "."}`);
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const relative = canonicalRelative(parent ? `${parent}/${entry.name}` : entry.name, "extracted path");
-      noDevelopmentRuntime(relative);
+      checkPayloadRuntimeNames(relative);
       const key = relative.toLowerCase();
       need(!seen.has(key), `extraction case conflict: ${relative}`);
       seen.set(key, relative);

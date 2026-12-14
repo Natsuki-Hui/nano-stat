@@ -499,6 +499,27 @@ test("Git skip flags and unrecorded tracked sources cannot hide mutation", () =>
   expect(() => validateTrackedInputs(`S ${file.path}\0`, [file])).toThrow("unsupported Git file flags");
   expect(() => validateTrackedInputs(`H ${file.path}\0`, [])).toThrow("tracked source missing");
 });
+for (const name of ["WebView2Loader.dll", "lib/Microsoft.Web.WebView2.Wpf.dll", "assets/msedgewebview2.EXE",
+  "EmbeddedBrowserWebView.dll", "MicrosoftEdgeWebview2Setup.exe", "MicrosoftEdgeWebView2RuntimeInstallerX64.exe",
+  "node_modules/module.js", "tools/node.exe", "libnode.dll", "node.dll", "Bun.exe", "bunx.exe"]) {
+  test(`rejects forbidden sidecar even in matching manifest and observation: ${name}`, () => {
+    const { candidate, report } = fixture();
+    const extra = { path: `candidate/${name}`, bytes: 1, sha256: HASH };
+    candidate.payload.push({ ...extra, role: "notice" });
+    report.observedPayload.push(extra);
+    expect(() => validateBinding(candidate, report, HASH)).toThrow("runtime");
+  });
+}
+test("assembled tree independently refuses WebView2Loader.dll with or without a manifest entry", async () => {
+  const root = await mkdtemp(join(tmpdir(), "nanostat-webview-closure-"));
+  await mkdir(join(root, "candidate", "tools"), { recursive: true });
+  const app = { path: "candidate/app.exe", sha256: HASH, bytes: 1 };
+  const loader = { ...app, path: "candidate/tools/WebView2Loader.dll" };
+  for (const file of [app, loader]) await writeFile(join(root, file.path), "x");
+  for (const files of [[app], [app, loader]]) {
+    await expect(verifyPayloadClosure(root, app.path, files)).rejects.toThrow("WebView2 runtime");
+  }
+});
 test("payload closure refuses missing or extra sidecars and development runtime", async () => {
   const root = await mkdtemp(join(tmpdir(), "nanostat-closure-"));
   await mkdir(join(root, "candidate")); await writeFile(join(root, "candidate", "app.exe"), "not executable");

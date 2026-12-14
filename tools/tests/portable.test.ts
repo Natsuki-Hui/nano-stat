@@ -215,7 +215,7 @@ for (const suffix of REQUIRED_PAYLOAD_FILES) {
     await writeCandidate(f); await rejectedWithoutWrite(f, "missing required payload file");
   });
 }
-for (const name of ["node_modules/module.js", "bun.exe", "NODE.exe"]) {
+for (const name of ["node_modules/module.js", "bun.exe", "NODE.exe", "tools/bunx.exe", "assets/libNode.dll", "node.dll"]) {
   test(`rejects development runtime even when listed: ${name}`, async () => {
     const f = await fixture(); addPayload(f, name); await addFile(f, name); await writeCandidate(f);
     await rejectedWithoutWrite(f, "development runtime");
@@ -224,6 +224,24 @@ for (const name of ["node_modules/module.js", "bun.exe", "NODE.exe"]) {
     const f = await fixture(); await addFile(f, name); await rejectedWithoutWrite(f, "development runtime");
   });
 }
+for (const name of ["WebView2Loader.dll", "tools/MsEdgeWebView2.exe", "assets/Microsoft.Web.WebView2.Core.DLL",
+  "Microsoft.Web.WebView2.WinForms.dll", "EmbeddedBrowserWebView.dll", "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"]) {
+  test(`rejects WebView2 runtime even when listed: ${name}`, async () => {
+    const f = await fixture(); addPayload(f, name, "notice"); await addFile(f, name); await writeCandidate(f);
+    await rejectedWithoutWrite(f, "WebView2 runtime");
+  });
+  test(`rejects unlisted WebView2 runtime: ${name}`, async () => {
+    const f = await fixture(); await addFile(f, name); await rejectedWithoutWrite(f, "WebView2 runtime");
+  });
+}
+test("names in documentation are not runtime binaries", async () => {
+  const f = await fixture();
+  for (const name of ["licenses/WebView2Loader.dll.txt", "licenses/Microsoft.Web.WebView2.Core.md", "licenses/Node.exe-LICENSE.txt"]) {
+    addPayload(f, name, "notice"); await addFile(f, name);
+  }
+  await writeCandidate(f);
+  expect((await verifyPortable(f.repository, CANDIDATE, f.extracted)).status).toBe("content-verified");
+});
 test("rejects extra file", async () => { const f = await fixture(); await addFile(f, "extra.dll"); await rejectedWithoutWrite(f, "extra extraction file"); });
 test("rejects missing file", async () => {
   const f = await fixture(); await rename(path.join(f.extracted, "app.exe"), path.join(f.outside, "missing-app.exe"));

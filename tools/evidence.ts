@@ -93,6 +93,19 @@ function timestamp(value: unknown, label: string): number {
   return parsed;
 }
 
+/** Known Windows payload names only. Not a substitute for observing loaded modules and child processes. */
+export function checkPayloadRuntimeNames(relative: string): void {
+  for (const part of relative.split("/")) {
+    const name = part.toLowerCase();
+    need(!["node_modules", "node.exe", "node.dll", "libnode.dll", "bun.exe", "bunx.exe"].includes(name),
+      `development runtime in payload: ${relative}`);
+    need(!["webview2loader.dll", "msedgewebview2.exe", "embeddedbrowserwebview.dll", "microsoftedgewebview2setup.exe"].includes(name)
+      && !/^microsoft\.web\.webview2(?:\.[a-z0-9_-]+)*\.dll$/.test(name)
+      && !/^microsoftedgewebview2runtimeinstaller(?:x64|x86|arm64)?\.exe$/.test(name),
+    `WebView2 runtime in payload: ${relative}`);
+  }
+}
+
 /** Structural binding against the pinned inventory; fixtures are never evidence of a real run. */
 export function validateBinding(candidateValue: unknown, reportValue: unknown, candidateHash: string): Binding {
   const candidate = obj(candidateValue, "candidate"), report = obj(reportValue, "report");
@@ -114,7 +127,10 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   for (const [role, suffix] of [["bridge", "lhm-bridge.exe"], ["presentmon", "tools/PresentMon-2.6.0-x64.exe"]]) {
     need(payload.find(file => file.role === role)!.path === `${assembled}/${suffix}`, `wrong runtime layout for ${role}`);
   }
-  for (const file of payload) need(file.path.startsWith(`${assembled}/`), `payload outside assembled directory: ${file.path}`);
+  for (const file of payload) {
+    need(file.path.startsWith(`${assembled}/`), `payload outside assembled directory: ${file.path}`);
+    checkPayloadRuntimeNames(file.path);
+  }
   for (const suffix of REQUIRED_PAYLOAD_FILES) need(payload.some(file => file.path === `${assembled}/${suffix}`), `missing required payload file ${suffix}`);
   validateNet10BridgePayload(assembled, payload, inputs);
   const tools = obj(candidate.tools, "candidate.tools"), usedTools = obj(report.tools, "report.tools");
@@ -241,7 +257,7 @@ export async function verifyPayloadClosure(root: string, appPath: string, payloa
   async function visit(directory: string, relative: string): Promise<void> {
     for (const item of await readdir(directory, { withFileTypes: true })) {
       const path = `${relative}/${item.name}`;
-      need(!["node_modules", "bun.exe", "node.exe"].includes(item.name.toLowerCase()), `development runtime in payload: ${path}`);
+      checkPayloadRuntimeNames(path);
       need(!item.isSymbolicLink(), `payload links are not allowed: ${path}`);
       if (item.isDirectory()) await visit(await canonicalDirectory(root, path), path);
       else {

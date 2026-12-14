@@ -304,7 +304,8 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 
 - **输入**：完整候选 assembled 目录、独占状态、与日常版本分离的受控便携运行位置；明确最终在门禁中绑定的实际位置。
 - **操作**：在获授权后按真实 EXE/resource-dir/state-dir 启动；从与源码无关的工作目录验证，不借 PATH/编译机路径找资源；核查进程树/模块及资源读取位置，修改设置后正常退出/重启。若把包复制到新的最终位置，先为该最终副本记录 payload 与冻结关系，再验收；不能用另一路径截图替原 launch.image。
-- **可观察通过标准**：主 EXE 同级桥和 tools 下固定 PresentMon 足够运行；不依赖 WebView2、Bun、Node、node_modules、源码目录或开发机绝对路径。状态仅落在指定 state，日常旧版/默认状态不被读写；资源和许可文件不被产品改写。无驱动环境只做既定缺测，不自动安装驱动。
+- **可观察通过标准**：在已核实的系统前置条件下，主 EXE、同级桥及其完整随包依赖、tools 下固定 PresentMon 足够运行；不依赖 WebView2、Bun、Node、node_modules、源码目录或开发机绝对路径。状态仅落在指定 state，日常旧版/默认状态不被读写；资源和许可文件不被产品改写。无驱动环境只做既定缺测，不自动安装驱动。
+- **运行库前置核对**：R73（清单 SHA-256 `eb1031a99fcf28c66973b253c37ef1d04304c12e2cbda108391bfbbd96eb9ff7`）的主程序与 `MonoPosixHelper.dll` 普通导入 `VCRUNTIME140.dll`，载荷未带该库。实测前记录 x64 VC v14 运行库来源和版本，实测时记录实际加载位置；前置条件未知或缺失时不得宣称免安装可用，不自动安装。其他候选须重新核查，不能沿用这一结论。
 - **证据**：候选完整文件/hash清单、实际进程/模块/资源路径、独占状态前后快照、受控运行记录与退出、日常状态未改的边界证据（避免无关隐私内容）。
 - **独立内容预检（不是 passed）**：可用 [verify-portable.ts](<../tools/verify-portable.ts>)只读比较候选原字节 SHA-256 与仓库外解压目录的精确文件集合/bytes/hash；根重定向、symlink/junction、硬链接、未列目录/文件及开发运行时均拒绝。它不解压 ZIP、不启动应用、不要求完整报告，成功也只输出 `content-verified / release: blocked`；不证明 ZIP 来源、真实解压动作或运行隔离。不能用合成夹具输出替代本项实测。
 - **启动路径关联预检（不是 passed）**：[verify-launch-paths.ts](<../tools/verify-launch-paths.ts>)只读关联普通 GUI `--trace` 的新 `launch-paths` 记录与独立 payload 内容、指定 state 目录及真实 trace 文件，检查唯一启动/收尾事件顺序和 PID。路径失败如实记录 null/error，预检拒绝未知；观察模块不创建目录，但既有 trace 初始化会创建显式 trace 的父目录，故记录不能证明更早的 state 空/不存在。未来获授权的测试前须准备并独立记录全新空 state 目录。输入为最多 32 MiB 的完整 UTF-8 JSONL，成功只为 `path-binding-consistent / release: blocked`，保留 collector-stop 错误；不认证记录、进程/模块、加载字节、动作、状态隔离、时间或清理真实性。诊断模式不生成该 GUI trace。
@@ -427,7 +428,7 @@ cleanup 精确键：
 
 1. 实际核对 repo root、HEAD 和 clean；Git 查询禁用 optional locks/fsmonitor/untracked cache，本工具不提交、不清理。tracked 输入必须全部在冻结 inputs 中；`assume-unchanged`/`skip-worktree` 等非 `H ` 标志会拒绝，不能隐藏源变动。
 2. 固定清单同时绑定源码/锁/工具、完整 payload、实际 launch.image/resourceRoot、唯一 run-id、状态与各项证据。候选/报告文件各限 8 MiB。已冻结清单中的文件改一字节、引用旧轮次路径、换一个 EXE 或使用不同工具版本会导致绑定不一致；但把旧截图复制到本轮目录并重新计算 hash，工具无法识别它的内容年代，必须由原始动作时间线和人工审查防止。
-3. 文件路径必须规范且位于根内；assembled 文件集合与 manifest 精确相同，额外 DLL 等旁文件也会被拒绝。拒绝 payload symlink/junction、重定向目录和 Bun/Node/node_modules；本轮状态与 artifact 不能是旧轮次的别名。payload 与运行文件要求 `nlink === 1`，硬链接或无法确认链接数不能蒙混通过。
+3. 文件路径必须规范且位于根内；assembled 文件集合与 manifest 精确相同，额外 DLL 等旁文件也会被拒绝。拒绝 payload symlink/junction、重定向目录和已知 Bun/Node/node_modules/WebView2 运行时名称，即使列入清单也不例外；名称筛查不替代第 16 项实测。本轮状态与 artifact 不能是旧轮次的别名。payload 与运行文件要求 `nlink === 1`，硬链接或无法确认链接数不能蒙混通过。
 4. 检查前后重复核对 candidate/report 原始字节、输入/制品/证据 hash、完整 payload、运行隔离、Git 状态，降低验收期间偶然编辑/串轮风险。采集与证据哈希应在本轮全部进程退出、证据停止写入后完成。
 5. 门禁**不启动产品、不运行用例、不判断图片内容、不验证人是否真的点过按钮、不证明 FG/许可结论正确**；它检查的是一致性和本地路径边界。SHA-256 只能绑定字节，不是签名、时间戳公证、可信设备证明或防恶意操作者认证。PID 可复用、自报时间和 elevated 可以被伪填，故必须人工核对其原始 artifact。
 6. 假定本地操作者、磁盘与工具可信；恶意人可一起伪造报告/证据/hash，或进行并发换文件。重复核对不是完整 TOCTOU 防御，clean revision 也不是经过审查的证明。测试 fixture 是合成数据，仅验证拒绝规则，绝不是实测报告。
