@@ -43,7 +43,9 @@ bun run native:build:remapped
 先映射仓库再映射 target，分别覆盖普通和 `\\?\` 前缀。保留路径中的空格；拒绝 `=`、控制字符和冲突的编译器、目标目录或 runner 环境覆盖。
 执行 `cargo build` 和默认 `cargo test`（均为 `--release --locked --offline`），不启用 ignored 测试，不启动产品、桥或打包。两者完成后，对最终 EXE 做限定范围 PE 资源检查；图标帧、清单及版本不符时失败，并将 `resources.json` 纳入回执产物。
 
-检查构建前、测试前和测试后的 HEAD、Git 清洁状态、跟踪文件清单与原始字节；检查测试没有改变主 EXE。
+构建前先在同一子进程环境执行 `cargo metadata --format-version=1 --locked --offline`。`metadata.stdout.log` 是原始 metadata JSON，`build.stdout.log` 是单次 release build 的 `--message-format=json` 原始 JSONL；测试输出仍单独保存。构建工具核对 target、工作区主包、主 EXE 产物与成功结束标记，回执新增 `appPackageId`，并纳入 metadata 命令记录及分流日志。两份 stdout 分别交给[许可收集器](../native-prototype/scripts/build-third-party-licenses.py)的 `--metadata`、`--build-log`；`--app-package-id` 取自同一回执，`--exe` 必须指向该次 target 的 release 主程序。收集器另行校验完整构建记录，不得借用旧快照或把测试日志拼入构建日志。
+
+检查各阶段前和测试后的 HEAD、Git 清洁状态、跟踪文件清单与原始字节；检查测试没有改变主 EXE。
 在主 EXE 中检查两类映射后的 `.rs` 路径，并拒绝已知仓库、用户目录、运行标识及 `.runtime` 字符串
 （UTF-8 / UTF-16LE、ASCII 大小写折叠、普通/正斜线/转义反斜线）。这不是通用隐私扫描、运行时路径验证或逐字节可复现保证。
 保留本地 `inputs.json`、命令退出码、分流日志和成功时的 `receipt.json`；这些文件含本机路径，不进便携载荷。

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { checkEnvironment, remapFlags, scanLocations } from "../build-remapped.ts";
+import { cargoCommand, checkCargoCapture, checkEnvironment, remapFlags, scanLocations } from "../build-remapped.ts";
 import { inspectEmbeddedResources } from "../lib/pe-resources.ts";
 
 const root = "D:\\work tree\\项目";
@@ -17,6 +17,35 @@ test("optional remapped command is explicit and leaves defaults unchanged", () =
   expect(pkg.scripts["native:build"]).toBe("cargo build --release --locked --manifest-path native-prototype/Cargo.toml");
   expect(pkg.scripts["native:test"]).toBe("cargo test --release --locked --manifest-path native-prototype/Cargo.toml");
   expect(pkg.devDependencies).toEqual({ "@types/bun": "1.4.5", typescript: "5.9.3" });
+});
+
+test("offline locked capture keeps metadata, release artifacts and default tests separate", () => {
+  const common = ["--locked", "--offline", "--manifest-path", "native-prototype/Cargo.toml"];
+  expect(cargoCommand("metadata")).toEqual(["cargo", "metadata", "--format-version=1", ...common]);
+  expect(cargoCommand("build")).toEqual(["cargo", "build", "--release", "--message-format=json", ...common]);
+  expect(cargoCommand("test")).toEqual(["cargo", "test", "--release", ...common]);
+});
+const meta = { version: 1, target_directory: target, workspace_members: ["app-id"], resolve: { root: "app-id" } };
+const artifact = { reason: "compiler-artifact", profile: { test: false }, package_id: "app-id",
+  target: { name: "nanostat-native-prototype" }, executable: `${target}\\release\\nanostat-native-prototype.exe` };
+const end = { reason: "build-finished", success: true };
+const lines = (...messages: unknown[]) => messages.map(m => JSON.stringify(m)).join("\r\n") + "\r\n";
+test("capture returns the exact workspace package ID for license collection", () => {
+  expect(checkCargoCapture(JSON.stringify(meta), lines({ reason: "build-script-executed" }, artifact, end), target)).toBe("app-id");
+});
+test("capture rejects wrong metadata and unrelated outputs", () => {
+  for (const change of [{ version: 2 }, { target_directory: root }, { workspace_members: [] }, { resolve: null }]) {
+    expect(() => checkCargoCapture(JSON.stringify({ ...meta, ...change }), lines(artifact, end), target)).toThrow();
+  }
+  for (const change of [{ executable: null }, { package_id: "other" }, { target: { name: "other" } }, { profile: { test: true } }]) {
+    expect(() => checkCargoCapture(JSON.stringify(meta), lines({ ...artifact, ...change }, end), target)).toThrow();
+  }
+});
+test("capture rejects empty, truncated, failed, duplicated and concatenated builds", () => {
+  for (const log of ["", "{", lines(end), lines(artifact), lines(artifact, { ...end, success: false }),
+    lines(artifact, artifact, end), lines(artifact, end, artifact, end)]) {
+    expect(() => checkCargoCapture(JSON.stringify(meta), log, target)).toThrow();
+  }
 });
 
 test("ordinary and verbatim paths stay separate; narrower target wins last", () => {

@@ -63,6 +63,42 @@ function directory(path: string) {
   check(lstatSync(path).isDirectory() && sameCanonicalPath(realpathSync(path), path), `redirected directory: ${path}`);
 }
 
+type Stage = "metadata" | "build" | "test";
+export function cargoCommand(stage: Stage) {
+  const options = stage === "metadata" ? ["--format-version=1"] : ["--release"];
+  if (stage === "build") options.push("--message-format=json");
+  return ["cargo", stage, ...options, "--locked", "--offline", "--manifest-path", "native-prototype/Cargo.toml"];
+}
+
+// Early capture checks only. The license collector validates the complete artifact graph.
+export function checkCargoCapture(metadata: string, jsonl: string, target: string): string {
+  const meta = JSON.parse(metadata);
+  const id = meta.resolve?.root;
+  check(meta.version === 1 && meta.target_directory === target, "unexpected Cargo metadata version or target");
+  check(typeof id === "string" && id.length > 0 && Array.isArray(meta.workspace_members)
+    && meta.workspace_members.includes(id), "missing Cargo workspace root package");
+  const exe = win32.join(target, "release", "nanostat-native-prototype.exe");
+  let app = false, finished = false;
+  for (const line of jsonl.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    check(!finished, "messages after build-finished");
+    const message = JSON.parse(line);
+    if (message.reason === "build-finished") {
+      check(message.success === true, "unsuccessful build-finished");
+      finished = true;
+    } else if (message.reason === "compiler-artifact") {
+      check(message.profile?.test === false, "test or unknown profile in build log");
+      if (message.executable === exe) {
+        check(!app && message.package_id === id && message.target?.name === "nanostat-native-prototype",
+          "ambiguous or mismatched release executable");
+        app = true;
+      }
+    }
+  }
+  check(app && finished, "missing release executable or build-finished");
+  return id;
+}
+
 async function build() {
   check(Bun.argv.length === 2, "usage: bun tools/build-remapped.ts (no arguments)");
   check(process.platform === "win32" && process.arch === "x64", "requires Windows x64");
@@ -121,9 +157,10 @@ async function build() {
     await verifyIdentities(root, inputs);
   }
   const app = `${out}/target/release/nanostat-native-prototype.exe`;
-  for (const stage of ["build", "test"]) {
+  let metadata = "", appPackageId = "";
+  for (const stage of ["metadata", "build", "test"] as const) {
     await unchanged();
-    const argv = ["cargo", stage, "--release", "--locked", "--offline", "--manifest-path", "native-prototype/Cargo.toml"];
+    const argv = cargoCommand(stage);
     const start = new Date().toISOString();
     const result = exec(argv);
     const end = new Date().toISOString();
@@ -135,7 +172,11 @@ async function build() {
     save(`${stage}.json`, { argv, start, end, exit: result.exitCode, signal: result.signalCode });
     artifacts.push(await identity(`${out}/${stage}.json`));
     check(result.success, `cargo ${stage} failed; see ${out}`);
-    if (stage === "build") artifacts.push(await identity(app));
+    if (stage === "metadata") metadata = result.stdout.toString("utf8");
+    if (stage === "build") {
+      appPackageId = checkCargoCapture(metadata, result.stdout.toString("utf8"), target);
+      artifacts.push(await identity(app));
+    }
   }
   await unchanged();
   const appBytes = readFileSync(resolve(root, app));
@@ -146,7 +187,7 @@ async function build() {
   artifacts.push(await identity(`${out}/resources.json`));
   await verifyIdentities(root, artifacts);
   const locations = scanLocations(appBytes, root, homedir(), run);
-  save("receipt.json", { ...policy, revision: before.revision, artifacts, locations });
+  save("receipt.json", { ...policy, revision: before.revision, artifacts, locations, appPackageId });
   console.log(JSON.stringify({ ...policy, receipt: await identity(`${out}/receipt.json`), locations }));
 }
 
