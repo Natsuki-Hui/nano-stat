@@ -65,7 +65,8 @@ function directory(path: string) {
 
 type Stage = "metadata" | "build" | "test";
 export function cargoCommand(stage: Stage) {
-  const options = stage === "metadata" ? ["--format-version=1"] : ["--release"];
+  const options = stage === "metadata"
+    ? ["--format-version=1", "--filter-platform=x86_64-pc-windows-msvc"] : ["--release"];
   if (stage === "build") options.push("--message-format=json");
   return ["cargo", stage, ...options, "--locked", "--offline", "--manifest-path", "native-prototype/Cargo.toml"];
 }

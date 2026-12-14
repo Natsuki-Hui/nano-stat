@@ -21,7 +21,8 @@ test("optional remapped command is explicit and leaves defaults unchanged", () =
 
 test("offline locked capture keeps metadata, release artifacts and default tests separate", () => {
   const common = ["--locked", "--offline", "--manifest-path", "native-prototype/Cargo.toml"];
-  expect(cargoCommand("metadata")).toEqual(["cargo", "metadata", "--format-version=1", ...common]);
+  expect(cargoCommand("metadata")).toEqual(["cargo", "metadata", "--format-version=1",
+    "--filter-platform=x86_64-pc-windows-msvc", ...common]);
   expect(cargoCommand("build")).toEqual(["cargo", "build", "--release", "--message-format=json", ...common]);
   expect(cargoCommand("test")).toEqual(["cargo", "test", "--release", ...common]);
 });
