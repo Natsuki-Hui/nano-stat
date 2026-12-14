@@ -12,3 +12,5 @@
 /native-prototype/assets/app.manifest text eol=lf
 # The sealed publish inventory is hashed as original CRLF bytes.
 /tools/lib/net10-bridge-data.json -text whitespace=cr-at-eol
+# Cached bridge license/source records are verified against exact byte hashes.
+/native-prototype/licenses/bridge-materials/** -text

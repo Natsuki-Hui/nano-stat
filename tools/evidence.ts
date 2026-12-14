@@ -16,6 +16,8 @@ const REQUIRED_INPUTS = [
   "native-prototype/build-support.rs", "native-prototype/windows_resources.rs",
   "native-prototype/resource_root_check.rs", "native/app/lhm-bridge/Program.cs",
   "native/app/lhm-bridge/lhm-bridge.csproj", "native/app/lhm-bridge/packages.lock.json",
+  "native-prototype/licenses/bridge-materials/SOURCES.json",
+  "native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
   "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts",
 ] as const;
 export const REQUIRED_PAYLOAD_FILES = [
@@ -23,6 +25,7 @@ export const REQUIRED_PAYLOAD_FILES = [
   "licenses/Lucide-LICENSE.txt", "licenses/Noto-Sans-SC-OFL.txt", "licenses/MPL-2.0.txt",
   "licenses/Apache-2.0.txt", "licenses/THIRD-PARTY-RUST.md",
   "licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt",
+  "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
   "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
 ] as const;
 const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;

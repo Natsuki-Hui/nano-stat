@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { resolveContainedFile } from "../lib/paths.ts";
-import { verifyAssets, verifyFile, verifyLicenseSources } from "../verify-assets.ts";
+import { verifyAssets, verifyBridgeLicenseSources, verifyFile, verifyLicenseSources } from "../verify-assets.ts";
 
 // Own only this freshly generated system-temp directory. Never use repository
 // assets as fixtures and never launch binaries, GUI, sensors, drivers or ETW.
@@ -119,6 +119,33 @@ async function licenseFixture() {
   return { fixture, licenses, manifest, save };
 }
 
+async function bridgeLicenseFixture() {
+  const fixture = await mkdtemp(path.join(temp, "bridge-licenses-"));
+  const bridgeRoot = path.join(fixture, "native-prototype", "licenses", "bridge-materials");
+  const files = [
+    "hidsharp/2.6.4/LICENSE.txt",
+    "hidsharp/2.6.4/hidsharp.nuspec",
+    "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/LICENSE.TXT",
+    "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/THIRD-PARTY-NOTICES.TXT",
+    "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/runtime.win-x64.microsoft.dotnet.ilcompiler.nuspec",
+  ];
+  const bytes = Buffer.from("Synthetic bridge license input\n");
+  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex").toUpperCase();
+  for (const relative of files) {
+    await mkdir(path.dirname(path.join(bridgeRoot, relative)), { recursive: true });
+    await writeFile(path.join(bridgeRoot, relative), bytes);
+  }
+  const manifest = {
+    schemaVersion: 1, scope: "test only", status: "review-only-blocked", sourceRevision: "a".repeat(40),
+    entries: files.map((relative, index) => ({ packageId: index < 2 ? "HidSharp" : "Runtime", version: "1.0.0",
+      path: relative, bytes: bytes.length, sha256: hash, source: "cache:fixture", cachedPackageSHA256: "b".repeat(64) })),
+    notVerified: ["synthetic fixture"],
+  };
+  const save = async (value: unknown = manifest) => writeFile(path.join(bridgeRoot, "SOURCES.json"), JSON.stringify(value));
+  await save();
+  return { fixture, manifest, save };
+}
+
 describe("license source manifest", () => {
   for (const required of ["OFL-1.1.txt", "FONT-ATTRIBUTION.txt"]) {
     test(`new font requires its own ${required}, not only the legacy notice`, async () => {
@@ -193,5 +220,52 @@ describe("license source manifest", () => {
     manifest.inputs[0]!.file = "../outside.txt";
     await save();
     await expect(verifyLicenseSources(fixture)).rejects.toThrow("basename");
+  });
+});
+
+describe("bridge license source manifest", () => {
+  test("verifies every exact bridge-material file and recorded byte count", async () => {
+    const { fixture } = await bridgeLicenseFixture();
+    const evidence = await verifyBridgeLicenseSources(fixture);
+    expect(evidence).toHaveLength(5);
+    expect(evidence[0]?.path).toBe("native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt");
+  });
+  test("rejects bridge hash drift, duplicate paths and traversal", async () => {
+    const { fixture, manifest, save } = await bridgeLicenseFixture();
+    manifest.entries[0]!.sha256 = "c".repeat(64);
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("SHA256 mismatch");
+    manifest.entries[0]!.sha256 = new Bun.CryptoHasher("sha256").update("Synthetic bridge license input\n").digest("hex");
+    manifest.entries.push({ ...manifest.entries[0]! });
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("duplicate path");
+    manifest.entries = [manifest.entries[0]!];
+    manifest.entries[0]!.path = "../outside.txt";
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("canonical and contained");
+  });
+  test("rejects byte-count drift and omission of a required package record", async () => {
+    const { fixture, manifest, save } = await bridgeLicenseFixture();
+    manifest.entries[0]!.bytes++;
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("byte count mismatch");
+    manifest.entries[0]!.bytes--;
+    manifest.entries = manifest.entries.slice(1);
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("missing required path");
+  });
+  test("rejects malformed metadata and hash fields", async () => {
+    const { fixture, manifest, save } = await bridgeLicenseFixture();
+    manifest.entries[0]!.cachedPackageSHA256 = "bad";
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("64 hexadecimal");
+    manifest.entries[0]!.cachedPackageSHA256 = "b".repeat(64);
+    manifest.entries[0]!.bytes = 0;
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("positive byte count");
+    manifest.entries[0]!.bytes = Buffer.byteLength("Synthetic bridge license input\n");
+    manifest.sourceRevision = "not-a-commit";
+    await save();
+    await expect(verifyBridgeLicenseSources(fixture)).rejects.toThrow("40-character hexadecimal commit");
   });
 });

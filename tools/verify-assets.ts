@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveContainedFile } from "./lib/paths.ts";
+import { NET10_NOTICES } from "./lib/net10-bridge.ts";
 
 // Existing binaries are immutable inputs, NOT evidence of source equivalence.
 const EXECUTABLE_HASHES = {
@@ -10,6 +11,15 @@ const EXECUTABLE_HASHES = {
 } as const;
 const LICENSE_ROOT = "native-prototype/licenses";
 const SOURCES_FILE = `${LICENSE_ROOT}/SOURCES.json`;
+const BRIDGE_LICENSE_ROOT = `${LICENSE_ROOT}/bridge-materials`;
+const BRIDGE_SOURCES_FILE = `${BRIDGE_LICENSE_ROOT}/SOURCES.json`;
+const REQUIRED_BRIDGE_SOURCE_PATHS = [
+  "hidsharp/2.6.4/LICENSE.txt",
+  "hidsharp/2.6.4/hidsharp.nuspec",
+  "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/LICENSE.TXT",
+  "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/THIRD-PARTY-NOTICES.TXT",
+  "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/runtime.win-x64.microsoft.dotnet.ilcompiler.nuspec",
+] as const;
 const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"];
 const FONT_HASH = "A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07";
 const ICON_NAMES = [
@@ -33,6 +43,7 @@ const REQUIRED_FILES = [
   `${LICENSE_ROOT}/MPL-2.0.txt`,
   `${LICENSE_ROOT}/Apache-2.0.txt`,
   `${LICENSE_ROOT}/THIRD-PARTY-RUST.md`,
+  `${LICENSE_ROOT}/net10-hostpack/REVIEW.json`,
   "native-prototype/NOTICE.md",
 ];
 
@@ -71,6 +82,27 @@ function requireText(value: unknown, field: string): asserts value is string {
   if (typeof value !== "string" || value.trim() === "") throw new Error(`SOURCES.json: missing or invalid ${field}`);
 }
 
+function requireSha256(value: unknown, field: string): asserts value is string {
+  requireText(value, field);
+  if (!/^[a-f\d]{64}$/i.test(value)) throw new Error(`SOURCES.json: ${field} must contain exactly 64 hexadecimal characters`);
+}
+
+function requirePositiveBytes(value: unknown, field: string): asserts value is number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`SOURCES.json: invalid positive byte count for ${field}`);
+  }
+}
+
+function bridgeRelativePath(value: unknown): string {
+  requireText(value, "path");
+  const relative = value;
+  if (relative.includes("\\") || relative.includes(":") || relative.startsWith("/")
+    || relative.split("/").some((part) => part === "" || part === "." || part === "..")) {
+    throw new Error("SOURCES.json: bridge path must be canonical and contained");
+  }
+  return relative;
+}
+
 /** Validate the current schema and EVERY input hash. Missing entries fail closed. */
 export async function verifyLicenseSources(root: string): Promise<FileEvidence[]> {
   const sources = await resolveContainedFile(root, SOURCES_FILE);
@@ -105,6 +137,45 @@ export async function verifyLicenseSources(root: string): Promise<FileEvidence[]
   return evidence;
 }
 
+/** Validate the exact cached bridge-material records and every referenced raw file. */
+export async function verifyBridgeLicenseSources(root: string): Promise<FileEvidence[]> {
+  const manifestPath = await resolveContainedFile(root, BRIDGE_SOURCES_FILE);
+  const manifest: unknown = JSON.parse(await readFile(manifestPath, "utf8"));
+  if (!record(manifest) || manifest.schemaVersion !== 1 || !Array.isArray(manifest.entries)
+    || manifest.entries.length === 0) {
+    throw new Error("bridge SOURCES.json: expected schemaVersion 1 and nonempty entries array");
+  }
+  requireText(manifest.scope, "bridge scope");
+  requireText(manifest.status, "bridge status");
+  requireText(manifest.sourceRevision, "bridge sourceRevision");
+  if (!/^[a-f\d]{40}$/i.test(manifest.sourceRevision)) {
+    throw new Error("bridge SOURCES.json: sourceRevision must be a 40-character hexadecimal commit");
+  }
+  if (!Array.isArray(manifest.notVerified) || !manifest.notVerified.every((item) => typeof item === "string" && item.trim() !== "")) {
+    throw new Error("bridge SOURCES.json: expected notVerified string array");
+  }
+  const seen = new Set<string>();
+  const evidence: FileEvidence[] = [];
+  for (const entry of manifest.entries) {
+    if (!record(entry)) throw new Error("bridge SOURCES.json: invalid entry");
+    for (const field of ["packageId", "version", "source", "cachedPackageSHA256"]) requireText(entry[field], field);
+    const relative = bridgeRelativePath(entry.path);
+    requirePositiveBytes(entry.bytes, relative);
+    requireSha256(entry.sha256, `${relative}.sha256`);
+    requireSha256(entry.cachedPackageSHA256, `${relative}.cachedPackageSHA256`);
+    const key = relative.toLowerCase();
+    if (seen.has(key)) throw new Error(`bridge SOURCES.json: duplicate path ${relative}`);
+    seen.add(key);
+    const file = await verifyFile(root, `${BRIDGE_LICENSE_ROOT}/${relative}`, entry.sha256 as string);
+    if (file.bytes !== entry.bytes) throw new Error(`bridge SOURCES.json: byte count mismatch ${relative}`);
+    evidence.push(file);
+  }
+  for (const relative of REQUIRED_BRIDGE_SOURCE_PATHS) {
+    if (!seen.has(relative.toLowerCase())) throw new Error(`bridge SOURCES.json: missing required path ${relative}`);
+  }
+  return evidence;
+}
+
 export async function verifyAssets(root: string): Promise<{
   ok: boolean;
   scope: string;
@@ -131,6 +202,15 @@ export async function verifyAssets(root: string): Promise<{
   } catch (error) {
     checks.push({ path: SOURCES_FILE, ok: false, error: error instanceof Error ? error.message : String(error) });
   }
+  await check(BRIDGE_SOURCES_FILE);
+  try {
+    for (const evidence of await verifyBridgeLicenseSources(root)) {
+      checks.push({ path: evidence.path, ok: true, evidence });
+    }
+  } catch (error) {
+    checks.push({ path: BRIDGE_SOURCES_FILE, ok: false, error: error instanceof Error ? error.message : String(error) });
+  }
+  for (const notice of NET10_NOTICES) await check(`native-prototype/${notice.path}`, notice.sha256);
   return {
     ok: checks.every((item) => item.ok),
     scope: "Read-only resource integrity; not source equivalence, license clearance, packaging or foreground acceptance.",

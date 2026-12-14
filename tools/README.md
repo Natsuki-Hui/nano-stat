@@ -70,6 +70,7 @@ bun run native:build:remapped
   [PresentMon 第三方声明](../native/app/tools/PresentMon-THIRD-PARTY.txt)、
   [MPL-2.0](../native-prototype/licenses/MPL-2.0.txt)、
   [Apache-2.0](../native-prototype/licenses/Apache-2.0.txt)、
+  [HidSharp 2.6.4 包内许可原文](../native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt)、
   [Rust 第三方清单](../native-prototype/licenses/THIRD-PARTY-RUST.md) 与
   [NOTICE](../native-prototype/NOTICE.md) 检查非空并输出实际哈希。
 - [SOURCES.json](../native-prototype/licenses/SOURCES.json)：验证当前 `schema_version: 1`、
@@ -79,8 +80,15 @@ bun run native:build:remapped
   额外输入也逐条核验。缺失、重复（大小写不敏感）、越界、空文件、无效字段、错误哈希均失败，
   不下载补齐、不自动更新 expected hash、不把未核对内容标为通过。
 
-图标/字体/非 SOURCES 许可只检查存在、regular file、非空，并报告现值 SHA256；
-它们没有建立可信发行哈希基线。本工具不是图像/字体解析器，不宣称格式、来源或许可证合规已审计。
+图标和未固定哈希的许可文件只检查存在、regular file、非空，并报告现值 SHA256。
+字体及下述三份桥原文另查固定 SHA-256。本工具不是图像/字体解析器，不宣称格式、来源或许可证合规已审计。
+候选证据门禁还会把 bridge-materials `SOURCES.json` 与 HidSharp 2.6.4 原文绑定为源码输入，
+并要求 HidSharp 原文纳入载荷。当前锁定桥是 .NET 10 自包含（非 AOT）；宿主模板贡献的
+[`net10-hostpack`](../native-prototype/licenses/net10-hostpack/) MIT 正文和第三方通知也作为源码输入及载荷必需项。
+不将旧 .NET 8 ILCompiler 通知误作当前 .NET 10 分发材料；这仍不补足其他桥组件许可、来源或完整发行闭包。
+资源检查器也会校验 bridge-materials 清单的 schema、5 个必需记录、每项规范相对路径、字节数与 SHA-256；
+这些原始材料由 `.gitattributes` 禁止换行转换。包哈希只是清单记录，不会在此处重新验证 NuGet 签名或
+证明展开文件来自相应归档，也不代表许可已获法律审查。
 固定资源集合如随源码改变，须一起审阅此检查器；这里不尝试解析或运行 Rust/Slint。
 
 ## 路径与测试边界
@@ -108,7 +116,7 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 [evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2`（新增字体完整许可/归属为必需 payload，拒绝旧策略报告） 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L433>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
 
-同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB）；同候选门禁还要求 `source.inputs` 绑定清单本身。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
+同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB），再按[独立基准](<lib/net10-bridge.ts>)核对 HidSharp 和 10.0.16 宿主包共三份原文的路径、长度与 SHA-256。同候选门禁还要求 `source.inputs` 绑定清单、三份原文及宿主包 `REVIEW.json`。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
 
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
 

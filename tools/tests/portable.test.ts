@@ -112,6 +112,20 @@ test("portable preflight rejects an EXE-only NET10 candidate before reading extr
   await writeCandidate(f);
   await rejectedWithoutWrite(f, "NET10 bridge missing: BlackSharp.Core.dll");
 });
+test("portable preflight rejects missing NET10 hostpack material even with all 203 bridge files listed", async () => {
+  const f = await fixture();
+  const rows: typeof import("../lib/net10-bridge-data.json") = JSON.parse(readFileSync(path.join(import.meta.dir, "../lib/net10-bridge-data.json"), "utf8"));
+  f.candidate.payload = f.candidate.payload.filter(item => item.role !== "bridge");
+  for (const { relative, bytes, sha256 } of rows) {
+    f.candidate.payload.push({ path: `${ASSEMBLED}/${relative}`, bytes, sha256, role: relative === "lhm-bridge.exe" ? "bridge" : "resource" });
+  }
+  const hid = f.candidate.payload.find(item => item.path.endsWith("/hidsharp/2.6.4/LICENSE.txt"))!;
+  const raw = await Bun.file(path.join(import.meta.dir, "../../native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt")).arrayBuffer();
+  hid.bytes = raw.byteLength;
+  hid.sha256 = sha256(raw);
+  await writeCandidate(f);
+  await rejectedWithoutWrite(f, "NET10 notice missing or changed in payload: licenses/net10-hostpack/LICENSE.TXT");
+});
 test("payload SHA-256 accepts 64 hexadecimal characters in either case", async () => {
   const f = await fixture();
   for (const file of f.candidate.payload) file.sha256 = file.sha256.toUpperCase();

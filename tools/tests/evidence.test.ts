@@ -83,6 +83,8 @@ function fixture() {
     "native-prototype/build-support.rs", "native-prototype/windows_resources.rs",
     "native-prototype/resource_root_check.rs", "native/app/lhm-bridge/Program.cs",
     "native/app/lhm-bridge/lhm-bridge.csproj", "native/app/lhm-bridge/packages.lock.json",
+    "native-prototype/licenses/bridge-materials/SOURCES.json",
+    "native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
     "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts",
   ].map(identity);
   const payload = [
@@ -242,8 +244,25 @@ test("complete synthetic structure binds without implying a real acceptance run"
 const inventoryPath = "tools/lib/net10-bridge-data.json";
 const manifest = readFileSync(join(import.meta.dir, "../lib/net10-bridge-data.json"));
 const bridgeManifest: typeof import("../lib/net10-bridge-data.json") = JSON.parse(manifest.toString("utf8"));
+const noticePaths = [
+  "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
+  "licenses/net10-hostpack/LICENSE.TXT",
+  "licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT",
+];
+function originalMaterial(relative: string) {
+  const path = `native-prototype/${relative}`;
+  const raw = readFileSync(join(import.meta.dir, "../..", path));
+  return { path, bytes: raw.byteLength, sha256: new Bun.CryptoHasher("sha256").update(raw).digest("hex") };
+}
 function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): void {
-  candidate.payload = candidate.payload.filter(file => file.role !== "bridge");
+  candidate.payload = candidate.payload.filter(file => file.role !== "bridge" && !noticePaths.some(path => file.path === `candidate/${path}`));
+  candidate.source.inputs = candidate.source.inputs.filter(file => !noticePaths.some(path => file.path === `native-prototype/${path}`));
+  for (const path of noticePaths) {
+    const original = originalMaterial(path);
+    candidate.source.inputs.push(original);
+    candidate.payload.push({ ...original, path: `candidate/${path}`, role: "notice" });
+  }
+  candidate.source.inputs.push(originalMaterial("licenses/net10-hostpack/REVIEW.json"));
   for (const { relative, sha256, bytes } of bridgeManifest) {
     candidate.payload.push({ path: `candidate/${relative}`, sha256, bytes, role: relative === "lhm-bridge.exe" ? "bridge" : "resource" });
   }
@@ -259,6 +278,41 @@ test("complete synthetic NET10 bridge inventory binds to the same candidate", ()
   const f = fixture();
   addNet10Bridge(f.candidate);
   expect(bindMatchingReport(f).runId).toBe(f.report.runId);
+});
+for (const path of noticePaths) {
+  test(`NET10 binds both copies of ${path} even when the report agrees`, () => {
+    const f = fixture();
+    addNet10Bridge(f.candidate);
+    const file = f.candidate.payload.find(item => item.path === `candidate/${path}`)!;
+    const source = f.candidate.source.inputs.find(item => item.path === `native-prototype/${path}`)!;
+    const digest = file.sha256;
+    file.sha256 = source.sha256 = HASH;
+    expect(() => bindMatchingReport(f)).toThrow(`NET10 notice missing or changed in payload: ${path}`);
+    file.sha256 = digest;
+    expect(() => bindMatchingReport(f)).toThrow(`NET10 notice missing or changed in source inputs: ${path}`);
+    source.sha256 = digest;
+    file.bytes++;
+    expect(() => bindMatchingReport(f)).toThrow(`NET10 notice missing or changed in payload: ${path}`);
+    file.bytes--;
+    f.candidate.source.inputs = f.candidate.source.inputs.filter(item => item !== source);
+    expect(() => bindMatchingReport(f)).toThrow(path);
+    f.candidate.source.inputs.push(source);
+    f.candidate.payload = f.candidate.payload.filter(item => item !== file);
+    expect(() => bindMatchingReport(f)).toThrow(path);
+  });
+}
+test("NET10 rejects the actual 8.0.34 notice under the new name, and requires the review input", () => {
+  const f = fixture();
+  addNet10Bridge(f.candidate);
+  const file = f.candidate.payload.find(item => item.path.endsWith("/net10-hostpack/THIRD-PARTY-NOTICES.TXT"))!;
+  const old = originalMaterial("licenses/bridge-materials/runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/THIRD-PARTY-NOTICES.TXT");
+  const saved = { ...file };
+  file.sha256 = old.sha256;
+  file.bytes = old.bytes;
+  expect(() => bindMatchingReport(f)).toThrow("NET10 notice missing or changed in payload");
+  Object.assign(file, saved);
+  f.candidate.source.inputs = f.candidate.source.inputs.filter(item => !item.path.endsWith("/net10-hostpack/REVIEW.json"));
+  expect(() => bindMatchingReport(f)).toThrow("NET10 hostpack review missing");
 });
 test("NET10 bridge rejects a jointly omitted or substituted row", () => {
   const omitted = fixture();
@@ -309,7 +363,11 @@ test("superseded policy 1 cannot certify the new font payload", () => {
   candidate.policyVersion = report.policyVersion = 1;
   expect(() => validateBinding(candidate, report, HASH)).toThrow("unsupported policyVersion");
 });
-for (const suffix of ["licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt"]) {
+for (const suffix of [
+  "licenses/OFL-1.1.txt",
+  "licenses/FONT-ATTRIBUTION.txt",
+  "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
+]) {
   test(`new payload cannot omit ${suffix}`, () => {
     const { candidate, report } = fixture();
     candidate.payload = candidate.payload.filter(file => file.path !== `candidate/${suffix}`);
@@ -353,6 +411,8 @@ test("dirty revision, missing locks, duplicate inputs, and missing payload roles
   expect(() => validateBinding(candidate, report, HASH)).toThrow("clean Git revision");
   ({ candidate, report } = fixture()); candidate.source.inputs = candidate.source.inputs.filter(file => file.path !== "bun.lock");
   expect(() => validateBinding(candidate, report, HASH)).toThrow("missing required input bun.lock");
+  ({ candidate, report } = fixture()); candidate.source.inputs = candidate.source.inputs.filter(file => file.path !== "native-prototype/licenses/bridge-materials/SOURCES.json");
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("missing required input native-prototype/licenses/bridge-materials/SOURCES.json");
   ({ candidate, report } = fixture()); candidate.source.inputs.push(candidate.source.inputs[0]!);
   expect(() => validateBinding(candidate, report, HASH)).toThrow("duplicate path");
   ({ candidate, report } = fixture()); candidate.payload[0]!.role = "other";

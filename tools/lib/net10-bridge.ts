@@ -7,6 +7,17 @@ import type { FileIdentity } from "../evidence.ts";
 const manifestHash = "1922efec7455c064978acc76feeed1f7c5d3d8304d7e3a9106f1622843976e45";
 type Payload = FileIdentity & { role: string };
 
+// Separate from the 203 publish outputs. See net10-hostpack/REVIEW.json and
+// the sealed runtime materials 0004 (HidSharp), 0052 and 0053 (.NET 10.0.16).
+export const NET10_NOTICES = [
+  { path: "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt", bytes: 10784,
+    sha256: "b065e07179f06490c96bf946e73f821086b2f29efde395f092aea69a907eae16" },
+  { path: "licenses/net10-hostpack/LICENSE.TXT", bytes: 1139,
+    sha256: "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b" },
+  { path: "licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT", bytes: 83209,
+    sha256: "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20" },
+] as const;
+
 function readInventory() {
   const raw = readFileSync(join(import.meta.dir, "net10-bridge-data.json"));
   if (new Bun.CryptoHasher("sha256").update(raw).digest("hex") !== manifestHash) {
@@ -44,8 +55,23 @@ export function validateNet10BridgePayload(assembled: string, payload: readonly 
       throw new Error(`unexpected NET10 bridge sidecar: ${path}`);
     }
   }
-  // Only full evidence binds source inputs. Portable preflight checks content only.
+  for (const notice of NET10_NOTICES) {
+    const file = actual.get(notice.path);
+    if (file?.bytes !== notice.bytes || file.sha256.toLowerCase() !== notice.sha256) {
+      throw new Error(`NET10 notice missing or changed in payload: ${notice.path}`);
+    }
+    // Only full evidence binds source inputs. Portable preflight checks content only.
+    if (inputs) {
+      const source = inputs.find(item => item.path === `native-prototype/${notice.path}`);
+      if (source?.bytes !== notice.bytes || source.sha256.toLowerCase() !== notice.sha256) {
+        throw new Error(`NET10 notice missing or changed in source inputs: ${notice.path}`);
+      }
+    }
+  }
   if (inputs) {
+    if (!inputs.some(item => item.path === "native-prototype/licenses/net10-hostpack/REVIEW.json")) {
+      throw new Error("NET10 hostpack review missing in source inputs");
+    }
     const manifest = inputs.find(file => file.path === "tools/lib/net10-bridge-data.json");
     if (manifest?.bytes !== manifestBytes || manifest.sha256.toLowerCase() !== manifestHash) {
       throw new Error("NET10 bridge reference missing or changed in source inputs");
