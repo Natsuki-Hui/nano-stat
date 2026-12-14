@@ -30,6 +30,25 @@ bun run native:test
 但携带多平台原生可选包；此处采用无依赖的 5.9.3，保持工具层最小。
 安装只还原本地 `node_modules` 并使用 Bun 正常缓存，不改全局配置或既有运行时 EXE。
 
+## 可选：Windows x64 隔离重映射构建
+
+在干净的本地盘 Git 检出、已备好离线依赖和 MSVC/Windows SDK 的环境中执行：
+
+```powershell
+bun run native:build:remapped
+```
+
+[构建入口](build-remapped.ts)不接收参数，不替代 `native:build` / `native:test`。每次独占
+`native-prototype/.runtime/remap-<UUID>/target`，仅子进程使用 `CARGO_ENCODED_RUSTFLAGS`。
+先映射仓库再映射 target，分别覆盖普通和 `\\?\` 前缀。保留路径中的空格；拒绝 `=`、控制字符和冲突的编译器、目标目录或 runner 环境覆盖。
+执行 `cargo build` 和默认 `cargo test`（均为 `--release --locked --offline`），不启用 ignored 测试，不启动产品、桥或打包。
+
+检查构建前、测试前和测试后的 HEAD、Git 清洁状态、跟踪文件清单与原始字节；检查测试没有改变主 EXE。
+在主 EXE 中检查两类映射后的 `.rs` 路径，并拒绝已知仓库、用户目录、运行标识及 `.runtime` 字符串
+（UTF-8 / UTF-16LE、ASCII 大小写折叠、普通/正斜线/转义反斜线）。这不是通用隐私扫描、运行时路径验证或逐字节可复现保证。
+保留本地 `inputs.json`、命令退出码、分流日志和成功时的 `receipt.json`；这些文件含本机路径，不进便携载荷。
+失败保留现场，下次使用新目录。回执始终 `release: blocked`，不代替资源实测、同候选门禁或许可审阅。
+
 ## 资源检查的实际范围
 
 [verify-assets.ts](verify-assets.ts) 从自身位置定位仓库，**不依赖调用者当前目录**，不接受替代根参数。
