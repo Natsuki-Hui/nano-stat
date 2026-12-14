@@ -118,7 +118,7 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 [evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2` 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L436>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。Git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
 
-`settings-roundtrip` 的 artifacts 必须包含 `<launch.stateDir>/settings.json`，`theme-three-modes` 的 artifacts 必须包含 `<launch.stateDir>/ui-preferences.json`。路径逐字匹配。门禁核对两份原件的路径隔离、链接数、字节数与 SHA-256；即使报告全为 passed，缺少任一项绑定也会拒绝。这不替代实际重启和主题切换验证。
+`settings-roundtrip` 的 artifacts 必须包含 `<launch.stateDir>/settings.json`，`theme-three-modes` 的 artifacts 必须包含 `<launch.stateDir>/ui-preferences.json`。路径逐字匹配。门禁核对两份原件的路径隔离、链接数、字节数与 SHA-256；即使报告全为 passed，缺少任一项绑定也会拒绝。run-id 目录还必须与 assembled 载荷目录分离（大小写不敏感），防止状态文件落在产品自己的资源树里。这不替代实际重启和主题切换验证。
 
 同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB），再按[独立基准](<lib/net10-bridge.ts>)核对 HidSharp 和 10.0.16 宿主包共三份原文的路径、长度与 SHA-256。同候选门禁还要求 `source.inputs` 绑定清单、三份原文及宿主包 `REVIEW.json`。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
 

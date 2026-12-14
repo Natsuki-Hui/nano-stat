@@ -406,7 +406,7 @@ tools/PresentMon-THIRD-PARTY.txt
 | launch.elevated | 必须 `true`，来自真实进程 token 核验，不能从模板自动写 true。 |
 | launch.image | 实际运行 EXE 的绝对路径，realpath 必须等于 candidate app。 |
 | launch.resourceRoot | 绝对路径，realpath 必须等于候选 app 所在 assembled 目录。 |
-| launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。 |
+| launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。run-id 目录与 assembled 载荷目录不得互相包含（大小写不敏感），否则产品会写进自己的资源树。 |
 | environment.os / osBuild | 非空字符串，记录实际 OS/构建。 |
 | environment.sessionId | 大于等于 0 的 safe integer。 |
 | environment.gpus / games | 非空字符串数组；填写实际 GPU/游戏及必要版本，不以“fixture/unknown”充当真实覆盖。 |

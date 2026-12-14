@@ -153,6 +153,13 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   const image = text(launch.image, "launch.image"), resourceRoot = text(launch.resourceRoot, "launch.resourceRoot"), stateDir = relativePath(launch.stateDir, "launch.stateDir");
   need(isAbsolute(image) && isAbsolute(resourceRoot), "launch paths must be absolute");
   need(stateDir.startsWith(`native-prototype/.runtime/${runId}/`) && stateDir.endsWith("/state"), "state directory must be isolated under this run-id");
+  // A state directory inside the payload (or the reverse) would let the product
+  // write into its own resource tree while every byte check still passes.
+  const overlaps = (a: string, b: string) => {
+    const x = a.toLowerCase(), y = b.toLowerCase();
+    return x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`);
+  };
+  need(!overlaps(`native-prototype/.runtime/${runId}`, assembled), "run/state directory must be separate from the assembled payload");
   const env = obj(report.environment, "environment");
   text(env.os, "environment.os"); text(env.osBuild, "environment.osBuild");
   integer(env.sessionId, "environment.sessionId", 0);

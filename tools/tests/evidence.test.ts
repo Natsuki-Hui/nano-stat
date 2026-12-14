@@ -520,6 +520,19 @@ test("runtime context cannot omit privilege, PID, isolation, games, or mixed-DPI
   ({ candidate, report } = fixture()); report.environment.displays.pop();
   expect(() => validateBinding(candidate, report, HASH)).toThrow("mixed-DPI");
 });
+test("run and state directories must not overlap the assembled payload", () => {
+  const runRoot = "native-prototype/.runtime/synthetic-run-0001";
+  function rebase(base: string) {
+    const { candidate, report } = fixture();
+    candidate.payload = candidate.payload.map(file => ({ ...file, path: file.path.replace(/^candidate\//, `${base}/`) }));
+    report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => ({ ...file }));
+    return { candidate, report };
+  }
+  for (const base of [`${runRoot}/assembled`, `${runRoot}/fixture`, `${runRoot.toUpperCase()}/assembled`]) {
+    const { candidate, report } = rebase(base);
+    expect(() => validateBinding(candidate, report, HASH)).toThrow("separate from the assembled payload");
+  }
+});
 test("evidence before freeze, reverse chronology or no timezone is rejected", () => {
   let { candidate, report } = fixture(); report.startedAt = new Date(Date.parse(candidate.frozenAt) - 1000).toISOString();
   expect(() => validateBinding(candidate, report, HASH)).toThrow("predates");
