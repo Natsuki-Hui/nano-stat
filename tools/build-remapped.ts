@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { resolve, win32 } from "node:path";
 import { type FileIdentity, validateTrackedInputs, verifyIdentities } from "./evidence.ts";
 import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
+import { inspectEmbeddedResources } from "./lib/pe-resources.ts";
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -137,8 +138,14 @@ async function build() {
     if (stage === "build") artifacts.push(await identity(app));
   }
   await unchanged();
+  const appBytes = readFileSync(resolve(root, app));
+  const resources = inspectEmbeddedResources(appBytes,
+    readFileSync(resolve(root, "native-prototype/assets/app.ico")),
+    readFileSync(resolve(root, "native-prototype/assets/app.manifest")));
+  save("resources.json", resources);
+  artifacts.push(await identity(`${out}/resources.json`));
   await verifyIdentities(root, artifacts);
-  const locations = scanLocations(readFileSync(resolve(root, app)), root, homedir(), run);
+  const locations = scanLocations(appBytes, root, homedir(), run);
   save("receipt.json", { ...policy, revision: before.revision, artifacts, locations });
   console.log(JSON.stringify({ ...policy, receipt: await identity(`${out}/receipt.json`), locations }));
 }

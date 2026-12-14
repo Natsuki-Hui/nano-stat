@@ -8,5 +8,7 @@
 /native-prototype/licenses/NanoStat-MIT.txt text eol=lf
 /native-prototype/licenses/OFL-1.1.txt text eol=lf
 /native-prototype/licenses/FONT-ATTRIBUTION.txt text eol=lf
+# The embedded-resource verifier pins the manifest source bytes.
+/native-prototype/assets/app.manifest text eol=lf
 # The sealed publish inventory is hashed as original CRLF bytes.
 /tools/lib/net10-bridge-data.json -text whitespace=cr-at-eol

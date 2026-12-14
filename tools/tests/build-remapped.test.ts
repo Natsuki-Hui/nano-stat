@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { checkEnvironment, remapFlags, scanLocations } from "../build-remapped.ts";
+import { inspectEmbeddedResources } from "../lib/pe-resources.ts";
 
 const root = "D:\\work tree\\项目";
 const home = "C:\\Users\\Example";
@@ -56,6 +57,17 @@ test("missing aliases, wrong suffix and unterminated names fail closed", () => {
   for (const text of ["", generated, hardware, generated + hardware.slice(0, -1), generated + hardware.replace(".rs", ".txt")]) {
     expect(() => scanLocations(Buffer.from(text), root, home, run)).toThrow();
   }
+});
+test("embedded-resource verifier rejects truncated and non-PE inputs", () => {
+  const ico = readFileSync(new URL("../../native-prototype/assets/app.ico", import.meta.url));
+  const manifest = readFileSync(new URL("../../native-prototype/assets/app.manifest", import.meta.url));
+  for (const image of [Buffer.alloc(0), Buffer.alloc(255), Buffer.from("not a PE image")]) {
+    expect(() => inspectEmbeddedResources(image, ico, manifest)).toThrow();
+  }
+  const invalidOffset = Buffer.alloc(256);
+  invalidOffset.writeUInt16LE(0x5a4d, 0);
+  invalidOffset.writeUInt32LE(0xfffffff0, 60);
+  expect(() => inspectEmbeddedResources(invalidOffset, ico, manifest)).toThrow("truncated PE headers");
 });
 test("CLI rejects arguments before attempting any build", () => {
   const result = Bun.spawnSync([process.execPath, `${import.meta.dir}/../build-remapped.ts`, "--ignored"],

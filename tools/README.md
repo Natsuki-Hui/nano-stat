@@ -41,13 +41,13 @@ bun run native:build:remapped
 [构建入口](build-remapped.ts)不接收参数，不替代 `native:build` / `native:test`。每次独占
 `native-prototype/.runtime/remap-<UUID>/target`，仅子进程使用 `CARGO_ENCODED_RUSTFLAGS`。
 先映射仓库再映射 target，分别覆盖普通和 `\\?\` 前缀。保留路径中的空格；拒绝 `=`、控制字符和冲突的编译器、目标目录或 runner 环境覆盖。
-执行 `cargo build` 和默认 `cargo test`（均为 `--release --locked --offline`），不启用 ignored 测试，不启动产品、桥或打包。
+执行 `cargo build` 和默认 `cargo test`（均为 `--release --locked --offline`），不启用 ignored 测试，不启动产品、桥或打包。两者完成后，对最终 EXE 做限定范围 PE 资源检查；图标帧、清单及版本不符时失败，并将 `resources.json` 纳入回执产物。
 
 检查构建前、测试前和测试后的 HEAD、Git 清洁状态、跟踪文件清单与原始字节；检查测试没有改变主 EXE。
 在主 EXE 中检查两类映射后的 `.rs` 路径，并拒绝已知仓库、用户目录、运行标识及 `.runtime` 字符串
 （UTF-8 / UTF-16LE、ASCII 大小写折叠、普通/正斜线/转义反斜线）。这不是通用隐私扫描、运行时路径验证或逐字节可复现保证。
 保留本地 `inputs.json`、命令退出码、分流日志和成功时的 `receipt.json`；这些文件含本机路径，不进便携载荷。
-失败保留现场，下次使用新目录。回执始终 `release: blocked`，不代替资源实测、同候选门禁或许可审阅。
+失败保留现场，下次使用新目录。资源检查仅覆盖 AMD64 PE32+ GUI、数值资源 ID 与单一 1033 locale；不代替同候选门禁、许可审阅或真实 GUI/管理员验收。回执始终 `release: blocked`。
 
 ## 资源检查的实际范围
 
