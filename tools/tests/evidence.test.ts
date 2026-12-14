@@ -74,6 +74,10 @@ test("independent bigint lstat binds real temp files/directories and rejects two
   const alias = join(root, "alias.txt"); await symlink(a, alias, "file");
   await expect(verifyFileSystemIdentity(alias, a, "file", "linked endpoint")).rejects.toThrow("linked");
 });
+const stateCases = [
+  ["settings-roundtrip", "settings.json", '{"style_version":4,"opacity":70}\n'],
+  ["theme-three-modes", "ui-preferences.json", '{"theme":"dark"}\n'],
+] as const;
 function fixture() {
   const root = resolve("synthetic-candidate");
   const runId = "synthetic-run-0001";
@@ -108,6 +112,9 @@ function fixture() {
     cases: REQUIRED_CASES.map(id => ({ id: String(id), status: String("passed"), notes: "Synthetic validator test, never a real acceptance result", artifacts: [identity(`native-prototype/.runtime/${runId}/${id}.txt`)] })),
     cleanup: { appExited: true, bridgeExited: true, presentmonExited: true, etwQuerySucceeded: true, etwQueryComplete: true, remainingOwnedEtw: [] as string[], unknownOwnedEtw: [] as string[], cleanupErrors: [] as string[] },
   };
+  for (const [id, name] of stateCases) {
+    report.cases.find(item => item.id === id)!.artifacts.push(identity(`${report.launch.stateDir}/${name}`));
+  }
   return { candidate, report };
 }
 
@@ -145,9 +152,11 @@ async function fullEvidenceFixture() {
   })));
   report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => ({ ...file }));
   for (const item of report.cases) {
-    item.artifacts = await Promise.all(item.artifacts.map(file => materialize(file.path, `Synthetic case artifact: ${item.id}\n`)));
+    item.artifacts = await Promise.all(item.artifacts.map(file => {
+      const state = stateCases.find(([, name]) => file.path === `${report.launch.stateDir}/${name}`);
+      return materialize(file.path, state?.[2] ?? `Synthetic case artifact: ${item.id}\n`);
+    }));
   }
-  await materialize(`${report.launch.stateDir}/settings.json`, "{\"synthetic\":true}\n");
   report.launch.image = join(root, assembled, "app.exe");
   report.launch.resourceRoot = join(root, assembled);
   const candidatePath = "native-prototype/.runtime/candidate.json";
@@ -168,6 +177,71 @@ test("full evidence accepts an exact synthetic Git candidate without running an 
   const f = await fullEvidenceFixture();
   expect((await verifyEvidence(f.root, f.candidatePath, f.reportPath)).runId).toBe(f.report.runId);
 }, 30_000);
+
+for (const [id, name, contents] of stateCases) {
+  test(`state binding: ${id} cannot submit only a log or move ${name} to another case`, () => {
+    const { candidate, report } = fixture();
+    const item = report.cases.find(entry => entry.id === id)!;
+    const state = item.artifacts.pop()!;
+    expect(state.path).toBe(`${report.launch.stateDir}/${name}`);
+    expect(() => validateBinding(candidate, report, HASH)).toThrow(`case ${id} requires ${state.path}`);
+    report.cases[0]!.artifacts.push(state);
+    expect(() => validateBinding(candidate, report, HASH)).toThrow(`case ${id} requires ${state.path}`);
+  });
+  test(`state binding: ${id} rejects same-run snapshots, case aliases and old runs`, () => {
+    const { candidate, report } = fixture();
+    const state = report.cases.find(entry => entry.id === id)!.artifacts[1]!;
+    const expected = `${report.launch.stateDir}/${name}`;
+    for (const path of [`native-prototype/.runtime/${report.runId}/backup/state/${name}`, `${report.launch.stateDir}/${name.toUpperCase()}`]) {
+      state.path = path;
+      expect(() => validateBinding(candidate, report, HASH)).toThrow(`case ${id} requires ${expected}`);
+    }
+    state.path = `native-prototype/.runtime/previous-run/state/${name}`;
+    expect(() => validateBinding(candidate, report, HASH)).toThrow("outside this run-id");
+  });
+  test(`full evidence requires the ${name} identity even when the state file exists`, async () => {
+    const f = await fullEvidenceFixture();
+    f.report.cases.find(entry => entry.id === id)!.artifacts.pop();
+    await f.writeReport();
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(`case ${id} requires ${f.report.launch.stateDir}/${name}`);
+  }, 30_000);
+  test(`full evidence detects equal-size edits to ${name} between verification passes`, async () => {
+    const f = await fullEvidenceFixture();
+    const relative = `${f.report.launch.stateDir}/${name}`;
+    let changed = false;
+    const readMetadata: FileSystemMetadataReader = async path => {
+      if (!changed) {
+        changed = true;
+        // Even a final LF changed to a space preserves JSON semantics but not bytes.
+        await writeFile(join(f.root, relative), contents.replace(/\n$/, " "));
+      }
+      return readFileSystemMetadata(path);
+    };
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath, readMetadata)).rejects.toThrow(`file changed: ${relative}`);
+    expect(changed).toBe(true);
+  }, 30_000);
+  test(`full evidence rejects a second hard link to ${name} even with the original bytes`, async () => {
+    const f = await fullEvidenceFixture();
+    const relative = `${f.report.launch.stateDir}/${name}`;
+    await link(join(f.root, relative), join(f.root, "native-prototype/.runtime", `alias-${name}`));
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(`run hard links or unknown link count: ${relative}`);
+  }, 30_000);
+  test(`full evidence rejects ${name} redirected to identical bytes in another state directory`, async () => {
+    const f = await fullEvidenceFixture();
+    const original = f.report.launch.stateDir;
+    const stateDir = `native-prototype/.runtime/${f.report.runId}/alternate/state`;
+    f.report.launch.stateDir = stateDir;
+    await mkdir(join(f.root, stateDir), { recursive: true });
+    for (const [caseId, filename, raw] of stateCases) {
+      const path = `${stateDir}/${filename}`;
+      f.report.cases.find(entry => entry.id === caseId)!.artifacts[1]!.path = path;
+      if (filename === name) await symlink(join(f.root, original, filename), join(f.root, path), "file");
+      else await f.materialize(path, raw);
+    }
+    await f.writeReport();
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(`redirected run file: ${stateDir}/${name}`);
+  }, 30_000);
+}
 
 test.if(process.platform === "win32")("full evidence accepts ASCII launch path casing for the same actual candidate", async () => {
   const f = await fullEvidenceFixture();
@@ -551,6 +625,7 @@ test("new run cannot alias an old run state directory or artifact", async () => 
   await mkdir(join(root, oldRun, "state"), { recursive: true });
   await writeFile(join(root, oldRun, "state", "settings.json"), "{}");
   await writeFile(join(root, newRun, "local", "state", "settings.json"), "{}");
+  await writeFile(join(root, newRun, "local", "state", "ui-preferences.json"), "{}");
   await writeFile(join(root, oldRun, "proof.txt"), "synthetic old report");
   await writeFile(join(root, newRun, "proof.txt"), "synthetic new report");
   const artifact = { path: `${newRun}/proof.txt`, sha256: HASH, bytes: 1 };
@@ -560,4 +635,13 @@ test("new run cannot alias an old run state directory or artifact", async () => 
   await expect(verifyRunIsolation(root, runId, `${newRun}/state`, [artifact])).rejects.toThrow("redirected");
   await symlink(join(root, oldRun, "proof.txt"), join(root, newRun, "alias-proof.txt"), "file");
   await expect(verifyRunIsolation(root, runId, `${newRun}/local/state`, [{ ...artifact, path: `${newRun}/alias-proof.txt` }])).rejects.toThrow("redirected run file");
+});
+test("run isolation requires both state identities even when artifacts are empty", async () => {
+  const root = await mkdtemp(join(tmpdir(), "nanostat-state-required-"));
+  const runId = "synthetic-state-required-0001", stateDir = `native-prototype/.runtime/${runId}/state`;
+  await mkdir(join(root, stateDir), { recursive: true });
+  await writeFile(join(root, stateDir, "settings.json"), "{}");
+  await expect(verifyRunIsolation(root, runId, stateDir, [])).rejects.toThrow(`ui-preferences.json`);
+  await writeFile(join(root, stateDir, "ui-preferences.json"), "{}");
+  await verifyRunIsolation(root, runId, stateDir, []);
 });

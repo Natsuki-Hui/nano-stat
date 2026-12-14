@@ -411,7 +411,7 @@ tools/PresentMon-THIRD-PARTY.txt
 | environment.sessionId | 大于等于 0 的 safe integer。 |
 | environment.gpus / games | 非空字符串数组；填写实际 GPU/游戏及必要版本，不以“fixture/unknown”充当真实覆盖。 |
 | environment.displays | 非空数组，每项 `{ id, width, height, dpiX, dpiY }`；id 非空，其余正 safe integer。至少 2 屏且 dpiX/dpiY 组合至少两种。 |
-| cases | 17 项全部且仅一次；每项 `{ id, status, notes, artifacts }`。id 必须为第 4 节 ID，notes 非空，合法 status 为 passed/failed/blocked/skipped；门禁要求全部 passed。每个 passed 项至少一条真实 FileIdentity artifact 且位于本 run-id 内。 |
+| cases | 17 项全部且仅一次；每项 `{ id, status, notes, artifacts }`。id 必须为第 4 节 ID，notes 非空，合法 status 为 passed/failed/blocked/skipped；门禁要求全部 passed。每个 passed 项至少一条真实 FileIdentity artifact 且位于本 run-id 内。`settings-roundtrip` 必须列入 `<launch.stateDir>/settings.json`，`theme-three-modes` 必须列入 `<launch.stateDir>/ui-preferences.json`。报告中的这两条路径必须逐字匹配，包括大小写。 |
 | cleanup | 见下表；没有以字符串 Unknown 充当 true 的通道。 |
 
 cleanup 精确键：
@@ -422,7 +422,9 @@ cleanup 精确键：
 | etwQuerySucceeded / etwQueryComplete | 全部 boolean `true`；查询失败/不完整不能补 true。 |
 | remainingOwnedEtw / unknownOwnedEtw / cleanupErrors | 全部为空数组；任何未决所有权或错误均阻塞。 |
 
-当前 schema 没有强制 `launch.logPath`、每次重启 PID 数组、截图专用字段、单项 startedAt/completedAt 或独立签名字段。不要杜撰“工具已验证这些字段”；把启动/日志/重启/动作时间线纳入本轮 artifact，在 notes 指明证据关系。主状态目录的 `settings.json` 必须实际存在，门禁会检查其路径隔离及链接数，**只有把它也列入 artifacts 才会绑定其内容 hash/bytes**；主题 `ui-preferences.json` 及辅助实例状态亦应明确列入 artifacts/不可变快照，不会自动被递归认证。额外自报字段不等于被验证。工作台的 not_run 不直接写入单项 `cases[].status`（不是顶层 report.status）；尚未执行而受阻时使用 blocked 和真实原因，禁止输出伪造的 passed 报告。
+本轮全部进程退出、状态文件停止写入后，记录主状态目录两份原件的字节数和 SHA-256。门禁核对文件内容和路径隔离，不解析配置语义，也不证明重启后读回正确。日志、备份或仅在其他项列入原件均不能替代对应项的绑定。辅助实例状态与各阶段快照应另列为 artifacts，不会自动递归核验。
+
+当前 schema 没有强制 `launch.logPath`、每次重启 PID 数组、截图专用字段、单项 startedAt/completedAt 或独立签名字段。把启动/日志/重启/动作时间线纳入本轮 artifact，在 notes 指明证据关系。额外自报字段不等于被验证。工作台的 not_run 不直接写入单项 `cases[].status`（不是顶层 report.status）；尚未执行而受阻时使用 blocked 和真实原因，禁止输出伪造的 passed 报告。
 
 ### 5.2 它能阻止哪些串证据，不能证明什么
 

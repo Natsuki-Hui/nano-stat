@@ -11,6 +11,10 @@ export const REQUIRED_CASES = [
   "tray-hide-exit", "osd-no-input", "fps-target-switch-expiry", "fg-semantics",
   "dpi-scaling", "mixed-dpi-cross-screen", "portable-isolation", "shutdown-cleanup",
 ] as const;
+const REQUIRED_STATE_FILES = new Map([
+  ["settings-roundtrip", "settings.json"],
+  ["theme-three-modes", "ui-preferences.json"],
+]);
 const REQUIRED_INPUTS = [
   "native-prototype/Cargo.toml", "native-prototype/Cargo.lock", "native-prototype/build.rs",
   "native-prototype/build-support.rs", "native-prototype/windows_resources.rs",
@@ -170,6 +174,11 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
     need(result.status === "passed", `required case ${id} is ${result.status}; release blocked`);
     const evidence = files(result.artifacts, `case ${id} artifacts`);
     for (const artifact of evidence) need(artifact.path.startsWith(`native-prototype/.runtime/${runId}/`), `artifact outside this run-id: ${artifact.path}`);
+    const stateFile = REQUIRED_STATE_FILES.get(id);
+    if (stateFile) {
+      const required = `${stateDir}/${stateFile}`;
+      need(evidence.some(file => file.path === required), `case ${id} requires ${required}`);
+    }
     artifacts.push(...evidence);
   }
   for (const id of REQUIRED_CASES) need(seenCases.has(id), `missing required case ${id}`);
@@ -280,11 +289,13 @@ export async function verifyRunIsolation(root: string, runId: string, stateDir: 
   await canonicalDirectory(root, runRoot);
   need(stateDir.startsWith(`${runRoot}/`) && stateDir.endsWith("/state"), "state directory outside this run-id");
   await canonicalDirectory(root, stateDir);
-  for (const entry of [...artifacts, { path: `${stateDir}/settings.json` }]) {
-    need(entry.path.startsWith(`${runRoot}/`), "artifact outside this run-id");
-    const actual = await resolveContainedFile(root, entry.path);
-    need(sameCanonicalPath(actual, resolve(await realpath(root), entry.path)), `redirected run file: ${entry.path}`);
-    need((await lstat(actual)).nlink === 1, `run hard links or unknown link count: ${entry.path}`);
+  const paths = new Set(artifacts.map(entry => entry.path));
+  for (const name of REQUIRED_STATE_FILES.values()) paths.add(`${stateDir}/${name}`);
+  for (const path of paths) {
+    need(path.startsWith(`${runRoot}/`), "artifact outside this run-id");
+    const actual = await resolveContainedFile(root, path);
+    need(sameCanonicalPath(actual, resolve(await realpath(root), path)), `redirected run file: ${path}`);
+    need((await lstat(actual)).nlink === 1, `run hard links or unknown link count: ${path}`);
   }
 }
 
