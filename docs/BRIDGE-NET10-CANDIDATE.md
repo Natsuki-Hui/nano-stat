@@ -80,3 +80,16 @@ R87 将[独立锁原件副本](<../tools/lib/net10-bridge.lock.json>)纳入版�
 - [Bun 比对脚本](<../native-prototype/.runtime/r89-map-79a6839/compare.ts>)直接比较两树的文件名和原始字节。**203/203 完全相同**，各 85,657,471 bytes。按 R20 顺序的规范身份 SHA-256 `4C545AF1E34876111113BEDF013187D41F56C4F6E7304C56B8766243906CEB8C`。[本机回执](<../native-prototype/.runtime/r89-map-79a6839/comparison.json>) SHA-256 `EE3534EB510AFF2AB3974420999C2CC4130ACE6CE9409684D3AB8D5B02E1C651`。
 - 另用 PEReader 和 Portable PDB 元数据只读核对：R88 的 DLL CodeView 路径和 17 条文档路径带本机构建目录；本次两份 DLL 均指向 `/_/bridge/obj/Release/net10.0/win-x64/lhm-bridge.pdb`，两份 PDB 的 17 条文档路径均以 `/_/bridge/` 开头。五个 `lhm-bridge.*` 文件中未找到本仓库根路径的 UTF-8 或 UTF-16LE 原串（正、反斜杠）。不据此推断所有依赖或日志均不含本机信息。
 - 与 R20 仍有 EXE、DLL、PDB 三项不同。旧清单函数按预期拒绝新输出；未替换基线。本次仅证明同机、同提交、同 SDK 和相同输入下这两份不同目录的输出一致，不证明跨机器或跨提交可复现。未运行产品或桥，未变更默认项目与产品锁，`release=blocked`。
+
+## R90：仓库内的离线桥构建入口
+
+在干净提交 `c800fb207d2a781e3e5be8a4c95a23b3e1fed68d` 连续运行两次 [`bun run bridge:build:offline`](../tools/build-bridge.ts)。[30 份原包摘要](../tools/lib/net10-archives.json)由 R89 两份相同的归档记录提取；构建不再读取 R88/R89 的本机回执。独立锁、四份输入、SDK 10.0.405 和路径映射策略沿用 R89。脏工作树预检已确认拒绝。
+
+| 本机独占构建 | 回执 SHA-256 |
+| --- | --- |
+| [第一份](<../native-prototype/.runtime/bridge-e572cc15-a5a1-4229-ba3a-90fd870f206d/receipt.json>) | `c5f24d5edb39e18cde43d84cde4c2d0a2b1d2813b58b07b028dc61fbfb307a80` |
+| [第二份](<../native-prototype/.runtime/bridge-e658064b-983a-4b90-9d5e-324cf1f151e7/receipt.json>) | `04bcf185f67098a87e4402cc8c5a17856242930ab2abb7814d89f23e6634ba75` |
+
+两次还原与编译均退出 0。两次还原的标准错误均出现“验证工作负载时遇到问题”，原因未定；保留原始日志，没有执行 workload 更新。离线指锁定本地包源和独立缓存，不是网络活动审计。
+
+构建后另行核对输入记录、还原清单、阶段记录及标准输出/错误摘要，直接逐文件比较两棵输出树：**203/203 同字节，各 85,657,471 bytes**，规范身份 SHA-256 `a676d63048a8558066f8d7082ee764668b9a9026cc336e54398c9122971d3b98`。相对 R20 仍仅 `lhm-bridge.exe`、`lhm-bridge.dll`、`lhm-bridge.pdb` 不同。此身份不同于 R89，未提升为验收基准。未运行产品或桥，不计真实验收，`release=blocked`。
