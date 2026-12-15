@@ -172,11 +172,17 @@ async function verifyClosure(repository: string, root: string, files: FileIdenti
  * Repeated reads catch accidental drift, not hostile concurrent mutation; this is
  * not a filesystem sandbox. Redirectors are rejected to the extent Node exposes them.
  */
-export async function verifyPortable(repositoryRoot: string, candidatePath: string, extractionRoot: string): Promise<PortableResult> {
+export async function verifyPortable(repositoryRoot: string, candidatePath: string, extractionRoot: string,
+  expectedCandidateSha256?: string): Promise<PortableResult> {
   canonicalRelative(candidatePath, "candidatePath");
+  need(expectedCandidateSha256 === undefined || (typeof expectedCandidateSha256 === "string"
+    && expectedCandidateSha256.length === 64 && /^[a-fA-F0-9]{64}$/.test(expectedCandidateSha256)),
+    "expectedCandidateSha256 must be a 64-hex SHA-256");
   const repository = await canonicalRepository(repositoryRoot);
   await independentRoot(repository, extractionRoot);
   const raw = await candidateBytes(repository, candidatePath), candidateSha256 = sha256(raw);
+  need(expectedCandidateSha256 === undefined || candidateSha256 === expectedCandidateSha256.toLowerCase(),
+    "candidate SHA-256 does not match expectedCandidateSha256");
   const { files, assembled } = validatePayload(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw)));
   const mapped = files.map(file => ({ ...file, path: file.path.slice(assembled.length + 1) }));
   await verifyClosure(repository, extractionRoot, mapped);
@@ -188,10 +194,10 @@ export async function verifyPortable(repositoryRoot: string, candidatePath: stri
 }
 if (import.meta.main) {
   try {
-    const [root, candidate, extracted, ...extra] = Bun.argv.slice(2);
+    const [root, candidate, extracted, expectedCandidateSha256, ...extra] = Bun.argv.slice(2);
     need(root && candidate && extracted && extra.length === 0,
-      "usage: bun tools/verify-portable.ts ABSOLUTE_REPO_ROOT RELATIVE_CANDIDATE_JSON ABSOLUTE_EXTRACTED_ROOT");
-    console.log(JSON.stringify(await verifyPortable(root, candidate, extracted)));
+      "usage: bun tools/verify-portable.ts ABSOLUTE_REPO_ROOT RELATIVE_CANDIDATE_JSON ABSOLUTE_EXTRACTED_ROOT [EXPECTED_CANDIDATE_SHA256]");
+    console.log(JSON.stringify(await verifyPortable(root, candidate, extracted, expectedCandidateSha256)));
   } catch (error) {
     console.error(JSON.stringify({ status: "blocked", release: "blocked", reason: error instanceof Error ? error.message : String(error) }));
     process.exitCode = 1;

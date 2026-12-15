@@ -168,9 +168,15 @@ pwsh -NoProfile -File native-prototype/scripts/package-native.ps1 `
 bun tools/verify-portable.ts $repo `
   'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
   'C:\Temp\Nano Stat Portable EXAMPLE'
+# 可选地将候选清单绑定到预先核实的 64 位十六进制 SHA-256：
+bun tools/verify-portable.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'C:\Temp\Nano Stat Portable EXAMPLE' `
+  'EXPECTED_CANDIDATE_SHA256'
 ```
 
 - 接受 `schemaVersion=1 / policyVersion=2` 的候选；源码 revision/clean 仅做字段语法检查，**不认证 Git、构建、工具版本或实际冻结动作**。读取原始候选 SHA-256，并去掉 payload 的 assembled 前缀后逐文件比较。
+- 可选第四个参数 `EXPECTED_CANDIDATE_SHA256` 可将结果绑定到从独立可信记录取得的候选摘要；格式错误或不匹配即拒绝。不应从待验清单临时计算该参数。省略时维持既有行为。
 - 解压根必须为规范本机盘符绝对目录，与仓库无祖先/后代/相等关系；拒绝 UNC、设备路径、重定向、symlink/junction、硬链接、非普通文件、大小写冲突和未列目录/文件。文件集合、bytes 和 SHA-256 必须匹配；再次检查清单及目录，检测偶然漂移，不承诺防恶意并发替换。
 - 便携预检与完整证据门禁共用 [checkPayloadRuntimeNames](<evidence.ts>)，对清单及实际目录逐段检查，不区分大小写。即使列入清单并标为 `notice`，也拒绝 `node_modules`、Bun/Node 常见程序和库，以及 WebView2 加载器、宿主、托管组件和安装程序的已知名称。许可说明文件名可包含这些字样。此规则不识别改名、静态链接或从系统加载的组件，不能替代实际进程和模块观察。
 - 成功输出 `status: "content-verified"`、`release: "blocked"`、`candidateSha256`、实际 `extractionRoot` 和 `files`，失败 exit 1；须保留原始清单及调用记录，才能解释核了哪棵树。未认证 ZIP 来源、真实解压动作、进程/模块、设置隔离、GUI、硬件、游戏、混合 DPI、清理或许可；合成测试成功不能填成真实验收 passed。

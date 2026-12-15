@@ -102,6 +102,23 @@ test("complete synthetic independent extraction verifies content only, always re
   await writeCandidate(f);
   expect((await verifyPortable(f.repository, CANDIDATE, f.extracted)).release).toBe("blocked");
 });
+test("optional expected candidate SHA-256 pins the exact manifest without writing", async () => {
+  const f = await fixture(), before = await snapshot(f.base);
+  const expected = sha256(await Bun.file(path.join(f.repository, CANDIDATE)).arrayBuffer());
+  expect((await verifyPortable(f.repository, CANDIDATE, f.extracted, expected.toUpperCase())).candidateSha256).toBe(expected);
+  expect(await snapshot(f.base)).toBe(before);
+  const different = `${expected[0] === "0" ? "1" : "0"}${expected.slice(1)}`;
+  await expect(verifyPortable(f.repository, CANDIDATE, f.extracted, different))
+    .rejects.toThrow("candidate SHA-256 does not match expectedCandidateSha256");
+  expect(await snapshot(f.base)).toBe(before);
+});
+test("optional expected candidate SHA-256 rejects malformed values without writing", async () => {
+  const f = await fixture();
+  const before = await snapshot(f.base);
+  await expect(verifyPortable(f.repository, CANDIDATE, f.extracted, "not-a-sha256"))
+    .rejects.toThrow("expectedCandidateSha256 must be a 64-hex SHA-256");
+  expect(await snapshot(f.base)).toBe(before);
+});
 test("portable preflight rejects an EXE-only NET10 candidate before reading extracted bytes", async () => {
   const f = await fixture();
   const bridgeManifest: typeof import("../lib/net10-bridge-data.json") = JSON.parse(readFileSync(path.join(import.meta.dir, "../lib/net10-bridge-data.json"), "utf8"));
@@ -430,15 +447,34 @@ function cli(f: Fixture, args: string[]) {
   // Only the verifier CLI is launched; not a product or shell. Native Bun executable.
   return Bun.spawnSync([process.execPath, CLI, ...args], { cwd: f.cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 30_000 });
 }
-test("CLI from a different cwd returns only JSON and never a release pass, without writes", async () => {
+for (const pinned of [false, true]) {
+  test(`CLI from a different cwd verifies content without writes (pinned: ${pinned})`, async () => {
+    const f = await fixture(), before = await snapshot(f.base);
+    const expected = sha256(await Bun.file(path.join(f.repository, CANDIDATE)).arrayBuffer());
+    const result = cli(f, [f.repository, CANDIDATE, f.extracted, ...(pinned ? [expected] : [])]);
+    expect(result.exitCode).toBe(0); expect(result.exitedDueToTimeout).toBe(false); expect(result.stderr.toString()).toBe("");
+    expect(JSON.parse(result.stdout.toString())).toEqual({ status: "content-verified", release: "blocked", extractionRoot: f.extracted,
+      files: f.candidate.payload.length, candidateSha256: expected });
+    expect(await snapshot(f.base)).toBe(before);
+  });
+}
+test("CLI rejects a mismatching expected candidate SHA-256 without writes", async () => {
   const f = await fixture(), before = await snapshot(f.base);
-  const result = cli(f, [f.repository, CANDIDATE, f.extracted]);
-  expect(result.exitCode).toBe(0); expect(result.exitedDueToTimeout).toBe(false); expect(result.stderr.toString()).toBe("");
-  expect(JSON.parse(result.stdout.toString())).toEqual({ status: "content-verified", release: "blocked", extractionRoot: await realpath(f.extracted), files: f.candidate.payload.length,
-    candidateSha256: sha256(await Bun.file(path.join(f.repository, CANDIDATE)).arrayBuffer()) });
+  const result = cli(f, [f.repository, CANDIDATE, f.extracted, "0".repeat(64)]);
+  expect(result.exitCode).toBe(1);
+  expect(result.stdout.toString()).toBe("");
+  expect(JSON.parse(result.stderr.toString())).toMatchObject({ reason: "candidate SHA-256 does not match expectedCandidateSha256", release: "blocked" });
   expect(await snapshot(f.base)).toBe(before);
 });
-for (const args of [[], ["only-root"], ["root", "candidate"], ["root", "candidate", "extract", "extra"]]) {
+test("CLI rejects malformed expected SHA-256 distinctly from a mismatch", async () => {
+  const f = await fixture(), before = await snapshot(f.base);
+  const result = cli(f, [f.repository, CANDIDATE, f.extracted, `${"0".repeat(64)} `]);
+  expect(result.exitCode).toBe(1);
+  expect(result.stdout.toString()).toBe("");
+  expect(JSON.parse(result.stderr.toString())).toMatchObject({ reason: "expectedCandidateSha256 must be a 64-hex SHA-256", release: "blocked" });
+  expect(await snapshot(f.base)).toBe(before);
+});
+for (const args of [[], ["only-root"], ["root", "candidate"], ["root", "candidate", "extract", "hash", "extra"]]) {
   test(`CLI rejects wrong argument count ${args.length}, pure JSON error, without writes`, async () => {
     const f = await fixture(), before = await snapshot(f.base), result = cli(f, args);
     expect(result.exitCode).toBe(1); expect(result.stdout.toString()).toBe("");
