@@ -23,8 +23,8 @@ function ancestorOrSame(a: string, b: string): boolean {
   const prefix = a.endsWith(path.sep) ? a : `${a}${path.sep}`;
   return samePath(a, b) || samePath(b.slice(0, prefix.length), prefix);
 }
-function disjoint(a: string, b: string): void {
-  need(!ancestorOrSame(a, b) && !ancestorOrSame(b, a), "stateRoot and extractionRoot must be mutually independent (no equality, ancestor, or descendant)");
+export function disjoint(a: string, b: string, label = "stateRoot and extractionRoot"): void {
+  need(!ancestorOrSame(a, b) && !ancestorOrSame(b, a), `${label} must be mutually independent (no equality, ancestor, or descendant)`);
 }
 function canonicalRelative(value: string, label: string): string {
   const segments = value.split("/");
@@ -53,14 +53,16 @@ export function launchPathStamp(info: unknown, file = false): Stamp {
   return { dev: String(dev), ino: String(ino), birthtimeNs: String(birthtimeNs),
     ...(file ? { size: String(size), mtimeNs: String(mtimeNs), ctimeNs: String(ctimeNs) } : {}) };
 }
-function unchanged(a: Stamp, b: Stamp, label: string): void {
+export function unchanged(a: Stamp, b: Stamp, label: string): void {
   need(JSON.stringify(a) === JSON.stringify(b), `${label} replaced or changed during verification`);
 }
-async function directory(repository: string, root: string): Promise<{ root: string; stamp: Stamp }> {
+export async function directory(repository: string, root: string): Promise<{ root: string; stamp: Stamp }> {
   localAbsolute(root, "directoryRoot");
   const canonical = await resolveIndependentDirectory(repository, root);
   need(samePath(canonical, root), "directoryRoot canonical Unicode spelling differs from requested root");
-  return { root: canonical, stamp: launchPathStamp(await lstat(canonical, { bigint: true })) };
+  const info = await lstat(canonical, { bigint: true });
+  need(info.isDirectory() && !info.isSymbolicLink(), "directoryRoot replaced or redirected");
+  return { root: canonical, stamp: launchPathStamp(info) };
 }
 async function checkedFile(root: string, relative: string, label: string, maximum: number): Promise<{ file: string; stamp: Stamp }> {
   const file = await resolveContainedFile(root, relative), lexical = path.join(root, ...relative.split("/"));

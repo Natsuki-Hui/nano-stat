@@ -184,6 +184,22 @@ bun tools/verify-portable.ts $repo `
 
 [独立内容测试](<tests/portable.test.ts>)只写独占系统临时夹具，保留失败现场；不执行真实 EXE，不创建项目发行 ZIP。全工具回归仍使用 `bun test tools/tests`。
 
+## 首次启动前的空目录快照（不启动程序）
+
+[verify-prelaunch.ts](<verify-prelaunch.ts>)用于在 GUI 创建 trace 目录**之前**记录环境。先单独准备全新空状态目录和空工作目录。二者及独立载荷目录都须在仓库外，互不相等、互不包含。不要使用日常目录，也不要把输出保存在这三个目录内。
+
+```powershell
+# 仅示意。$pin 必须来自独立核实过的冻结记录，不要从待验清单现算。
+bun tools/verify-prelaunch.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'C:\Temp\Nano Stat Payload EXAMPLE' `
+  'C:\Temp\Nano Stat State EXAMPLE' `
+  'C:\Temp\Nano Stat Cwd EXAMPLE' $pin
+```
+
+- 此入口**必填**清单 SHA-256。它调用独立内容预检，在核验前后检查两个空目录，连空子目录也拒绝。三处目录均检查规范绝对路径、重定向、`dev/ino` 和创建时间信号。任一条件不满足即退出 1，不创建或清空目录。
+- 成功仅输出 `prelaunch-snapshot / release: blocked`。单独保留原始 JSON、调用记录和创建目录的证据；时间来自本机。两个时点为空不能证明首次使用、全程为空、独占权限或未来启动行为。真实启动须另行授权，重启保留配置时不要套用空目录条件。
+
 ## 普通 GUI 启动路径关联预检（仍不是运行验收）
 
 [verify-launch-paths.ts](<verify-launch-paths.ts>)将已获单独授权的普通 GUI `--trace` 原始 JSONL 与独立 payload 内容和调用者指定的 state 目录关联。它只读文件，不启动应用、不创建 state、不复制或解压，也不调用完整证据门禁。

@@ -5,6 +5,7 @@ import path from "node:path";
 import { REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sha256, verifyFileSystemIdentity,
   type FileIdentity, type FileSystemMetadataReader } from "../evidence.ts";
 import { launchPathStamp, MAX_TRACE_BYTES, verifyLaunchPaths } from "../verify-launch-paths.ts";
+import { verifyPrelaunch } from "../verify-prelaunch.ts";
 
 // Only unique system-temp directories, fake EXE strings, and synthetic JSONL.
 // Keep fixtures. No product/bridge/Git/extraction/copy/install or real evidence.
@@ -422,7 +423,8 @@ if (process.platform === "win32") {
 
 // Accurate Bun.file overloads preserve the public API; every hook is restored in
 // finally. These controlled test-only writes do not imply an adversarial sandbox.
-async function rejectReadDrift(f: Fixture, target: string, onRead: number, mutate: () => Promise<void>, message?: string, transform?: (raw: ArrayBuffer) => ArrayBuffer): Promise<void> {
+async function rejectReadDrift(f: Fixture, target: string, onRead: number, mutate: () => Promise<void>, message?: string,
+  transform?: (raw: ArrayBuffer) => ArrayBuffer, check: () => Promise<unknown> = () => verify(f)): Promise<void> {
   const nativeFile = Bun.file; let reads = 0, mutated = false;
   function observedFile(input: string | URL, options?: BlobPropertyBag): ReturnType<typeof Bun.file>;
   function observedFile(input: ArrayBufferLike | Uint8Array<ArrayBuffer>, options?: BlobPropertyBag): ReturnType<typeof Bun.file>;
@@ -433,7 +435,7 @@ async function rejectReadDrift(f: Fixture, target: string, onRead: number, mutat
     return file;
   }
   Bun.file = observedFile;
-  try { if (message) await expect(verify(f)).rejects.toThrow(message); else await expect(verify(f)).rejects.toThrow(); }
+  try { if (message) await expect(check()).rejects.toThrow(message); else await expect(check()).rejects.toThrow(); }
   finally { Bun.file = nativeFile; }
   expect(mutated).toBe(true);
 }
@@ -532,6 +534,84 @@ test("standard JSON.parse duplicate-key semantics are not advertised as duplicat
   const f = await fixture(), text = await Bun.file(traceFile(f)).text();
   await writeFile(traceFile(f), text.replace('"schemaVersion":1', '"schemaVersion":999,"schemaVersion":1'));
   expect((await verify(f)).release).toBe("blocked");
+});
+
+// Reuse only the synthetic payload. The existing trace directory is a negative control.
+async function prelaunchFixture() {
+  const f = await fixture();
+  const pin = sha256(await Bun.file(path.join(f.repository, CANDIDATE)).arrayBuffer());
+  const args: Parameters<typeof verifyPrelaunch> = [f.repository, CANDIDATE, f.extracted, f.outside, f.work, pin];
+  return { f, args, pin };
+}
+test("prelaunch records both empty roots and exact filesystem identities without writes", async () => {
+  const { f, args, pin } = await prelaunchFixture(), before = await snapshot(f.base);
+  const result = await verifyPrelaunch(...args);
+  expect(result).toMatchObject({ status: "prelaunch-snapshot", release: "blocked", candidateSha256: pin,
+    files: f.candidate.payload.length, extractionRoot: f.extracted, stateRoot: f.outside, workingDirectory: f.work,
+    stateEntries: 0, workingDirectoryEntries: 0 });
+  for (const [key, root] of [["extraction", f.extracted], ["state", f.outside], ["cwd", f.work]] as const) {
+    expect(result.directories[key]).toEqual(launchPathStamp(await lstat(root, { bigint: true })));
+  }
+  expect(await snapshot(f.base)).toBe(before);
+});
+for (const [label, index, value, message] of [
+  ["missing pin", 5, () => "", "SHA-256 is required"],
+  ["wrong pin", 5, () => "0".repeat(64), "does not match"],
+  ["malformed pin", 5, () => "xyz", "64-hex"],
+  ["existing trace", 3, (f: Fixture) => f.state, "stateRoot must be empty"],
+  ["missing state", 3, (f: Fixture) => path.join(f.base, "missing"), "ENOENT"],
+  ["state under repo", 3, (f: Fixture) => path.join(f.repository, "metadata"), "independent"],
+  ["state under extraction", 3, (f: Fixture) => path.join(f.extracted, "tools"), "mutually independent"],
+  ["cwd equals state", 4, (f: Fixture) => f.outside, "mutually independent"],
+  ["cwd equals extraction", 4, (f: Fixture) => f.extracted, "mutually independent"],
+  ["cwd equals repo", 4, (f: Fixture) => f.repository, "independent"],
+  ["relative cwd", 4, () => "work", "absolute path"],
+] as const) {
+  test(`prelaunch rejects ${label} without writes`, async () => {
+    const { f, args } = await prelaunchFixture(), before = await snapshot(f.base);
+    args[index] = value(f);
+    await expect(verifyPrelaunch(...args)).rejects.toThrow(message);
+    expect(await snapshot(f.base)).toBe(before);
+  });
+}
+for (const [index, key, label] of [[3, "state", "stateRoot"], [4, "cwd", "workingDirectory"]] as const) {
+  test(`prelaunch rejects redirected ${key}`, async () => {
+    const { f, args } = await prelaunchFixture(), alias = path.join(f.base, "alias");
+    await symlink(args[index], alias, process.platform === "win32" ? "junction" : "dir");
+    args[index] = alias;
+    await expect(verifyPrelaunch(...args)).rejects.toThrow("redirected");
+  });
+  test(`prelaunch detects new ${key} entry during payload verification`, async () => {
+    const { f, args } = await prelaunchFixture();
+    await rejectReadDrift(f, path.join(f.extracted, "app.exe"), 2, async () => {
+      await writeFile(path.join(args[index], ".existing"), "synthetic");
+    }, `${label} must be empty`, undefined, () => verifyPrelaunch(...args));
+  });
+  test(`prelaunch detects empty ${key} directory replacement`, async () => {
+    const { f, args } = await prelaunchFixture();
+    await rejectReadDrift(f, path.join(f.extracted, "app.exe"), 1, async () => {
+      await rename(args[index], path.join(f.base, "old-empty")); await mkdir(args[index]);
+    }, `${key} replaced`, undefined, () => verifyPrelaunch(...args));
+  });
+}
+test("prelaunch CLI requires a pin, never reports acceptance or exposes existing entries", async () => {
+  const { f, args, pin } = await prelaunchFixture();
+  const script = path.resolve(import.meta.dir, "..", "verify-prelaunch.ts");
+  const run = (...values: string[]) => Bun.spawnSync([process.execPath, script, ...values],
+    { cwd: f.cliCwd, stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 30_000 });
+  const before = await snapshot(f.base), result = run(...args);
+  expect(result.exitCode).toBe(0); expect(result.stderr.toString()).toBe("");
+  expect(JSON.parse(result.stdout.toString())).toMatchObject({ status: "prelaunch-snapshot", release: "blocked", candidateSha256: pin });
+  for (const bad of [args.slice(0, 5), [...args, "extra"]]) {
+    const rejected = run(...bad);
+    expect(rejected.exitCode).toBe(1); expect(rejected.stdout.toString()).toBe("");
+    expect(JSON.parse(rejected.stderr.toString()).reason).toContain("usage:");
+  }
+  expect(await snapshot(f.base)).toBe(before);
+  await mkdir(path.join(f.work, "private-empty-directory"));
+  const occupied = run(...args);
+  expect(occupied.exitCode).toBe(1); expect(occupied.stdout.toString()).toBe("");
+  expect(JSON.parse(occupied.stderr.toString())).toEqual({ status: "blocked", release: "blocked", reason: "workingDirectory must be empty before launch" });
 });
 
 const CLI = path.resolve(import.meta.dir, "..", "verify-launch-paths.ts");
