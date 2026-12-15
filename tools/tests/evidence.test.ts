@@ -89,7 +89,7 @@ function fixture() {
     "native/app/lhm-bridge/lhm-bridge.csproj", "native/app/lhm-bridge/packages.lock.json",
     "native-prototype/licenses/bridge-materials/SOURCES.json",
     "native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
-    "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts",
+    "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts", "tools/lib/launch-trace.ts",
   ].map(identity);
   const payload = [
     { ...identity("candidate/app.exe"), role: "app" },
@@ -104,7 +104,8 @@ function fixture() {
     schemaVersion: 1, policyVersion: 2, candidateSha256: HASH, runId,
     startedAt: new Date(now - 2000).toISOString(), completedAt: new Date(now - 1000).toISOString(),
     tools: { ...tools }, observedPayload: payload.map(({ role: _role, ...file }) => ({ ...file })),
-    launch: { pid: 123, elevated: true, image: resolve(root, "candidate/app.exe"), resourceRoot: resolve(root, "candidate"), stateDir: `native-prototype/.runtime/${runId}/fixture/state` },
+    launch: { pid: 123, elevated: true, image: resolve(root, "candidate/app.exe"), resourceRoot: resolve(root, "candidate"),
+      stateDir: `native-prototype/.runtime/${runId}/fixture/state`, tracePath: `native-prototype/.runtime/${runId}/fixture/launch-01/samples.jsonl` },
     environment: { os: "synthetic Windows", osBuild: "fixture", sessionId: 1, gpus: ["fixture"], games: ["fixture"], displays: [
       { id: "A", width: 1920, height: 1080, dpiX: 96, dpiY: 96 },
       { id: "B", width: 3840, height: 2160, dpiX: 144, dpiY: 144 },
@@ -115,6 +116,7 @@ function fixture() {
   for (const [id, name] of stateCases) {
     report.cases.find(item => item.id === id)!.artifacts.push(identity(`${report.launch.stateDir}/${name}`));
   }
+  report.cases.find(item => item.id === "shutdown-cleanup")!.artifacts.push(identity(report.launch.tracePath));
   return { candidate, report };
 }
 
@@ -151,14 +153,24 @@ async function fullEvidenceFixture() {
     ...await materialize(file.path.replace(/^candidate\//, `${assembled}/`), `Synthetic candidate bytes, not executable: ${file.path}\n`), role: file.role,
   })));
   report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => ({ ...file }));
+  report.launch.image = join(root, assembled, "app.exe");
+  report.launch.resourceRoot = join(root, assembled);
+  const observation = (path: string) => ({ requested: path, canonical: path, error: null });
+  const trace = {
+    launch: { event: "launch-paths", schemaVersion: 1, pid: report.launch.pid, recordedAtUnixMs: Date.parse(report.startedAt),
+      paths: { image: observation(report.launch.image), resources: observation(report.launch.resourceRoot),
+        state: observation(join(root, report.launch.stateDir)), trace: observation(join(root, report.launch.tracePath)), cwd: observation(root) } },
+    start: { event: "collector-start", pid: report.launch.pid, elevated: true, bridge_started: true, presentmon_configured: true, notices: [] },
+    stop: { event: "collector-stop", result: null as string | null, cleanup_error: null as string | null },
+  };
+  const jsonl = () => Object.values(trace).map(event => JSON.stringify(event) + "\n").join("");
   for (const item of report.cases) {
     item.artifacts = await Promise.all(item.artifacts.map(file => {
+      if (file.path === report.launch.tracePath) return materialize(file.path, jsonl());
       const state = stateCases.find(([, name]) => file.path === `${report.launch.stateDir}/${name}`);
       return materialize(file.path, state?.[2] ?? `Synthetic case artifact: ${item.id}\n`);
     }));
   }
-  report.launch.image = join(root, assembled, "app.exe");
-  report.launch.resourceRoot = join(root, assembled);
   const candidatePath = "native-prototype/.runtime/candidate.json";
   const reportPath = `native-prototype/.runtime/${report.runId}/report.json`;
   await materialize(candidatePath, JSON.stringify(candidate));
@@ -170,12 +182,76 @@ async function fullEvidenceFixture() {
   await writeReport();
   // This exercises payload closure, isolated run files, real Git inputs and bytes.
   expect((await verifyEvidence(root, candidatePath, reportPath)).status).toBe("passed");
-  return { root, report, candidatePath, reportPath, writeReport, materialize };
+  async function rebindTrace(contents = jsonl()) {
+    const item = report.cases.find(entry => entry.id === "shutdown-cleanup")!;
+    item.artifacts[1] = await materialize(report.launch.tracePath, contents);
+    await writeReport();
+  }
+  return { root, report, candidatePath, reportPath, writeReport, materialize, trace, rebindTrace };
 }
 
 test("full evidence accepts an exact synthetic Git candidate without running an EXE", async () => {
   const f = await fullEvidenceFixture();
   expect((await verifyEvidence(f.root, f.candidatePath, f.reportPath)).runId).toBe(f.report.runId);
+}, 30_000);
+
+test("primary trace must be a bounded shutdown-cleanup artifact, not just a report field", () => {
+  const { candidate, report } = fixture();
+  const item = report.cases.find(entry => entry.id === "shutdown-cleanup")!;
+  const trace = item.artifacts.pop()!;
+  report.cases[0]!.artifacts.push(trace);
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("shutdown-cleanup requires");
+  item.artifacts.push(trace);
+  trace.bytes = 32 * 1024 * 1024 + 1;
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("32 MiB");
+  trace.bytes = 1;
+  for (const [, name] of stateCases) {
+    trace.path = report.launch.tracePath = `${report.launch.stateDir}/${name}`;
+    expect(() => validateBinding(candidate, report, HASH)).toThrow("cannot replace a required state file");
+  }
+  report.launch.tracePath = "";
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("launch.tracePath");
+});
+
+test("primary trace rejects mismatched PID, time and collector errors even after rehashing", async () => {
+  const f = await fullEvidenceFixture();
+  const verify = () => verifyEvidence(f.root, f.candidatePath, f.reportPath);
+  f.report.launch.pid++;
+  await f.writeReport();
+  await expect(verify()).rejects.toThrow("trace PID");
+  f.report.launch.pid--;
+  f.trace.start.elevated = false;
+  await f.rebindTrace();
+  await expect(verify()).rejects.toThrow("collector-start elevated");
+  f.trace.start.elevated = true;
+  for (const stamp of [Date.parse(f.report.startedAt) - 1, Date.parse(f.report.completedAt) + 1]) {
+    f.trace.launch.recordedAtUnixMs = stamp;
+    await f.rebindTrace();
+    await expect(verify()).rejects.toThrow("outside report");
+  }
+  f.trace.launch.recordedAtUnixMs = Date.parse(f.report.completedAt);
+  for (const key of ["result", "cleanup_error"] as const) {
+    f.trace.stop[key] = "synthetic error";
+    await f.rebindTrace();
+    await expect(verify()).rejects.toThrow("collector-stop");
+    f.trace.stop[key] = null;
+  }
+  await f.rebindTrace();
+  expect((await verify()).status).toBe("passed");
+  await f.rebindTrace("{}\n");
+  await expect(verify()).rejects.toThrow("trace line 1");
+}, 30_000);
+
+test("primary trace rejects rehashed references to other paths", async () => {
+  const f = await fullEvidenceFixture();
+  for (const key of ["state", "trace", "resources", "image"] as const) {
+    const original = f.trace.launch.paths[key];
+    const other = join(f.root, "old-run", key);
+    f.trace.launch.paths[key] = { requested: other, canonical: other, error: null };
+    await f.rebindTrace();
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(`trace paths.${key}`);
+    f.trace.launch.paths[key] = original;
+  }
 }, 30_000);
 
 for (const [id, name, contents] of stateCases) {
@@ -528,10 +604,21 @@ test("run and state directories must not overlap the assembled payload", () => {
     report.observedPayload = candidate.payload.map(({ role: _role, ...file }) => ({ ...file }));
     return { candidate, report };
   }
-  for (const base of [`${runRoot}/assembled`, `${runRoot}/fixture`, `${runRoot.toUpperCase()}/assembled`]) {
+  for (const base of ["native-prototype/.runtime", runRoot, `${runRoot}/assembled`, `${runRoot}/fixture`, `${runRoot.toUpperCase()}/assembled`]) {
     const { candidate, report } = rebase(base);
     expect(() => validateBinding(candidate, report, HASH)).toThrow("separate from the assembled payload");
   }
+  const sibling = rebase(`${runRoot}-candidate`);
+  expect(validateBinding(sibling.candidate, sibling.report, HASH).runId).toBe(sibling.report.runId);
+});
+test("cross-list aliases of the same trace bytes must preserve exact spelling", () => {
+  const { candidate, report } = fixture();
+  const trace = report.cases.find(entry => entry.id === "shutdown-cleanup")!.artifacts[1]!;
+  const copy = { ...trace };
+  report.cases[0]!.artifacts.push(copy);
+  expect(validateBinding(candidate, report, HASH).primary.trace).toEqual(trace);
+  copy.path = trace.path.replace("samples.jsonl", "SAMPLES.JSONL");
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("conflicting file identity");
 });
 test("evidence before freeze, reverse chronology or no timezone is rejected", () => {
   let { candidate, report } = fixture(); report.startedAt = new Date(Date.parse(candidate.frozenAt) - 1000).toISOString();

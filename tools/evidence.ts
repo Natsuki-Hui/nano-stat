@@ -2,6 +2,7 @@
 import { dirname, isAbsolute, resolve, posix } from "node:path";
 import { realpath, readdir, lstat } from "node:fs/promises";
 import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
+import { MAX_TRACE_BYTES, parseTrace } from "./lib/launch-trace.ts";
 import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 export const REQUIRED_CASES = [
@@ -22,7 +23,7 @@ const REQUIRED_INPUTS = [
   "native/app/lhm-bridge/lhm-bridge.csproj", "native/app/lhm-bridge/packages.lock.json",
   "native-prototype/licenses/bridge-materials/SOURCES.json",
   "native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
-  "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts",
+  "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts", "tools/lib/launch-trace.ts",
 ] as const;
 export const REQUIRED_PAYLOAD_FILES = [
   "NOTICE.md", "licenses/NanoStat-MIT.txt", "licenses/Slint-Royalty-free-2.0.md",
@@ -46,6 +47,7 @@ export type Binding = {
   image: string;
   resourceRoot: string;
   stateDir: string;
+  primary: { pid: number; startedAt: number; completedAt: number; trace: FileIdentity };
   bunVersion: string;
   runId: string;
 };
@@ -148,13 +150,13 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   const runId = text(report.runId, "runId");
   need(/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,100}$/.test(runId), "invalid runId");
   const launch = obj(report.launch, "launch");
-  integer(launch.pid, "launch.pid");
+  const pid = integer(launch.pid, "launch.pid");
   need(launch.elevated === true, "administrator launch not verified");
   const image = text(launch.image, "launch.image"), resourceRoot = text(launch.resourceRoot, "launch.resourceRoot"), stateDir = relativePath(launch.stateDir, "launch.stateDir");
   need(isAbsolute(image) && isAbsolute(resourceRoot), "launch paths must be absolute");
   need(stateDir.startsWith(`native-prototype/.runtime/${runId}/`) && stateDir.endsWith("/state"), "state directory must be isolated under this run-id");
-  // A state directory inside the payload (or the reverse) would let the product
-  // write into its own resource tree while every byte check still passes.
+  // The run root must be new at launch; it cannot already contain the frozen app.
+  // Conversely, state and logs must never be written into the payload.
   const overlaps = (a: string, b: string) => {
     const x = a.toLowerCase(), y = b.toLowerCase();
     return x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`);
@@ -172,6 +174,11 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   });
   need(displays.length >= 2 && new Set(displays.map(d => `${d.dpiX}/${d.dpiY}`)).size >= 2, "mixed-DPI required case has no mixed-DPI environment");
   const artifacts: FileIdentity[] = [], seenCases = new Set<string>();
+  const tracePath = relativePath(launch.tracePath, "launch.tracePath");
+  for (const name of REQUIRED_STATE_FILES.values()) {
+    need(tracePath.toLowerCase() !== `${stateDir}/${name}`.toLowerCase(), "launch.tracePath cannot replace a required state file");
+  }
+  let trace: FileIdentity | undefined;
   for (const value of array(report.cases, "cases")) {
     const result = obj(value, "case"), id = text(result.id, "case.id");
     need((REQUIRED_CASES as readonly string[]).includes(id) && !seenCases.has(id), `unknown or duplicate case ${id}`);
@@ -181,6 +188,7 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
     need(result.status === "passed", `required case ${id} is ${result.status}; release blocked`);
     const evidence = files(result.artifacts, `case ${id} artifacts`);
     for (const artifact of evidence) need(artifact.path.startsWith(`native-prototype/.runtime/${runId}/`), `artifact outside this run-id: ${artifact.path}`);
+    if (id === "shutdown-cleanup") trace = evidence.find(file => file.path === tracePath);
     const stateFile = REQUIRED_STATE_FILES.get(id);
     if (stateFile) {
       const required = `${stateDir}/${stateFile}`;
@@ -189,6 +197,8 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
     artifacts.push(...evidence);
   }
   for (const id of REQUIRED_CASES) need(seenCases.has(id), `missing required case ${id}`);
+  need(trace, `case shutdown-cleanup requires launch.tracePath: ${tracePath}`);
+  need(trace.bytes <= MAX_TRACE_BYTES, "primary trace exceeds 32 MiB");
   const cleanup = obj(report.cleanup, "cleanup");
   for (const key of ["appExited", "bridgeExited", "presentmonExited", "etwQuerySucceeded", "etwQueryComplete"]) need(cleanup[key] === true, `cleanup unconfirmed: ${key}`);
   for (const key of ["remainingOwnedEtw", "unknownOwnedEtw", "cleanupErrors"]) need(Array.isArray(cleanup[key]) && cleanup[key].length === 0, `owned ETW cleanup unconfirmed: ${key}`);
@@ -198,18 +208,22 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
     need(!prior || (prior.path === file.path && prior.sha256 === file.sha256 && prior.bytes === file.bytes), `conflicting file identity ${file.path}`);
     unique.set(file.path.toLowerCase(), file);
   }
-  return { revision, files: [...unique.values()], inputs, artifacts, payload, app, image, resourceRoot, stateDir, bunVersion: text(tools.bun, "bun"), runId };
+  return { revision, files: [...unique.values()], inputs, artifacts, payload, app, image, resourceRoot, stateDir,
+    primary: { pid, startedAt, completedAt, trace }, bunVersion: text(tools.bun, "bun"), runId };
 }
 
 export function sha256(bytes: ArrayBuffer): string {
   return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 }
+async function readIdentity(root: string, entry: FileIdentity): Promise<ArrayBuffer> {
+  const path = await resolveContainedFile(root, entry.path);
+  need((await lstat(path)).size === entry.bytes, `file changed: ${entry.path}`);
+  const bytes = await Bun.file(path).arrayBuffer();
+  need(bytes.byteLength === entry.bytes && sha256(bytes) === entry.sha256.toLowerCase(), `file changed: ${entry.path}`);
+  return bytes;
+}
 export async function verifyIdentities(root: string, identities: FileIdentity[]): Promise<void> {
-  for (const entry of identities) {
-    const path = await resolveContainedFile(root, entry.path);
-    const bytes = await Bun.file(path).arrayBuffer();
-    need(bytes.byteLength === entry.bytes && sha256(bytes) === entry.sha256.toLowerCase(), `file changed: ${entry.path}`);
-  }
+  for (const entry of identities) await readIdentity(root, entry);
 }
 function git(root: string, args: string[]): string {
   const result = Bun.spawnSync(["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-C", root, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 15_000 });
@@ -314,6 +328,26 @@ export function validateTrackedInputs(listing: string, inputs: FileIdentity[]): 
   }
 }
 
+// Check the very bytes named by the shutdown artifact. The trace is a claim,
+// not proof of token elevation, the loaded image, or system-wide ETW cleanup.
+async function verifyPrimaryTrace(root: string, binding: Binding, appPath: string): Promise<void> {
+  const { pid, startedAt, completedAt, trace } = binding.primary;
+  const { launch, collector } = parseTrace(await readIdentity(root, trace));
+  need(launch.pid === pid, "primary trace PID differs from launch.pid");
+  need(launch.recordedAtUnixMs >= startedAt && launch.recordedAtUnixMs <= completedAt, "primary trace launch outside report time window");
+  need(collector.result === null && collector.cleanupError === null, "primary trace collector-stop reports an error");
+  for (const [key, expected, kind] of [
+    ["image", appPath, "file"], ["resources", dirname(appPath), "directory"],
+    ["state", resolve(root, binding.stateDir), "directory"], ["trace", resolve(root, trace.path), "file"],
+  ] as const) {
+    const observed = launch.paths[key];
+    for (const path of new Set([observed.requested, observed.canonical])) {
+      need(sameCanonicalPath(path, expected), `primary trace paths.${key} differs from candidate or run`);
+      await verifyFileSystemIdentity(path, expected, kind, `primary trace paths.${key}`);
+    }
+  }
+}
+
 export async function verifyEvidence(root: string, candidatePath: string, reportPath: string,
   readMetadata: FileSystemMetadataReader = readFileSystemMetadata): Promise<{ status: "passed"; runId: string; candidateSha256: string }> {
   const manifestFile = await resolveContainedFile(root, candidatePath), reportFile = await resolveContainedFile(root, reportPath);
@@ -329,7 +363,7 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
   await verifyPayloadClosure(root, binding.app.path, binding.payload);
   await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
-  await verifyIdentities(root, binding.files);
+  await verifyIdentities(root, binding.files.filter(file => file.path !== binding.primary.trace.path));
   const appPath = await resolveContainedFile(root, binding.app.path);
   async function bindLaunchPaths(expectedApp: string) {
     // Retain canonical/ASCII restrictions. Metadata can only tighten, never widen.
@@ -341,6 +375,7 @@ export async function verifyEvidence(root: string, candidatePath: string, report
     };
   }
   const firstLaunch = await bindLaunchPaths(appPath);
+  await verifyPrimaryTrace(canonicalRoot, binding, appPath);
   // Recheck JSON and identities after reads: accidental edits during validation cannot pass.
   need(sha256(await Bun.file(manifestFile).arrayBuffer()) === candidateHash, "candidate changed during verification");
   need(sha256(await Bun.file(reportFile).arrayBuffer()) === sha256(reportBytes), "report changed during verification");

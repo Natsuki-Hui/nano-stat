@@ -361,11 +361,14 @@ native-prototype/resource_root_check.rs
 native/app/lhm-bridge/Program.cs
 native/app/lhm-bridge/lhm-bridge.csproj
 native/app/lhm-bridge/packages.lock.json
+native-prototype/licenses/bridge-materials/SOURCES.json
+native-prototype/licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt
 package.json
 bun.lock
 tools/evidence.ts
 tools/verify-assets.ts
 tools/lib/paths.ts
+tools/lib/launch-trace.ts
 ```
 
 app.path 必须为专用 assembled 子目录内的 `.exe`，不能直接放仓库根。设该子目录为 `<assembled>`，桥必须为 `<assembled>/lhm-bridge.exe`，PresentMon 必须为 `<assembled>/tools/PresentMon-2.6.0-x64.exe`。payload 全部文件均在此目录内，至少包括下列相对后缀；这只是工具要求的最小集合，不是完整合规结论：
@@ -406,7 +409,8 @@ tools/PresentMon-THIRD-PARTY.txt
 | launch.elevated | 必须 `true`，来自真实进程 token 核验，不能从模板自动写 true。 |
 | launch.image | 实际运行 EXE 的绝对路径，realpath 必须等于 candidate app。 |
 | launch.resourceRoot | 绝对路径，realpath 必须等于候选 app 所在 assembled 目录。 |
-| launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。run-id 目录与 assembled 载荷目录不得互相包含（大小写不敏感），否则产品会写进自己的资源树。 |
+| launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。run-id 目录与 assembled 载荷目录不得相同或互相包含（大小写不敏感）：冻结载荷必须先于全新 run 目录存在，状态和日志也不能写入载荷。 |
+| launch.tracePath | 必填。主实例 GUI `--trace` 原件在本 run-id 内的仓库相对路径，例如 `native-prototype/.runtime/<runId>/primary/launch-01/samples.jsonl`；与 `shutdown-cleanup` 中对应 artifact 的路径逐字一致，不能占用两份状态原件的路径。 |
 | environment.os / osBuild | 非空字符串，记录实际 OS/构建。 |
 | environment.sessionId | 大于等于 0 的 safe integer。 |
 | environment.gpus / games | 非空字符串数组；填写实际 GPU/游戏及必要版本，不以“fixture/unknown”充当真实覆盖。 |
@@ -423,6 +427,10 @@ cleanup 精确键：
 | remainingOwnedEtw / unknownOwnedEtw / cleanupErrors | 全部为空数组；任何未决所有权或错误均阻塞。 |
 
 本轮全部进程退出、状态文件停止写入后，记录主状态目录两份原件的字节数和 SHA-256。门禁核对文件内容和路径隔离，不解析配置语义，也不证明重启后读回正确。日志、备份或仅在其他项列入原件均不能替代对应项的绑定。辅助实例状态与各阶段快照应另列为 artifacts，不会自动递归核验。
+
+主实例 trace 必须是完整 UTF-8 JSONL，末行有换行，最多 32 MiB，不能截取或拼接重启记录。门禁按 artifact 的字节数与 SHA-256 校验原件，再用[共用解析器](<../tools/lib/launch-trace.ts>)核对 `launch-paths` → `collector-start` → 零或多条 `sample` → `collector-stop`。前两条的 PID 必须等于 `launch.pid`，启动记录的毫秒时间须在 `[startedAt, completedAt]` 内，`collector-start.elevated` 必须为 `true`。映像、资源、状态与 trace 的请求和规范路径须对应候选及本轮文件系统对象。收尾的 `result`、`cleanup_error` 都必须是 `null`。缺少原件的旧报告不能沿用。
+
+该检查只核对主实例的记录一致性。`cwd` 仅检查路径观察格式与请求/规范路径一致性，不证明工作目录独立。记录不认证真实 token、进程、采样有效性、操作时间线或系统 ETW 清理。独立目录预检仍只呈现收尾错误，不替代本门禁。
 
 当前 schema 没有强制 `launch.logPath`、每次重启 PID 数组、截图专用字段、单项 startedAt/completedAt 或独立签名字段。把启动/日志/重启/动作时间线纳入本轮 artifact，在 notes 指明证据关系。额外自报字段不等于被验证。工作台的 not_run 不直接写入单项 `cases[].status`（不是顶层 report.status）；尚未执行而受阻时使用 blocked 和真实原因，禁止输出伪造的 passed 报告。
 

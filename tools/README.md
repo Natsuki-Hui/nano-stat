@@ -120,6 +120,8 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 `settings-roundtrip` 的 artifacts 必须包含 `<launch.stateDir>/settings.json`，`theme-three-modes` 的 artifacts 必须包含 `<launch.stateDir>/ui-preferences.json`。路径逐字匹配。门禁核对两份原件的路径隔离、链接数、字节数与 SHA-256；即使报告全为 passed，缺少任一项绑定也会拒绝。run-id 目录还必须与 assembled 载荷目录分离（大小写不敏感），防止状态文件落在产品自己的资源树里。这不替代实际重启和主题切换验证。
 
+报告还必须指定 `launch.tracePath`，并将同一路径的主实例 GUI trace 原件列入 `shutdown-cleanup` 的 artifacts。门禁与独立目录预检[共用 JSONL 解析器](<lib/launch-trace.ts>)，上限 32 MiB。完整门禁另要求 PID、启动时间窗口、映像、资源目录、状态目录及 trace 路径相符，且 `collector-stop.result` 和 `cleanup_error` 均为 `null`。不接受缺字段的旧报告；这不是对实际进程、权限或 ETW 清理的认证。
+
 同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB），再按[独立基准](<lib/net10-bridge.ts>)核对 HidSharp 和 10.0.16 宿主包共三份原文的路径、长度与 SHA-256。同候选门禁还要求 `source.inputs` 绑定清单、三份原文及宿主包 `REVIEW.json`。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
 
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
