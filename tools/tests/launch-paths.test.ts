@@ -5,6 +5,7 @@ import path from "node:path";
 import { REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sha256, verifyFileSystemIdentity,
   type FileIdentity, type FileSystemMetadataReader } from "../evidence.ts";
 import { launchPathStamp, MAX_TRACE_BYTES, verifyLaunchPaths } from "../verify-launch-paths.ts";
+import { verifyLaunchSession } from "../verify-launch-session.ts";
 import { verifyPrelaunch } from "../verify-prelaunch.ts";
 
 // Only unique system-temp directories, fake EXE strings, and synthetic JSONL.
@@ -612,6 +613,109 @@ test("prelaunch CLI requires a pin, never reports acceptance or exposes existing
   const occupied = run(...args);
   expect(occupied.exitCode).toBe(1); expect(occupied.stdout.toString()).toBe("");
   expect(JSON.parse(occupied.stderr.toString())).toEqual({ status: "blocked", release: "blocked", reason: "workingDirectory must be empty before launch" });
+});
+
+const SESSION_SNAPSHOT = "metadata/prelaunch.json";
+async function sessionFixture() {
+  const { f, args: prelaunchArgs, pin } = await prelaunchFixture();
+  const record = await verifyPrelaunch(...prelaunchArgs);
+  f.state = f.outside;
+  f.launch.paths.state = observed(f.state);
+  f.launch.paths.trace = observed(traceFile(f));
+  f.launch.recordedAtUnixMs = Date.parse(record.finishedAt);
+  await mkdir(path.dirname(traceFile(f)));
+  await writeTrace(f);
+  const file = path.join(f.repository, SESSION_SNAPSHOT);
+  const args: Parameters<typeof verifyLaunchSession> = [f.repository, CANDIDATE, f.extracted, f.state, TRACE, SESSION_SNAPSHOT, pin, "", ""];
+  async function save(raw = `${JSON.stringify(record)}\n`) {
+    await writeFile(file, raw);
+    args[7] = sha256(await Bun.file(file).arrayBuffer());
+  }
+  async function sealTrace() { args[8] = sha256(await Bun.file(traceFile(f)).arrayBuffer()); }
+  await save(); await sealTrace();
+  return { f, file, args, record, save, sealTrace };
+}
+type SessionFixture = Awaited<ReturnType<typeof sessionFixture>>;
+test("session joins a real prelaunch snapshot to synthetic GUI JSONL without writes", async () => {
+  const { f, args, record, file } = await sessionFixture(), before = await snapshot(f.base);
+  const result = await verifyLaunchSession(...args);
+  expect(result).toMatchObject({ status: "snapshot-trace-consistent", release: "blocked", candidateSha256: args[6],
+    snapshotSha256: args[7], traceSha256: args[8], snapshotPath: file, snapshotBytes: (await lstat(file)).size,
+    snapshotFinishedAtUnixMs: Date.parse(record.finishedAt), recordedAtUnixMs: f.launch.recordedAtUnixMs, files: record.files });
+  expect(await snapshot(f.base)).toBe(before);
+});
+for (const [label, modify, reason] of [
+  ["wrong candidate pin", (s: SessionFixture) => { s.args[6] = "0".repeat(64); }, "snapshot candidate SHA-256 mismatch"],
+  ["wrong snapshot pin", (s: SessionFixture) => { s.args[7] = "0".repeat(64); }, "snapshot SHA-256 mismatch"],
+  ["wrong trace pin", (s: SessionFixture) => { s.args[8] = "0".repeat(64); }, "trace SHA-256 mismatch"],
+  ["malformed pin", (s: SessionFixture) => { s.args[7] += "\n"; }, "64-hex SHA-256"],
+  ["snapshot path traversal", (s: SessionFixture) => { s.args[5] = "../prelaunch.json"; }, "canonical forward-relative path"],
+  ["hardlinked snapshot", (s: SessionFixture) => link(s.file, path.join(s.f.base, "alias.json")), "single-linked regular file"],
+  ["oversized snapshot", (s: SessionFixture) => s.save("x".repeat(256 * 1024 + 1)), "exceeds 262144 bytes"],
+  ["duplicate snapshot key", (s: SessionFixture) => s.save(JSON.stringify(s.record).replace('{"status":', '{"status":"other","status":')), "single compact snapshot"],
+  ["pretty-printed snapshot", (s: SessionFixture) => s.save(JSON.stringify(s.record, null, 2)), "single compact snapshot"],
+  ["nonempty state claim", (s: SessionFixture) => s.save(JSON.stringify({ ...s.record, stateEntries: 1 })), "must report empty state and cwd"],
+  ["wrong file count", (s: SessionFixture) => s.save(JSON.stringify({ ...s.record, files: s.record.files + 1 })), "file count mismatch"],
+  ["wrong selected path", (s: SessionFixture) => s.save(JSON.stringify({ ...s.record, workingDirectory: s.f.cliCwd })), "snapshot cwd path mismatch"],
+  ["trace predating snapshot", async (s: SessionFixture) => {
+    s.f.launch.recordedAtUnixMs--; await writeTrace(s.f); await s.sealTrace();
+  }, "launch time inconsistent with snapshot"],
+  ["reversed snapshot interval", (s: SessionFixture) => s.save(JSON.stringify({ ...s.record, startedAt: new Date(Date.parse(s.record.finishedAt) + 1).toISOString() })), "invalid snapshot time order"],
+  ["numeric directory identity", (s: SessionFixture) => s.save(JSON.stringify({ ...s.record,
+    directories: { ...s.record.directories, state: { ...s.record.directories.state, ino: Number(s.record.directories.state.ino) } } })), "snapshot state directory identity mismatch"],
+] as const) {
+  test(`session rejects ${label} without writes`, async () => {
+    const s = await sessionFixture(); await modify(s);
+    const before = await snapshot(s.f.base);
+    await expect(verifyLaunchSession(...s.args)).rejects.toThrow(reason);
+    expect(await snapshot(s.f.base)).toBe(before);
+  });
+}
+for (const [key, field] of [["state", "state"], ["cwd", "work"], ["extraction", "extracted"]] as const) {
+  test(`session rejects a replaced ${key} directory at the exact same path`, async () => {
+    const s = await sessionFixture(), root = s.f[field], old = path.join(s.f.base, "old-root");
+    await rename(root, old); await mkdir(root);
+    if (key === "state") { await mkdir(path.dirname(traceFile(s.f))); await writeTrace(s.f); }
+    if (key === "extraction") {
+      // Preserve every synthetic payload entry, changing only the root identity.
+      for (const name of await readdir(old)) await rename(path.join(old, name), path.join(root, name));
+    }
+    expect((await verify(s.f)).status).toBe("path-binding-consistent");
+    const before = await snapshot(s.f.base);
+    await expect(verifyLaunchSession(...s.args)).rejects.toThrow(`snapshot ${key} directory identity mismatch`);
+    expect(await snapshot(s.f.base)).toBe(before);
+  });
+}
+test("session rechecks snapshot bytes after the launch path check", async () => {
+  const s = await sessionFixture();
+  await rejectReadDrift(s.f, traceFile(s.f), 1, () => writeFile(s.file, `${JSON.stringify(s.record)}\r\n`),
+    "snapshot changed during verification", undefined, () => verifyLaunchSession(...s.args));
+});
+test("session rejects different candidate bytes despite identical payload and JSON fields", async () => {
+  const s = await sessionFixture();
+  await writeFile(path.join(s.f.repository, CANDIDATE), JSON.stringify(s.f.candidate) + "\n");
+  expect((await verify(s.f)).status).toBe("path-binding-consistent");
+  await expect(verifyLaunchSession(...s.args)).rejects.toThrow("candidate SHA-256 does not match");
+});
+test("session preserves collector errors with a later trace and a CRLF snapshot", async () => {
+  const s = await sessionFixture();
+  await s.save(JSON.stringify(s.record) + "\r\n");
+  s.f.launch.recordedAtUnixMs = Date.now();
+  s.f.events[3]!.result = "synthetic failure"; s.f.events[3]!.cleanup_error = "synthetic cleanup failure";
+  await writeTrace(s.f); await s.sealTrace();
+  expect(await verifyLaunchSession(...s.args)).toMatchObject({ release: "blocked",
+    collector: { result: "synthetic failure", cleanupError: "synthetic cleanup failure" } });
+});
+test("session CLI requires all pins and writes only one result line", async () => {
+  const s = await sessionFixture(), script = path.resolve(import.meta.dir, "..", "verify-launch-session.ts");
+  const run = (args: string[]) => Bun.spawnSync([process.execPath, script, ...args],
+    { cwd: s.f.cliCwd, stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 30_000 });
+  const before = await snapshot(s.f.base), ok = run(s.args), blocked = run(s.args.slice(0, -1));
+  expect(ok.exitCode).toBe(0); expect(ok.stderr.toString()).toBe("");
+  expect(JSON.parse(ok.stdout.toString())).toMatchObject({ status: "snapshot-trace-consistent", release: "blocked" });
+  expect(blocked.exitCode).toBe(1); expect(blocked.stdout.toString()).toBe("");
+  expect(JSON.parse(blocked.stderr.toString())).toMatchObject({ status: "blocked", release: "blocked" });
+  expect(await snapshot(s.f.base)).toBe(before);
 });
 
 const CLI = path.resolve(import.meta.dir, "..", "verify-launch-paths.ts");

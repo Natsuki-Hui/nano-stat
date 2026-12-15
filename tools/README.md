@@ -221,6 +221,24 @@ bun tools/verify-launch-paths.ts $repo `
 - trace 最多 32 MiB，严格 UTF-8、末尾换行、逐行 JSON；不截断旧记录来隐藏额外事件。两次内容/目录/记录检查保留 SHA-256 与实际路径；原始 collector-stop 的 result/cleanup_error 也保留，不能当作已证明清理。
 - 成功仅 `path-binding-consistent / release: blocked`：证明当前磁盘内容和记录字段一致，**不验证 Git clean/revision 或实际编译来源，不认证记录、进程/模块、加载时字节、动作、状态隔离、时间或许可真实性**。不改变策略 2 的仓库内映像绑定，也不能把本工具或 [合成测试](<tests/launch-paths.test.ts>)输出填成 portable-isolation passed。
 
+## 关联首次启动快照与 GUI 日志
+
+[verify-launch-session.ts](<verify-launch-session.ts>)只读检查上述两份记录能否对应同一候选和同一组目录。先把首次启动前预检的**成功标准输出**独立留存在仓库内专用证据目录，不能用包含 `raw` 字段的汇总回执代替。快照为单行紧凑 UTF-8 JSON（无 BOM，最多 256 KiB，可无行尾或带一个 LF/CRLF）。在运行前单独记录其原始字节 SHA-256。实际启动仍需另行授权；退出后再封存完整 trace 和它的 SHA-256。
+
+```powershell
+# 仅示意。三个摘要依次来自冻结清单、启动前快照、结束后日志的独立封存记录。
+bun tools/verify-launch-session.ts $repo `
+  'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
+  'C:\Temp\Nano Stat Payload EXAMPLE' `
+  'C:\Temp\Nano Stat State EXAMPLE' `
+  'launch.jsonl' `
+  'native-prototype/.runtime/session-EXAMPLE/prelaunch.json' `
+  $candidatePin $snapshotPin $tracePin
+```
+
+- 清单和快照路径相对仓库，trace 路径相对 state。独立检查三份原件的摘要，复用启动路径预检两轮观察的目录身份，逐字核对快照中的规范路径及 `dev/ino/birthtimeNs`。同路径下换成同内容的新目录也拒绝。快照中的路径不用于选择读取对象。
+- 要求快照开始 ≤ 快照结束 ≤ `launch-paths` 记录时间 ≤ 当前本机时间。允许同一毫秒，不证明先后顺序或时钟真实性。成功仅输出 `snapshot-trace-consistent / release: blocked`，保留采集和清理错误。它不证明日志真实、唯一一次启动、期间没有其他写入或实际加载了哪些模块，不代替策略 2 运行验收。
+
 ## 不是发布许可证
 
 **源码回归 ≠ 发布验收。** 即使 `ok: true`，报告也始终明确 `release: "blocked"`：

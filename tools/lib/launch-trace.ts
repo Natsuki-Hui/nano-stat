@@ -17,7 +17,7 @@ export function object(value: unknown, label: string): Obj {
   need(value !== null && typeof value === "object" && !Array.isArray(value), `${label}: expected object`);
   return value as Obj;
 }
-function exact(value: unknown, keys: string[], label: string): Obj {
+export function exact(value: unknown, keys: string[], label: string): Obj {
   const obj = object(value, label), actual = Object.keys(obj);
   need(actual.length === keys.length && keys.every(key => Object.hasOwn(obj, key)), `${label}: unknown or missing fields`);
   return obj;

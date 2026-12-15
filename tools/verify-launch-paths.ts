@@ -64,12 +64,16 @@ export async function directory(repository: string, root: string): Promise<{ roo
   need(info.isDirectory() && !info.isSymbolicLink(), "directoryRoot replaced or redirected");
   return { root: canonical, stamp: launchPathStamp(info) };
 }
+function limitLabel(maximum: number): string {
+  if (maximum === MAX_TRACE_BYTES) return "32 MiB (MAX_TRACE_BYTES=33554432); no truncation";
+  return maximum === MAX_CANDIDATE_BYTES ? "8 MiB" : `${maximum} bytes`;
+}
 async function checkedFile(root: string, relative: string, label: string, maximum: number): Promise<{ file: string; stamp: Stamp }> {
   const file = await resolveContainedFile(root, relative), lexical = path.join(root, ...relative.split("/"));
   need(samePath(file, lexical), `${label} path is redirected or noncanonical`);
   const info = await lstat(file, { bigint: true });
   need(info.isFile() && !info.isSymbolicLink() && info.nlink === 1n, `${label} must be a single-linked regular file`);
-  need(info.size <= BigInt(maximum), `${label} exceeds ${maximum === MAX_TRACE_BYTES ? "32 MiB (MAX_TRACE_BYTES=33554432); no truncation" : "8 MiB"}`);
+  need(info.size <= BigInt(maximum), `${label} exceeds ${limitLabel(maximum)}`);
   for (let current = path.dirname(lexical); ; current = path.dirname(current)) {
     const parent = await lstat(current);
     need(parent.isDirectory() && !parent.isSymbolicLink() && samePath(await realpath(current), current), `${label} ancestor is redirected or non-directory`);
@@ -78,10 +82,11 @@ async function checkedFile(root: string, relative: string, label: string, maximu
   }
   return { file, stamp: launchPathStamp(info, true) };
 }
-async function readFile(root: string, relative: string, label: string, maximum: number) {
+export async function readFile(root: string, relative: string, label: string, maximum: number) {
+  canonicalRelative(relative, label);
   const before = await checkedFile(root, relative, label, maximum);
   const raw = await Bun.file(before.file).arrayBuffer();
-  need(raw.byteLength <= maximum, `${label} exceeds ${maximum === MAX_TRACE_BYTES ? "32 MiB (MAX_TRACE_BYTES=33554432); no truncation" : "8 MiB"}`);
+  need(raw.byteLength <= maximum, `${label} exceeds ${limitLabel(maximum)}`);
   const after = await checkedFile(root, relative, label, maximum);
   need(samePath(before.file, after.file), `${label} path changed during verification`);
   unchanged(before.stamp, after.stamp, label);
@@ -106,13 +111,19 @@ async function bindRuntimePath(observed: Observation, expected: string, kind: Fi
  */
 export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: string, extractionRoot: string, stateRoot: string, traceRelativePath: string,
   readMetadata: FileSystemMetadataReader = readFileSystemMetadata): Promise<LaunchPathsResult> {
+  return (await inspectLaunchPaths(repositoryRoot, candidatePath, extractionRoot, stateRoot, traceRelativePath, undefined, readMetadata)).result;
+}
+
+// Keep the directory identities from the same two passes that checked the trace.
+export async function inspectLaunchPaths(repositoryRoot: string, candidatePath: string, extractionRoot: string, stateRoot: string, traceRelativePath: string,
+  pins?: { candidate: string; trace: string }, readMetadata: FileSystemMetadataReader = readFileSystemMetadata) {
   canonicalRelative(traceRelativePath, "traceRelativePath");
   canonicalRelative(candidatePath, "candidatePath");
   const firstExtraction = await directory(repositoryRoot, extractionRoot), firstState = await directory(repositoryRoot, stateRoot);
   disjoint(firstExtraction.root, firstState.root);
   const repository = await realpath(repositoryRoot), repositoryStamp = launchPathStamp(await lstat(repository, { bigint: true }));
   const initialCandidate = await checkedFile(repository, candidatePath, "candidate", MAX_CANDIDATE_BYTES);
-  const firstPortable = await verifyPortable(repositoryRoot, candidatePath, extractionRoot);
+  const firstPortable = await verifyPortable(repositoryRoot, candidatePath, extractionRoot, pins?.candidate);
   // Read app layout only AFTER existing independent-payload verification; bind the
   // exact candidate bytes back to its verified hash before using the app basename.
   const firstCandidate = await readFile(repository, candidatePath, "candidate", MAX_CANDIDATE_BYTES);
@@ -124,6 +135,7 @@ export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: s
   need(app && typeof app.path === "string", "candidate app layout missing");
   const image = path.join(firstExtraction.root, path.posix.basename(app.path));
   const firstTrace = await readFile(firstState.root, traceRelativePath, "trace", MAX_TRACE_BYTES);
+  need(!pins || firstTrace.sha256 === pins.trace, "trace SHA-256 mismatch");
   const { launch, collector } = parseTrace(firstTrace.raw);
   const firstImageIdentity = await bindRuntimePath(launch.paths.image, image, "file", "image", readMetadata);
   const firstResourceIdentity = await bindRuntimePath(launch.paths.resources, firstExtraction.root, "directory", "resources", readMetadata);
@@ -155,10 +167,11 @@ export async function verifyLaunchPaths(repositoryRoot: string, candidatePath: s
   const finalResourceIdentity = await bindRuntimePath(launch.paths.resources, secondExtraction.root, "directory", "resources", readMetadata);
   need(sameFileSystemIdentity(firstImageIdentity, finalImageIdentity, "file"), "image filesystem identity changed during verification");
   need(sameFileSystemIdentity(firstResourceIdentity, finalResourceIdentity, "directory"), "resources filesystem identity changed during verification");
-  return { status: "path-binding-consistent", release: "blocked", candidateSha256: firstPortable.candidateSha256,
+  const result: LaunchPathsResult = { status: "path-binding-consistent", release: "blocked", candidateSha256: firstPortable.candidateSha256,
     traceSha256: firstTrace.sha256, traceBytes: firstTrace.raw.byteLength, pid: launch.pid, recordedAtUnixMs: launch.recordedAtUnixMs,
     extractionRoot: secondExtraction.root, stateRoot: secondState.root, workingDirectory: secondCwd.root,
     tracePath: secondTrace.file, files: firstPortable.files, collector };
+  return { result, directories: { extraction: secondExtraction.stamp, state: secondState.stamp, cwd: secondCwd.stamp } };
 }
 if (import.meta.main) {
   try {
