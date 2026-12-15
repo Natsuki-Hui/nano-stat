@@ -7,6 +7,28 @@ import type { FileIdentity } from "../evidence.ts";
 const manifestHash = "1922efec7455c064978acc76feeed1f7c5d3d8304d7e3a9106f1622843976e45";
 type Payload = FileIdentity & { role: string };
 
+// Only the three changed files per rebuild. The two unchanged JSON files
+// still select R20. Never infer review status from shared dependencies.
+// See docs/BRIDGE-NET10-CANDIDATE.md for the three complete tree identities.
+export const REVIEW_ONLY_NET10 = {
+  R88: {
+    "lhm-bridge.dll": "198d838b8081794dbb09561175fc3aeb114c4511c4b71aca1db98e69666b6ca8",
+    "lhm-bridge.exe": "e386ec38c7fcf34f91437c34c76d901a52aef85f3afa9c3d9ccb75aee36ff58c",
+    "lhm-bridge.pdb": "4890db1729197cfd4f85433263e34518423a223564e03580de8374ed51ee2064",
+  },
+  R89: {
+    "lhm-bridge.dll": "827fbf62b5cfd02e6cb788a81d6945df3c88edd4a105b5c6d867235fbb714074",
+    "lhm-bridge.exe": "6c15a5b27c20feb2f2dd77a01f3c12281b82164bc8a0805760b493360964c9e1",
+    "lhm-bridge.pdb": "5bc28f920279c8b7156ba941a285a9370474721ab993fc911beee21054987f43",
+  },
+  R90: {
+    "lhm-bridge.dll": "67321c9f9f033a126ea1f8710e2670b0db80e786baa9aef3307618a77d320606",
+    "lhm-bridge.exe": "846290f07eaec2e73c9cb1178b5e38a94ddf5ec331f16bbf4abbe9ef1ded5f9b",
+    "lhm-bridge.pdb": "98499b4c7cbb9572bac70c2a5d608214e932cbb32cd4433a7a8f62b9b9f00742",
+  },
+} as const;
+const reviewOnly = new Set<string>(Object.values(REVIEW_ONLY_NET10).flatMap(row => Object.values(row)));
+
 // Isolated R20 publish: unchanged source/project, CLI profile overrides and a
 // separately generated net10.0 lock. The product's net8.0 lock is not this input.
 export const NET10_LOCK = { path: "tools/lib/net10-bridge.lock.json", bytes: 14198,
@@ -47,11 +69,13 @@ export function readInventory() {
 }
 
 /** Both callers have validated roles, unique paths, layout and containment.
- * A known bridge build output anywhere in the payload selects this inventory.
+ * R20 outputs select this inventory. Review-only rebuilds are not candidates.
  * Common runtime/package DLLs alone cannot distinguish the old bridges. */
 export function validateNet10BridgePayload(assembled: string, payload: readonly Payload[], inputs?: readonly FileIdentity[]): void {
   // Read inside the CLI error boundary and recheck on every verification.
   const { rows, markers, expected, bytes: manifestBytes } = readInventory();
+  const review = payload.find(file => reviewOnly.has(file.sha256.toLowerCase()));
+  if (review) throw new Error(`review-only NET10 bridge output: ${review.path}`);
   if (!payload.some(file => markers.has(file.sha256.toLowerCase()))) return;
 
   const actual = new Map(payload.map(file => [file.path.slice(assembled.length + 1), file]));

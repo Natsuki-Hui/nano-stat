@@ -594,6 +594,20 @@ test("NET10 bridge recognizes each dedicated output and ignores shared legacy de
   legacy.candidate.payload.push({ path: "candidate/HidSharp.dll", sha256: shared.sha256, bytes: shared.bytes, role: "resource" });
   expect(bindMatchingReport(legacy).runId).toBe(legacy.report.runId);
 });
+test("review-only NET10 EXE cannot stand alone even when the report agrees", () => {
+  const f = fixture();
+  const bridge = f.candidate.payload.find(file => file.role === "bridge")!;
+  bridge.bytes = 162304;
+  bridge.sha256 = "846290F07EAEC2E73C9CB1178B5E38A94DDF5EC331F16BBF4ABBE9EF1DED5F9B";
+  expect(() => bindMatchingReport(f)).toThrow("review-only NET10 bridge output: candidate/lhm-bridge.exe");
+});
+test("review-only NET10 outputs cannot ride alongside the sealed bridge under another name", () => {
+  const f = fixture();
+  addNet10Bridge(f.candidate);
+  f.candidate.payload.push({ path: "candidate/assets/copy.bin", bytes: 43520, role: "notice",
+    sha256: "827fbf62b5cfd02e6cb788a81d6945df3c88edd4a105b5c6d867235fbb714074" });
+  expect(() => bindMatchingReport(f)).toThrow("review-only NET10 bridge output: candidate/assets/copy.bin");
+});
 test("superseded policy 1 cannot certify the new font payload", () => {
   const { candidate, report } = fixture();
   candidate.policyVersion = report.policyVersion = 1;

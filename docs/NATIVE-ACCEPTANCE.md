@@ -394,7 +394,9 @@ tools/PresentMon-THIRD-PARTY.txt
 - 两种检查均核对载荷中的 HidSharp 许可、.NET 10.0.16 宿主包许可及第三方通知。同候选门禁另要求 `source.inputs` 绑定这三份原文、宿主包 `REVIEW.json`，以及[独立锁](<../tools/lib/net10-bridge.lock.json>)和 `native/app/lhm-bridge/` 下 `BridgeCore.cs`、`LhmHardware.cs`、`Program.cs`、`lhm-bridge.csproj`。这五份构建输入按封存路径、字节数及 SHA-256 检查，不能用产品的 .NET 8 锁替代，也不能沿用漏列独立锁的历史冻结清单。
 - 拒绝清单外的标记副本，以及根目录额外的 `lhm-bridge.*`、DLL、EXE（主程序除外）、`*.deps.json`、`*.runtimeconfig.json` 和 `*.runtimeconfig.dev.json`。这不等于能识别任意外来文件的来源。
 
-旧桥也使用部分相同的依赖 DLL（如 HidSharp），不能靠它们识别桥。五个输出哈希均未命中时只做通用 payload 检查。清单匹配不证明构建可复现、运行成功、许可完整或允许发布。
+**仅供评审的重建桥**：两种检查都拒绝 [R88、R89、R90](<BRIDGE-NET10-CANDIDATE.md>) 相对 R20 改变的 EXE、DLL、PDB 共九个已核实摘要。命中任一个即拒绝，不依赖文件名、目录、角色或另外四个输出是否存在。两个未变化的 JSON 文件仍按 R20 规则检查。
+
+旧桥也使用部分相同的依赖 DLL（如 HidSharp），不能靠它们识别桥。评审摘要和 R20 五个输出哈希均未命中时只做通用 payload 检查。新提交重建的字节可能再次改变，未命中不等于可用。清单匹配不证明构建可复现、运行成功、许可完整或允许发布。
 
 **Report 必需字段**：
 

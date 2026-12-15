@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { archivePlan, bridgeArgs, checkRestore, checkOutputs } from "../build-bridge.ts";
-import { NET10_BUILD_INPUTS, NET10_LOCK, readInventory } from "../lib/net10-bridge.ts";
+import { NET10_BUILD_INPUTS, NET10_LOCK, readInventory, REVIEW_ONLY_NET10, validateNet10BridgePayload } from "../lib/net10-bridge.ts";
 
 const run = "C:\\work tree\\项目\\native-prototype\\.runtime\\bridge-abc";
 const lock: Parameters<typeof checkRestore>[2] = JSON.parse(readFileSync(new URL("../lib/net10-bridge.lock.json", import.meta.url), "utf8"));
@@ -73,6 +73,24 @@ test("restore checks actual library content hashes and membership", () => {
 });
 
 const reference = readInventory().rows.map(({ relative, bytes, sha256 }) => ({ relative, bytes, sha256 }));
+for (const [run, dll, pdb, identity] of [
+  ["R88", 44032, 36716, "32be0b38440dc70dd65c5c5622192ff49d6de237906cfa645dcfb0928ea69b40"],
+  ["R89", 43520, 36512, "4c545af1e34876111113bedf013187d41f56c4f6e7304c56b8766243906ceb8c"],
+  ["R90", 43520, 36512, "a676d63048a8558066f8d7082ee764668b9a9026cc336e54398c9122971d3b98"],
+] as const) {
+  test(`review-only NET10 ${run} pins reproduce the recorded tree but cannot enter acceptance`, () => {
+    const sizes = { "lhm-bridge.dll": dll, "lhm-bridge.exe": 162304, "lhm-bridge.pdb": pdb };
+    const rows = reference.map(row => {
+      if (!Object.hasOwn(sizes, row.relative)) return row;
+      const name = row.relative as keyof typeof sizes;
+      const sha256 = REVIEW_ONLY_NET10[run][name].toUpperCase();
+      const file = { path: "candidate/assets/review.bin", role: "notice", bytes: sizes[name], sha256 };
+      expect(() => validateNet10BridgePayload("candidate", [file])).toThrow(`review-only NET10 bridge output: ${file.path}`);
+      return { ...row, bytes: sizes[name], sha256 };
+    });
+    expect(checkOutputs(rows).identity).toBe(identity);
+  });
+}
 test("inventory uses reference order and allows changes only to the three rebuilt files", () => {
   const baseline = checkOutputs([...reference].reverse());
   expect(baseline.identity).toBe("c4db44314ed471138cf2b7a633f2e2f8c4efd02ef9c683d4575bc6f3e80099f5");

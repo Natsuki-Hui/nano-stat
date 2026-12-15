@@ -112,6 +112,13 @@ test("portable preflight rejects an EXE-only NET10 candidate before reading extr
   await writeCandidate(f);
   await rejectedWithoutWrite(f, "NET10 bridge missing: BlackSharp.Core.dll");
 });
+test("portable preflight rejects a renamed review-only NET10 PDB before reading extracted bytes", async () => {
+  const f = await fixture();
+  f.candidate.payload.push({ path: `${ASSEMBLED}/assets/extra.bin`, role: "resource", bytes: 36716,
+    sha256: "4890DB1729197CFD4F85433263E34518423A223564E03580DE8374ED51EE2064" });
+  await writeCandidate(f);
+  await rejectedWithoutWrite(f, `review-only NET10 bridge output: ${ASSEMBLED}/assets/extra.bin`);
+});
 test("portable preflight rejects missing NET10 hostpack material even with all 203 bridge files listed", async () => {
   const f = await fixture();
   const rows: typeof import("../lib/net10-bridge-data.json") = JSON.parse(readFileSync(path.join(import.meta.dir, "../lib/net10-bridge-data.json"), "utf8"));
