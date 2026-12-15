@@ -54,3 +54,21 @@ R87 将[独立锁原件副本](<../tools/lib/net10-bridge.lock.json>)纳入版�
 原源编译通过且未识别必须补丁；仍保留[C#14数组扩展方法绑定](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/10.0/csharp-overload-resolution)、[JSON元数据属性验证](https://learn.microsoft.com/en-us/dotnet/core/compatibility/serialization/10/property-name-validation)与[native DLL搜索行为](https://learn.microsoft.com/en-us/dotnet/core/compatibility/interop/10.0/search-assembly-directory)审查边界，不能把3源无直接P/Invoke说成LHM依赖层运行安全证明。
 
 **本轮没有执行任何产品、桥、help/debug/smoke或测试，没有安装驱动/系统运行时，没有集成Native/UI/OSD/游戏/ETW、认证清理/混合DPI/独立部署，没有修改默认/旧资源、选择许可、生成发行ZIP或推送。** 后续真实运行与默认迁移分别需明确授权；完整.NET10分发许可/状态隔离/回滚和原生便携应用验收仍未完成，整体目标继续。
+
+## R88：用仓库独立锁离线重建（对照，不替换 R20）
+
+在干净的 `1b3d34eb7bec8f46d43c471296380d8452ed09eb` 上，SDK 10.0.405 用三份源码、原项目和[入库锁](<../tools/lib/net10-bridge.lock.json>)的新副本构建。沿用上述 net10.0 / win-x64 / Release / 自包含 10.0.16 非 AOT、非裁剪、非单文件配置。**本机依赖齐备时可从锁重建，但不是与 R20 逐字节相同的候选。**
+
+- [构建脚本](<../native-prototype/.runtime/r88-net10-1b3d34e/build-02.ps1>)只从本机复制锁内 27 个不同包和 3 个运行时包的归档，唯一包源为新目录 `feed`，还原到独立空缓存。禁用 HTTP 缓存、NuGet 审计和共享编译，证书吊销检查使用离线模式。这不是联网审计、归档签名认证或无本机依赖的构建证明。
+- `run-01` 还原成功，检查脚本误要求缓存路径以反斜杠结尾，在编译前停止。保留原现场。新 `run-02` 的 [locked restore](<../native-prototype/.runtime/r88-net10-1b3d34e/run-02/restore.json>) 和 [publish --no-restore](<../native-prototype/.runtime/r88-net10-1b3d34e/run-02/publish.json>) 均退出 0，均为 0 警告、0 错误。两个目标组的包版本及 NuGet 内容摘要均匹配；[输入记录](<../native-prototype/.runtime/r88-net10-1b3d34e/run-02/inputs.json>) SHA-256 `72C3FB905932C2700A74559B3FF5ADCF53C074EE74BFC6B657A9A1F001F98909`。
+- [逐项对照](<../native-prototype/.runtime/r88-net10-1b3d34e/comparison.json>) SHA-256 `7F4537EC4A28BE67F50D06E18474ADF0F7A375F64CE51422C00704DFB42D0C50`。203 个路径相同，200 个文件长度和摘要相同。新输出共 85,658,187 bytes，按 R20 顺序计算的规范身份 SHA-256 `32BE0B38440DC70DD65C5C5622192FF49D6DE237906CFA645DCFB0928EA69B40`，另用 Bun 重算一致。
+
+| 变化文件 | 新字节数 | 新 SHA-256 |
+|---|---:|---|
+| `lhm-bridge.exe` | 162,304 | `E386EC38C7FCF34F91437C34C76D901A52AEF85F3AFA9C3D9CCB75AEE36FF58C` |
+| `lhm-bridge.dll` | 44,032 | `198D838B8081794DBB09561175FC3AEB114C4511C4B71ACA1DB98E69666B6CA8` |
+| `lhm-bridge.pdb` | 36,716 | `4890DB1729197CFD4F85433263E34518423A223564E03580DE8374ED51EE2064` |
+
+[只读对照脚本](<../native-prototype/.runtime/r88-net10-1b3d34e/compare.ps1>)在内存中仅替换旧 EXE 的 UTF-16 产品版本串（提交号从 `983c73a` 到 `1b3d34e`），即可与新 EXE 完全匹配。DLL 做同一比较仍不同，且含本机构建目录；PDB 缩小 36 bytes。未证明 DLL/PDB 的全部差异原因或运行等价性。
+
+以两次实际产物的文件身份分别补上三条通知基准调用 `validateNet10BridgePayload`，R20 通过，R88 因相同的 deps/runtimeconfig 触发旧清单并报 `NET10 bridge identity mismatch: lhm-bridge.dll`。此处只测桥清单函数。保留原门禁、原候选与产品锁，不执行任何桥，不移用验收或许可结论。`release=blocked`。
