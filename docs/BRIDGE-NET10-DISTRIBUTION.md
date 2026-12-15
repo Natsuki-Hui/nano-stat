@@ -114,6 +114,21 @@ GNU 行表有 24 条 `strtok_r.c` 数字行记录（不去重），没有落在 
 
 本地[索引脚本](../native-prototype/.runtime/r94-mono-9a62d09/inventory.ps1) SHA-256 `74170C71A461236B1B9660AFA7D3FFC8138F6267865FAF0EFC08700FD67977C0`。两次生成结果一致，60 项已按本地原件复算，索引 SHA-256（UTF-8 无 BOM，LF）`F0471F4704E4EF402603E7B052F2DFA29B9FE1DAD8BA29A6D2D6584D178ACDC7`。索引不是随包通知；仍缺 Jenkins 46 构件、发行补丁及逐文件适用性证据。`review: required`，`release: blocked`。
 
+### R95：zlib 与 minizip 的版本对照（2026-12-15）
+
+[Mono 配方](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/Makefile.am#L65-L95)列出 21 个 `ZLIB_SOURCES`（11 个 C 文件、10 个头文件）和 7 个 `MINIZIP_SOURCE`；[MSVC 项目](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/msvc/monoposixhelper.vcxproj#L208-L251)另列 `iowin32.c`、`iowin32.h`、`minizip.c`。对这 31 个文件分别比较 [v1.2.3](https://github.com/madler/zlib/tree/abf180a067223611620dd97dd5681df7c7fa7c9b) 和 [v1.2.5](https://github.com/madler/zlib/tree/9712272c78b9d9c93746d9c8e156a3728c65ca72) 标签归档。归档头提交号与 `git ls-remote` 解引用结果相同。按 Git blob 核对导出的成员与归档原字节，按 SHA-256 比较 Mono 与上游文件。核心文件对照上游根目录，`minizip/` 对照 `contrib/minizip/`。
+
+| 对照 | 结果 | 限制 |
+|---|---|---|
+| zlib 核心 | 21 个中 20 个与 1.2.5 相同；`inflate.c` 在第 1475 行有差异。 | 只证明文件字节相同，不证明 Mono 打包时使用的版本或编译条件。 |
+| minizip | 10 个中 6 个与 1.2.3 相同；`crypt.h`、`ioapi.h`、`unzip.c`、`zip.c` 不同。 | 与 1.2.5 比较，10 个均不同。不能把核心版本当成 minizip 来源证明。 |
+
+[Mono 的 unzip.c 第 13–22 行](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/minizip/unzip.c#L13-L22)（不含最后一个换行，共 422 字节）与 [Debian 存档的 UnZip 5.50 原包](https://archive.debian.org/debian/pool/main/u/unzip/unzip_5.50.orig.tar.gz) `unzip-5.50/crypt.c` 的开头完全相同。其中写明 `LICENSE, version 2000-Apr-09 or later`。相同的是版权和来源说明，不是实现全文。未独立验证归档签名。
+
+已保留 `unzip-5.50/LICENSE` 的[原始字节](../native-prototype/licenses/net10-dependencies/originals/Info-ZIP-UnZip-5.50-LICENSE.txt#L24-L53)（3,020 字节，SHA-256 `4D8FC3E48F9A5EE30144D6EC2465C238A3D54688183C41941A109D9C24DDE9B9`）。这是 **2002-Feb-16** 版，不是 2000-Apr-09 版。第 2 条列出二进制再分发的版权、定义、免责声明和条件列表复现要求及标准 UnZipSFX 的特定例外；第 3 条涉及改编版本标示。仅作审查输入，不认定 Mono 使用此原包、不选定适用版本、不改 R73 随包通知。
+
+[回执](../native-prototype/.runtime/r95-zlib-minizip/assessment.json) SHA-256 `1BD775619CFE50C3FE412FB2B6560330DB60272900C1380B224D1AE898266498`；归档 SHA-256 为 1.2.3 `2134178C123EA8252FD6AFC9B794D9A2DF480CCD030CC5DB720A41883676FC2E`、1.2.5 `0E3D7CD92CAD75A7F5F25D8E64744FBB8F71008D63FA8417E8D6C7C391487155`、UnZip 5.50 `CCC8F58AB1C2DEA6F5598041CCA397883965612F5181DCAE9A0CFB46532BC78F`。zlib.net 历史下载地址返回 HTML，已排除，不作为源码证据。归档仅在本地，未加入 Git。仍需确定实际 Info-ZIP 正文、适用文件和随包通知；`review: required`，`release: blocked`。
+
 ## 如何复核
 
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
