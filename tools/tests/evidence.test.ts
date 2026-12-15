@@ -116,7 +116,9 @@ function fixture() {
   for (const [id, name] of stateCases) {
     report.cases.find(item => item.id === id)!.artifacts.push(identity(`${report.launch.stateDir}/${name}`));
   }
-  report.cases.find(item => item.id === "shutdown-cleanup")!.artifacts.push(identity(report.launch.tracePath));
+  for (const id of ["hardware-live-and-missing", "shutdown-cleanup"]) {
+    report.cases.find(item => item.id === id)!.artifacts.push(identity(report.launch.tracePath));
+  }
   return { candidate, report };
 }
 
@@ -161,12 +163,16 @@ async function fullEvidenceFixture() {
       paths: { image: observation(report.launch.image), resources: observation(report.launch.resourceRoot),
         state: observation(join(root, report.launch.stateDir)), trace: observation(join(root, report.launch.tracePath)), cwd: observation(root) } },
     start: { event: "collector-start", pid: report.launch.pid, elevated: true, bridge_started: true, presentmon_configured: true, notices: [] },
+    samples: [report.startedAt, report.completedAt].map((stamp, index) => ({ event: "sample", stats: {
+      timestamp: Date.parse(stamp), run_time_seconds: index, cpu_usage: 15, gpu_usage: null, memory_usage: 40,
+    } })),
     stop: { event: "collector-stop", result: null as string | null, cleanup_error: null as string | null },
   };
-  const jsonl = () => Object.values(trace).map(event => JSON.stringify(event) + "\n").join("");
+  const jsonl = () => [trace.launch, trace.start, ...trace.samples, trace.stop].map(event => JSON.stringify(event) + "\n").join("");
+  const traceFile = await materialize(report.launch.tracePath, jsonl());
   for (const item of report.cases) {
     item.artifacts = await Promise.all(item.artifacts.map(file => {
-      if (file.path === report.launch.tracePath) return materialize(file.path, jsonl());
+      if (file.path === report.launch.tracePath) return { ...traceFile };
       const state = stateCases.find(([, name]) => file.path === `${report.launch.stateDir}/${name}`);
       return materialize(file.path, state?.[2] ?? `Synthetic case artifact: ${item.id}\n`);
     }));
@@ -183,8 +189,10 @@ async function fullEvidenceFixture() {
   // This exercises payload closure, isolated run files, real Git inputs and bytes.
   expect((await verifyEvidence(root, candidatePath, reportPath)).status).toBe("passed");
   async function rebindTrace(contents = jsonl()) {
-    const item = report.cases.find(entry => entry.id === "shutdown-cleanup")!;
-    item.artifacts[1] = await materialize(report.launch.tracePath, contents);
+    const updated = await materialize(report.launch.tracePath, contents);
+    for (const item of report.cases) {
+      for (const file of item.artifacts) if (file.path === updated.path) Object.assign(file, updated);
+    }
     await writeReport();
   }
   return { root, report, candidatePath, reportPath, writeReport, materialize, trace, rebindTrace };
@@ -213,6 +221,54 @@ test("primary trace must be a bounded shutdown-cleanup artifact, not just a repo
   expect(() => validateBinding(candidate, report, HASH)).toThrow("launch.tracePath");
 });
 
+test("hardware case must reference the identical primary trace as shutdown", () => {
+  const { candidate, report } = fixture();
+  const item = report.cases.find(entry => entry.id === "hardware-live-and-missing")!;
+  const trace = item.artifacts.pop()!;
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("hardware-live-and-missing requires");
+  item.artifacts.push({ ...trace, path: trace.path.replace("launch-01", "launch-02") });
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("hardware-live-and-missing requires");
+  item.artifacts[1] = { ...trace, bytes: trace.bytes + 1 };
+  expect(() => validateBinding(candidate, report, HASH)).toThrow("conflicting file identity");
+});
+
+test("hardware case rejects zero or one sample even after rehashing", async () => {
+  const f = await fullEvidenceFixture();
+  const original = f.trace.samples;
+  for (const count of [0, 1]) {
+    f.trace.samples = original.slice(0, count);
+    await f.rebindTrace();
+    await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow("at least two samples");
+  }
+}, 30_000);
+
+test("hardware case checks every sample clock and usage field after rehashing", async () => {
+  const f = await fullEvidenceFixture();
+  const first = f.trace.samples[0]!, last = f.trace.samples[1]!;
+  const start = first.stats.timestamp;
+  const verify = () => verifyEvidence(f.root, f.candidatePath, f.reportPath);
+  for (const [index, patch, message] of [
+    [0, { timestamp: start - 1 }, "sample outside"], [1, { timestamp: last.stats.timestamp + 1 }, "sample outside"],
+    [1, { timestamp: start }, "strictly increasing"], [0, { timestamp: String(start) }, "stats.timestamp"],
+    [1, { run_time_seconds: -1 }, "run_time_seconds"], [0, { run_time_seconds: 2 }, "run_time_seconds"],
+    [1, { cpu_usage: "--" }, "cpu_usage"], [0, { gpu_usage: undefined }, "gpu_usage"],
+    [1, { memory_usage: false }, "memory_usage"],
+  ] as const) {
+    f.trace.samples = [first, last];
+    const event = f.trace.samples[index]!;
+    f.trace.samples[index] = { ...event, stats: Object.assign({}, event.stats, patch) };
+    await f.rebindTrace();
+    await expect(verify()).rejects.toThrow(message);
+  }
+  const middle = { ...first, stats: { ...first.stats, timestamp: start + 500 } };
+  f.trace.samples = [first, middle, last];
+  await f.rebindTrace();
+  expect((await verify()).status).toBe("passed");
+  f.trace.launch.recordedAtUnixMs = start + 1;
+  await f.rebindTrace();
+  await expect(verify()).rejects.toThrow("sample outside");
+}, 30_000);
+
 test("primary trace rejects mismatched PID, time and collector errors even after rehashing", async () => {
   const f = await fullEvidenceFixture();
   const verify = () => verifyEvidence(f.root, f.candidatePath, f.reportPath);
@@ -229,7 +285,7 @@ test("primary trace rejects mismatched PID, time and collector errors even after
     await f.rebindTrace();
     await expect(verify()).rejects.toThrow("outside report");
   }
-  f.trace.launch.recordedAtUnixMs = Date.parse(f.report.completedAt);
+  f.trace.launch.recordedAtUnixMs = Date.parse(f.report.startedAt);
   for (const key of ["result", "cleanup_error"] as const) {
     f.trace.stop[key] = "synthetic error";
     await f.rebindTrace();

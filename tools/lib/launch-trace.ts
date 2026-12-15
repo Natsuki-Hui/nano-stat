@@ -50,7 +50,7 @@ function observation(value: unknown, label: string): Observation {
   need(samePath(requested, canonical), `${label}: requested/canonical path differs or is redirected`);
   return { requested, canonical, error: null };
 }
-export function parseTrace(raw: ArrayBuffer): { launch: Launch; collector: Collector } {
+export function parseTrace(raw: ArrayBuffer, checkSample?: (stats: Obj, label: string) => void): { launch: Launch; collector: Collector } {
   need(raw.byteLength > 0 && new Uint8Array(raw)[raw.byteLength - 1] === 10, "trace must be complete JSONL ending in newline");
   // Keep a BOM visible to JSON.parse. JSONL is UTF-8, not a BOM-tolerant wrapper.
   const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
@@ -84,8 +84,10 @@ export function parseTrace(raw: ArrayBuffer): { launch: Launch; collector: Colle
       phase = 2;
     } else if (event.event === "sample") {
       need(phase === 2, "sample must follow collector-start and precede collector-stop");
-      exact(event, ["event", "stats"], "sample"); object(event.stats, "sample.stats");
-      // No inspection of hardware truth, ETW, game actions, or sample plausibility.
+      exact(event, ["event", "stats"], "sample");
+      const stats = object(event.stats, "sample.stats");
+      // Path-only preflight needs no sample policy. Avoid retaining all stats in memory.
+      checkSample?.(stats, `${label} sample.stats`);
     } else if (event.event === "collector-stop") {
       need(phase === 2, "collector-stop must be unique and follow collector-start");
       exact(event, ["event", "result", "cleanup_error"], "collector-stop");

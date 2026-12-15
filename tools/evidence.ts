@@ -189,6 +189,9 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
     const evidence = files(result.artifacts, `case ${id} artifacts`);
     for (const artifact of evidence) need(artifact.path.startsWith(`native-prototype/.runtime/${runId}/`), `artifact outside this run-id: ${artifact.path}`);
     if (id === "shutdown-cleanup") trace = evidence.find(file => file.path === tracePath);
+    if (id === "hardware-live-and-missing") {
+      need(evidence.some(file => file.path === tracePath), `case ${id} requires launch.tracePath: ${tracePath}`);
+    }
     const stateFile = REQUIRED_STATE_FILES.get(id);
     if (stateFile) {
       const required = `${stateDir}/${stateFile}`;
@@ -332,10 +335,25 @@ export function validateTrackedInputs(listing: string, inputs: FileIdentity[]): 
 // not proof of token elevation, the loaded image, or system-wide ETW cleanup.
 async function verifyPrimaryTrace(root: string, binding: Binding, appPath: string): Promise<void> {
   const { pid, startedAt, completedAt, trace } = binding.primary;
-  const { launch, collector } = parseTrace(await readIdentity(root, trace));
+  let count = 0, first = 0, last = -1, elapsed = 0;
+  const { launch, collector } = parseTrace(await readIdentity(root, trace), (stats, label) => {
+    const stamp = integer(stats.timestamp, `${label}.timestamp`, 0);
+    const seconds = integer(stats.run_time_seconds, `${label}.run_time_seconds`, 0);
+    need(stamp > last, `${label}.timestamp must be strictly increasing`);
+    // The native monotonic counter truncates to seconds; subsecond samples can tie.
+    need(seconds >= elapsed, `${label}.run_time_seconds moved backwards`);
+    for (const key of ["cpu_usage", "gpu_usage", "memory_usage"]) {
+      const value = stats[key];
+      need(value === null || Number.isFinite(value), `${label}.${key} must be a finite number or null`);
+    }
+    if (count === 0) first = stamp;
+    last = stamp; elapsed = seconds; count++;
+  });
   need(launch.pid === pid, "primary trace PID differs from launch.pid");
   need(launch.recordedAtUnixMs >= startedAt && launch.recordedAtUnixMs <= completedAt, "primary trace launch outside report time window");
   need(collector.result === null && collector.cleanupError === null, "primary trace collector-stop reports an error");
+  need(count >= 2, "primary trace requires at least two samples for hardware-live-and-missing");
+  need(first >= launch.recordedAtUnixMs && last <= completedAt, "primary trace sample outside launch-to-completion window");
   for (const [key, expected, kind] of [
     ["image", appPath, "file"], ["resources", dirname(appPath), "directory"],
     ["state", resolve(root, binding.stateDir), "directory"], ["trace", resolve(root, trace.path), "file"],

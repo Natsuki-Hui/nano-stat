@@ -206,7 +206,7 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 - **输入**：已确认的候选和硬件环境、真实日志、可安全取得的缺测环境；不为造缺测卸载驱动。
 - **操作**：观察硬件总览与至少多个采样周期；对 CPU/GPU/内存/显存/磁盘/网络/温度/功耗逐项比对原始样本与界面单位；记录缺桥、缺驱动、传感器不可用或采集错误的真实场景及恢复。缺测场景需另有受控环境授权，不改冻结 payload 伪造同候选。
 - **可观察通过标准**：实际数据新鲜且字段/单位一致；不可用数据为 `--`/`N/A`/明确缺测，不把未知变成 0% 健康绿色。bridge_started 仅说明创建子进程，presentmon_configured 仅说明配置资源，均不等于传感器就绪。无数据时基本概览/错误反馈仍可用，不冻结在旧正常数值。
-- **证据**：原始 sample 与 UI 同时段对照、硬件/驱动存在状态、错误与恢复时间线、缺测截图。预览不能替代。
+- **证据**：主实例原始 trace（与 `shutdown-cleanup` 共用同一份，至少两个采样周期）、sample 与 UI 同时段对照、硬件/驱动存在状态、错误与恢复时间线、缺测截图。其他场景的独立记录作为补充，不能拿预览或重启后的日志替代主实例原件。
 - **失败/blocked**：假正常/陈旧数值为 failed；无授权采集、桥来源未解封、缺测场景无法安全复现为 blocked。
 - **初始**：**not_run**。
 
@@ -410,7 +410,7 @@ tools/PresentMon-THIRD-PARTY.txt
 | launch.image | 实际运行 EXE 的绝对路径，realpath 必须等于 candidate app。 |
 | launch.resourceRoot | 绝对路径，realpath 必须等于候选 app 所在 assembled 目录。 |
 | launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。run-id 目录与 assembled 载荷目录不得相同或互相包含（大小写不敏感）：冻结载荷必须先于全新 run 目录存在，状态和日志也不能写入载荷。 |
-| launch.tracePath | 必填。主实例 GUI `--trace` 原件在本 run-id 内的仓库相对路径，例如 `native-prototype/.runtime/<runId>/primary/launch-01/samples.jsonl`；与 `shutdown-cleanup` 中对应 artifact 的路径逐字一致，不能占用两份状态原件的路径。 |
+| launch.tracePath | 必填。主实例 GUI `--trace` 原件在本 run-id 内的仓库相对路径，例如 `native-prototype/.runtime/<runId>/primary/launch-01/samples.jsonl`；`hardware-live-and-missing` 和 `shutdown-cleanup` 都必须列入该 artifact，路径逐字一致、长度及 SHA-256 相同，不能占用两份状态原件的路径。 |
 | environment.os / osBuild | 非空字符串，记录实际 OS/构建。 |
 | environment.sessionId | 大于等于 0 的 safe integer。 |
 | environment.gpus / games | 非空字符串数组；填写实际 GPU/游戏及必要版本，不以“fixture/unknown”充当真实覆盖。 |
@@ -428,7 +428,9 @@ cleanup 精确键：
 
 本轮全部进程退出、状态文件停止写入后，记录主状态目录两份原件的字节数和 SHA-256。门禁核对文件内容和路径隔离，不解析配置语义，也不证明重启后读回正确。日志、备份或仅在其他项列入原件均不能替代对应项的绑定。辅助实例状态与各阶段快照应另列为 artifacts，不会自动递归核验。
 
-主实例 trace 必须是完整 UTF-8 JSONL，末行有换行，最多 32 MiB，不能截取或拼接重启记录。门禁按 artifact 的字节数与 SHA-256 校验原件，再用[共用解析器](<../tools/lib/launch-trace.ts>)核对 `launch-paths` → `collector-start` → 零或多条 `sample` → `collector-stop`。前两条的 PID 必须等于 `launch.pid`，启动记录的毫秒时间须在 `[startedAt, completedAt]` 内，`collector-start.elevated` 必须为 `true`。映像、资源、状态与 trace 的请求和规范路径须对应候选及本轮文件系统对象。收尾的 `result`、`cleanup_error` 都必须是 `null`。缺少原件的旧报告不能沿用。
+主实例 trace 必须是完整 UTF-8 JSONL，末行有换行，最多 32 MiB，不能截取或拼接重启记录。门禁按 artifact 的字节数与 SHA-256 校验原件，再用[共用解析器](<../tools/lib/launch-trace.ts>)核对 `launch-paths` → `collector-start` → 至少两条 `sample` → `collector-stop`。前两条的 PID 必须等于 `launch.pid`，启动记录的毫秒时间须在 `[startedAt, completedAt]` 内，`collector-start.elevated` 必须为 `true`。映像、资源、状态与 trace 的请求和规范路径须对应候选及本轮文件系统对象。收尾的 `result`、`cleanup_error` 都必须是 `null`。缺少原件的旧报告不能沿用。
+
+完整门禁按[原生采样时钟](<../native/app/src/hardware/mod.rs#L158-L159>)核对每条 `sample.stats`：`timestamp` 为非负安全整数（Unix 毫秒），在启动记录时间至报告结束时间的闭区间内严格递增；`run_time_seconds` 为非负安全整数，不得倒退，亚秒采样允许相同。系统校时时若记录无法满足时间顺序，保留现场，另开新 run，不改写时间。`cpu_usage`、`gpu_usage`、`memory_usage` 必须存在且为有限数值或 `null`，不将缺测转换成零。独立目录预检只检查路径和事件结构，允许零采样。
 
 该检查只核对主实例的记录一致性。`cwd` 仅检查路径观察格式与请求/规范路径一致性，不证明工作目录独立。记录不认证真实 token、进程、采样有效性、操作时间线或系统 ETW 清理。独立目录预检仍只呈现收尾错误，不替代本门禁。
 
