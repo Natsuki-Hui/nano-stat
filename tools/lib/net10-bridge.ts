@@ -11,7 +11,7 @@ type Payload = FileIdentity & { role: string };
 // separately generated net10.0 lock. The product's net8.0 lock is not this input.
 export const NET10_LOCK = { path: "tools/lib/net10-bridge.lock.json", bytes: 14198,
   sha256: "515287f65de52ab682e31d3839de077ae0a796c898b661231b20f78f3bf924e5" } as const;
-const buildInputs = [
+export const NET10_BUILD_INPUTS = [
   NET10_LOCK,
   { path: "native/app/lhm-bridge/BridgeCore.cs", bytes: 14751,
     sha256: "ef687759960b0cf557389612fa73e29405f4d446897da06bdbdad150c84751b5" },
@@ -34,7 +34,7 @@ export const NET10_NOTICES = [
     sha256: "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20" },
 ] as const;
 
-function readInventory() {
+export function readInventory() {
   const raw = readFileSync(join(import.meta.dir, "net10-bridge-data.json"));
   if (new Bun.CryptoHasher("sha256").update(raw).digest("hex") !== manifestHash) {
     throw new Error("NET10 bridge reference manifest hash mismatch");
@@ -85,7 +85,7 @@ export function validateNet10BridgePayload(assembled: string, payload: readonly 
     }
   }
   if (inputs) {
-    for (const expectedInput of buildInputs) {
+    for (const expectedInput of NET10_BUILD_INPUTS) {
       const source = inputs.find(item => item.path === expectedInput.path);
       if (source?.bytes !== expectedInput.bytes || source.sha256.toLowerCase() !== expectedInput.sha256) {
         throw new Error(`NET10 bridge build input missing or changed: ${expectedInput.path}`);

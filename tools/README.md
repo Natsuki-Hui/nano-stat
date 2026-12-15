@@ -30,6 +30,14 @@ bun run native:test
 但携带多平台原生可选包；此处采用无依赖的 5.9.3，保持工具层最小。
 安装只还原本地 `node_modules` 并使用 Bun 正常缓存，不改全局配置或既有运行时 EXE。
 
+## 可选：离线构建 .NET 10 评审桥
+
+在干净的 Windows x64 本地 Git 检出中执行 `bun run bridge:build:offline`（无参数）。需要本机已审阅的 `C:\Program Files\dotnet\dotnet.exe`、SDK 10.0.405，以及用户 `.nuget/packages` 中完整的 [30 个归档](lib/net10-archives.json)。不自动安装或补下载，归档 SHA-256 与独立锁的 NuGet `contentHash` 分开核对。
+
+每次在 `native-prototype/.runtime/bridge-<UUID>/` 独占新建源码副本、包源、缓存、中间目录和输出。只复制三份 C#、项目及 [独立锁](lib/net10-bridge.lock.json)，不改产品默认项目或原锁。使用本地单源 locked restore 和 `publish --no-restore`，以路径映射构建 win-x64 自包含 .NET 10.0.16 JIT 桥。这里的离线指包还原策略，不是系统级断网保证。
+
+成功时 `receipt.json` 记录两个阶段、日志摘要、输入与还原记录摘要、203 文件清单和规范身份。可在同一提交下运行两次比对 `identity`（不是含时间与绝对路径的回执摘要）。相对 R20，只允许桥自身的 EXE、DLL、PDB 变化；这三项仍计入身份。失败时保留现场。工具不运行桥、不替换验收基准、不组装发行包，构建成功仍为 `release: blocked`。详见[候选对照](../docs/BRIDGE-NET10-CANDIDATE.md)。
+
 ## 可选：Windows x64 隔离重映射构建
 
 在干净的本地盘 Git 检出、已备好离线依赖和 MSVC/Windows SDK 的环境中执行：

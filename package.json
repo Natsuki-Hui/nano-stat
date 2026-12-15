@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "verify:assets": "bun tools/verify-assets.ts",
     "verify:evidence": "bun tools/evidence.ts",
+    "bridge:build:offline": "bun tools/build-bridge.ts",
     "native:build": "cargo build --release --locked --manifest-path native-prototype/Cargo.toml",
     "native:build:remapped": "bun tools/build-remapped.ts",
     "native:test": "cargo test --release --locked --manifest-path native-prototype/Cargo.toml"
