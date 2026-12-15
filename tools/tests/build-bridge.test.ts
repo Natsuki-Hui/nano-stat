@@ -77,13 +77,17 @@ for (const [run, dll, pdb, identity] of [
   ["R88", 44032, 36716, "32be0b38440dc70dd65c5c5622192ff49d6de237906cfa645dcfb0928ea69b40"],
   ["R89", 43520, 36512, "4c545af1e34876111113bedf013187d41f56c4f6e7304c56b8766243906ceb8c"],
   ["R90", 43520, 36512, "a676d63048a8558066f8d7082ee764668b9a9026cc336e54398c9122971d3b98"],
+  ["R92Partial", 44032, 36752, "0f168e4cc523866d395590d879a24941e70e76c3fc267b8910d0b1f25ca6f84e"],
 ] as const) {
   test(`review-only NET10 ${run} pins reproduce the recorded tree but cannot enter acceptance`, () => {
     const sizes = { "lhm-bridge.dll": dll, "lhm-bridge.exe": 162304, "lhm-bridge.pdb": pdb };
+    const differences: Partial<Record<keyof typeof sizes, string>> = REVIEW_ONLY_NET10[run];
     const rows = reference.map(row => {
       if (!Object.hasOwn(sizes, row.relative)) return row;
       const name = row.relative as keyof typeof sizes;
-      const sha256 = REVIEW_ONLY_NET10[run][name].toUpperCase();
+      const sha256 = differences[name]?.toUpperCase();
+      if (!sha256) return row;
+      expect(sha256).not.toBe(row.sha256);
       const file = { path: "candidate/assets/review.bin", role: "notice", bytes: sizes[name], sha256 };
       expect(() => validateNet10BridgePayload("candidate", [file])).toThrow(`review-only NET10 bridge output: ${file.path}`);
       return { ...row, bytes: sizes[name], sha256 };

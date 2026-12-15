@@ -7,9 +7,8 @@ import type { FileIdentity } from "../evidence.ts";
 const manifestHash = "1922efec7455c064978acc76feeed1f7c5d3d8304d7e3a9106f1622843976e45";
 type Payload = FileIdentity & { role: string };
 
-// Only the three changed files per rebuild. The two unchanged JSON files
-// still select R20. Never infer review status from shared dependencies.
-// See docs/BRIDGE-NET10-CANDIDATE.md for the three complete tree identities.
+// Only files different from R20. The first R92 replay already matched its EXE.
+// See docs/BRIDGE-NET10-CANDIDATE.md for the complete tree identities.
 export const REVIEW_ONLY_NET10 = {
   R88: {
     "lhm-bridge.dll": "198d838b8081794dbb09561175fc3aeb114c4511c4b71aca1db98e69666b6ca8",
@@ -25,6 +24,10 @@ export const REVIEW_ONLY_NET10 = {
     "lhm-bridge.dll": "67321c9f9f033a126ea1f8710e2670b0db80e786baa9aef3307618a77d320606",
     "lhm-bridge.exe": "846290f07eaec2e73c9cb1178b5e38a94ddf5ec331f16bbf4abbe9ef1ded5f9b",
     "lhm-bridge.pdb": "98499b4c7cbb9572bac70c2a5d608214e932cbb32cd4433a7a8f62b9b9f00742",
+  },
+  R92Partial: {
+    "lhm-bridge.dll": "81d11073e163501996b364174dfade97520cc133534fde62ee8d45e8b5db446f",
+    "lhm-bridge.pdb": "a3e97ce4c6093fc3834cd6c6846ffce3c4349c3f9141c4e11a9e6217bc51a471",
   },
 } as const;
 const reviewOnly = new Set<string>(Object.values(REVIEW_ONLY_NET10).flatMap(row => Object.values(row)));

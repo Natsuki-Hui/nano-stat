@@ -99,3 +99,18 @@ R87 将[独立锁原件副本](<../tools/lib/net10-bridge.lock.json>)纳入版�
 旧规则能借相同的 deps 和 runtimeconfig 识别完整重建树，却不能识别单独携带的重建文件。只读重算 R88 一份、R89 两份、R90 两份输出树，每树 203 文件，规范身份均与上文记录一致。[共用检查](../tools/lib/net10-bridge.ts)现在直接拒绝三轮变更的九个 SHA-256，不把评审桥加入验收基准。[回归测试](../tools/tests/build-bridge.test.ts)以 R20 的 200 个未变文件和每轮三项变化重算完整身份，防止录错摘要。
 
 以实际字节重算的五份完整清单（各补三条通知身份）和十五个单文件身份调用桥检查，20 次均命中评审拒绝。另对 R73 两份独立便携副本执行只读预检，各 220 文件，仍为 `content-verified`、`release=blocked`。没有启动程序、桥或执行硬件验收。
+
+## R92：重放历史编译元数据，逐字节复现 R20
+
+**同机第二次重建与 R20 的 203 个发布文件逐字节相同，合计 85,658,223 bytes。** PowerShell 独立核对了入库清单、R73 冻结载荷中的这 203 份实际文件及新输出，规范身份 SHA-256 均为 `C4DB44314ED471138CF2B7A633F2E2F8C4EFD02EF9C683D4575BC6F3E80099F5`。没有替换任何旧产物或改验收基准。
+
+工具检出为 `431dea65822a5ecab4b733d80fa275d3ef735e5e`。三份 C# 和项目由 `git cat-file blob` 读取 R20 的 `983c73a34be26d6623a86a5a0aa01b592ed23359`，独立锁取自工具检出。五项均核对封存摘要、当前文件和 R20 源副本。沿用 SDK 10.0.405、30 份固定归档和本地单源，两次各用全新缓存与输出。两次 locked restore 与 publish --no-restore 均退出 0；还原均有工作负载验证提示，未执行更新。
+
+| 本机实验 | 对照结果 | comparison.json SHA-256 |
+| --- | --- | --- |
+| [第一次脚本](<../native-prototype/.runtime/r92-compare-431dea6/replay.ts>)：SourceRevisionId 指定原源码提交，PathMap 映射到历史目录，保留 `final/obj` 布局 | [201/203](<../native-prototype/.runtime/r92-compare-431dea6/replay-3d255d45/comparison.json>)，EXE 已相同，仅 DLL、PDB 有差异 | `616bd7e0d16361bd6c39d44dade02a59b291c68797984b7e403c92a4a9538907` |
+| [第二次脚本](<../native-prototype/.runtime/r92-compare-431dea6/replay-sourcelink.ts>)：再固定 Source Link | [203/203](<../native-prototype/.runtime/r92-compare-431dea6/replay-c8e9a8b3/comparison.json>)，无差异 | `c524f82208bd88a4763c8779ec68cc5b9eaa342c1846d23b7efb1660f47b7699` |
+
+第一次的 PDB 除调试 ID 外，仅 Source Link URL 内的提交号与原件不同：SDK 自动取工具检出的 HEAD，而非指定的 SourceRevisionId。第二次用原源码提交和仓库根在新目录生成 168 字节的 Source Link JSON，先核对其 SHA-256 `69d9896e73f02e1e3d86666d805194fde15c9d9973d0a0e6849f30a2f5c193c5`，再以 `EnableSourceLink=false` 关闭自动生成、`SourceLink` 指向该文件。不修改编译后的字节。
+
+第一次仅有的两项差异已列入评审限制；第二次的文件身份与 R20 无法按内容区分。各补三条通知身份后，桥清单检查分别拒绝和匹配。内容匹配不能证明构建事件相同，也不授权使用新副本替换封存来源。历史调试信息包含本机绝对路径，未验证 Source Link URL 可访问性；常规离线命令仍映射至 `/_/bridge`，不重放历史身份。本次不证明跨机复现、许可闭合或运行通过。`release=blocked`。
