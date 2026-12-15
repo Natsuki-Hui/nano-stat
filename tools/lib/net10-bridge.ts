@@ -48,6 +48,46 @@ export const NET10_BUILD_INPUTS = [
     sha256: "ed63a5049ca6ab545997c9a9e1e665aebcaab01a05dd9173d98a6bf932621749" },
 ] as const;
 
+// Repository review evidence only, not payload requirements or license choices.
+export const NET10_REVIEW_INPUTS = [
+  { path: "native-prototype/licenses/net10-hostpack/REVIEW.json", bytes: 2231,
+    sha256: "728bd10342140dc43cfcfa4489dd1301199614acd8016e53636eb24329ff9c58" },
+  { path: "native-prototype/licenses/net10-hostpack/Microsoft.NETCore.App.Host.win-x64.nuspec", bytes: 1019,
+    sha256: "434eb7dd07e38c842fefc5b8c82185a91b1a20e4dc4487d87aa1e1646df1f67f" },
+  { path: "native-prototype/licenses/net10-dependencies/REVIEW.json", bytes: 33412,
+    sha256: "73bc62666ed4003d345bf861333c5b68f4727442f378026632f7df7380415aa3" },
+  { path: "native-prototype/licenses/net10-dependencies/MS-RESOURCES.json", bytes: 5521,
+    sha256: "819dfc71075bb4d70d741c0d2cc759f8a9de16ed6f88f1dbe014e38791ba2f4f" },
+  { path: "native-prototype/licenses/net10-dependencies/MONO-REVIEW.json", bytes: 9130,
+    sha256: "e2d1885579bc70e39ec8925be61afe5b790d4eefbc792456af2c84dae29aff78" },
+  { path: "native-prototype/licenses/net10-dependencies/MONO-GNU-REVIEW.json", bytes: 15705,
+    sha256: "f0471f4704e4ef402603e7b052f2dfa29b9fe1dad8ba29a6d2d6584d178acdc7" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/BlackSharp-MPL.txt", bytes: 16757,
+    sha256: "c6c0fb1ab8557f8a068689cdb4522bfd09e01b6cc853f5aa9aa3f7c141c2f67c" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-NOTICES.txt", bytes: 1142,
+    sha256: "88bfe8bcf6132ccd09e4a99e96df3d981346e9161def35577c28aa9aa4bbb1f9" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt", bytes: 16726,
+    sha256: "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/Info-ZIP-UnZip-5.50-LICENSE.txt", bytes: 3020,
+    sha256: "4d8fc3e48f9a5ee30144d6ec2465c238a3d54688183c41941a109d9c24dde9b9" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-MPL.txt", bytes: 16725,
+    sha256: "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/LibreHardwareMonitor-NOTICES.txt", bytes: 25905,
+    sha256: "a60d5ee62f4d700caff38566f42874d554b8b530437c72804fb28b958cfbda9b" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/Mono-PATENTS-at-5.8.0.127.txt", bytes: 2303,
+    sha256: "4d764e3d098f8aad23f70f29e34165c7836b7e1cc49ced2a73b175edb89e4891" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/Mono-Repository-LICENSE-at-5.8.0.127.txt", bytes: 73480,
+    sha256: "b9c18de6ef820b23a9e9db3bddc3820fb42a10bfd90006cd48235f9943827f71" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/dotnet-MIT.txt", bytes: 1115,
+    sha256: "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/dotnet-NOTICES.txt", bytes: 265585,
+    sha256: "4bef6a7e7b359869d751c9ff70274a80a0f626927afa5a0681583c1b1861267b" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/runtime-MIT.txt", bytes: 1116,
+    sha256: "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310" },
+  { path: "native-prototype/licenses/net10-dependencies/originals/runtime-NOTICES.txt", bytes: 76623,
+    sha256: "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54" },
+] as const;
+
 // Separate from the 203 publish outputs. See net10-hostpack/REVIEW.json and
 // the sealed runtime materials 0004 (HidSharp), 0052 and 0053 (.NET 10.0.16).
 export const NET10_NOTICES = [
@@ -112,14 +152,13 @@ export function validateNet10BridgePayload(assembled: string, payload: readonly 
     }
   }
   if (inputs) {
-    for (const expectedInput of NET10_BUILD_INPUTS) {
-      const source = inputs.find(item => item.path === expectedInput.path);
-      if (source?.bytes !== expectedInput.bytes || source.sha256.toLowerCase() !== expectedInput.sha256) {
-        throw new Error(`NET10 bridge build input missing or changed: ${expectedInput.path}`);
+    for (const [kind, required] of [["bridge build", NET10_BUILD_INPUTS], ["review", NET10_REVIEW_INPUTS]] as const) {
+      for (const expectedInput of required) {
+        const source = inputs.find(item => item.path === expectedInput.path);
+        if (source?.bytes !== expectedInput.bytes || source.sha256.toLowerCase() !== expectedInput.sha256) {
+          throw new Error(`NET10 ${kind} input missing or changed: ${expectedInput.path}`);
+        }
       }
-    }
-    if (!inputs.some(item => item.path === "native-prototype/licenses/net10-hostpack/REVIEW.json")) {
-      throw new Error("NET10 hostpack review missing in source inputs");
     }
     const manifest = inputs.find(file => file.path === "tools/lib/net10-bridge-data.json");
     if (manifest?.bytes !== manifestBytes || manifest.sha256.toLowerCase() !== manifestHash) {

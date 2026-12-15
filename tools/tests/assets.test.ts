@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { resolveContainedFile } from "../lib/paths.ts";
 import { verifyAssets, verifyBridgeLicenseSources, verifyFile, verifyLicenseSources } from "../verify-assets.ts";
+import { reviewPaths } from "./net10-review-fixture.ts";
 
 // Own only this freshly generated system-temp directory. Never use repository
 // assets as fixtures and never launch binaries, GUI, sensors, drivers or ETW.
@@ -225,16 +226,7 @@ describe("license source manifest", () => {
 });
 
 describe(".NET 10 review inputs (not packaged notices)", () => {
-  const files = [
-    "net10-hostpack/REVIEW.json", "net10-hostpack/Microsoft.NETCore.App.Host.win-x64.nuspec",
-    ...["REVIEW.json", "MS-RESOURCES.json", "MONO-REVIEW.json", "MONO-GNU-REVIEW.json"]
-      .map(name => `net10-dependencies/${name}`),
-    ...["BlackSharp-MPL", "DiskInfoToolkit-NOTICES", "DiskInfoToolkit-RAMSPDToolkit-MPL",
-      "Info-ZIP-UnZip-5.50-LICENSE", "LibreHardwareMonitor-MPL", "LibreHardwareMonitor-NOTICES",
-      "Mono-PATENTS-at-5.8.0.127", "Mono-Repository-LICENSE-at-5.8.0.127",
-      "dotnet-MIT", "dotnet-NOTICES", "runtime-MIT", "runtime-NOTICES"]
-      .map(name => `net10-dependencies/originals/${name}.txt`),
-  ].map(name => `native-prototype/licenses/${name}`);
+  const files = reviewPaths;
 
   test("reports each missing review input exactly once", async () => {
     const report = await verifyAssets(root);

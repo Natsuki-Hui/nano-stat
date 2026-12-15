@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { reviewPaths } from "./net10-review-fixture.ts";
 import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sameFileSystemIdentity, sha256, validateBinding,
   verifyFileSystemIdentity, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs, verifyEvidence,
   type FileSystemMetadata, type FileSystemMetadataReader } from "../evidence.ts";
@@ -473,7 +474,7 @@ function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): voi
     candidate.source.inputs.push(original);
     candidate.payload.push({ ...original, path: `candidate/${path}`, role: "notice" });
   }
-  candidate.source.inputs.push(originalMaterial("licenses/net10-hostpack/REVIEW.json"));
+  candidate.source.inputs.push(...reviewPaths.map(repositoryMaterial));
   candidate.source.inputs = candidate.source.inputs.filter(file => !bridgeBuildPaths.includes(file.path));
   candidate.source.inputs.push(...bridgeBuildPaths.map(repositoryMaterial));
   for (const { relative, sha256, bytes } of bridgeManifest) {
@@ -492,6 +493,25 @@ test("complete synthetic NET10 bridge inventory binds to the same candidate", ()
   addNet10Bridge(f.candidate);
   expect(bindMatchingReport(f).runId).toBe(f.report.runId);
 });
+for (const path of reviewPaths) {
+  test(`NET10 binds exact review material even with a matching report: ${path}`, () => {
+    const f = fixture();
+    addNet10Bridge(f.candidate);
+    const input = f.candidate.source.inputs.find(file => file.path === path)!;
+    const saved = { ...input };
+    const reason = `NET10 review input missing or changed: ${path}`;
+    input.sha256 = HASH;
+    expect(() => bindMatchingReport(f)).toThrow(reason);
+    input.sha256 = saved.sha256;
+    input.bytes++;
+    expect(() => bindMatchingReport(f)).toThrow(reason);
+    input.bytes = saved.bytes;
+    input.path = path.toUpperCase();
+    expect(() => bindMatchingReport(f)).toThrow(reason);
+    f.candidate.source.inputs = f.candidate.source.inputs.filter(file => file !== input);
+    expect(() => bindMatchingReport(f)).toThrow(reason);
+  });
+}
 for (const path of bridgeBuildPaths) {
   test(`NET10 published bridge requires the sealed build input: ${path}`, () => {
     const f = fixture();
@@ -548,7 +568,7 @@ test("NET10 rejects the actual 8.0.34 notice under the new name, and requires th
   expect(() => bindMatchingReport(f)).toThrow("NET10 notice missing or changed in payload");
   Object.assign(file, saved);
   f.candidate.source.inputs = f.candidate.source.inputs.filter(item => !item.path.endsWith("/net10-hostpack/REVIEW.json"));
-  expect(() => bindMatchingReport(f)).toThrow("NET10 hostpack review missing");
+  expect(() => bindMatchingReport(f)).toThrow("NET10 review input missing or changed: native-prototype/licenses/net10-hostpack/REVIEW.json");
 });
 test("NET10 bridge rejects a jointly omitted or substituted row", () => {
   const omitted = fixture();

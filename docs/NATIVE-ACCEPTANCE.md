@@ -391,7 +391,8 @@ tools/PresentMon-THIRD-PARTY.txt
 **已封存的 [.NET 10 隔离桥](<BRIDGE-NET10-CANDIDATE.md>)**：同候选门禁和独立便携预检都先核对[原始清单](<../tools/lib/net10-bridge-data.json>)的固定 SHA-256，清单损坏或缺失即失败。如果 payload 任意位置命中 `lhm-bridge.*` 五个发布输出（EXE、DLL、deps、runtimeconfig、PDB）之一的哈希，还要：
 
 - 逐一核对 `<assembled>` 下 **203 项**的相对路径、字节数和 SHA-256，包括 PDB。候选和观测同时漏列或替换也不通过。同候选门禁另要求 `source.inputs` 绑定清单的原始字节数和摘要。
-- 两种检查均核对载荷中的 HidSharp 许可、.NET 10.0.16 宿主包许可及第三方通知。同候选门禁另要求 `source.inputs` 绑定这三份原文、宿主包 `REVIEW.json`，以及[独立锁](<../tools/lib/net10-bridge.lock.json>)和 `native/app/lhm-bridge/` 下 `BridgeCore.cs`、`LhmHardware.cs`、`Program.cs`、`lhm-bridge.csproj`。这五份构建输入按封存路径、字节数及 SHA-256 检查，不能用产品的 .NET 8 锁替代，也不能沿用漏列独立锁的历史冻结清单。
+- 两种检查均核对载荷中的 HidSharp 许可、.NET 10.0.16 宿主包许可及第三方通知。同候选门禁另要求 `source.inputs` 绑定这三份原文，以及[独立锁](<../tools/lib/net10-bridge.lock.json>)和 `native/app/lhm-bridge/` 下 `BridgeCore.cs`、`LhmHardware.cs`、`Program.cs`、`lhm-bridge.csproj`。这五份构建输入按封存路径、字节数及 SHA-256 检查，不能用产品的 .NET 8 锁替代，也不能沿用漏列独立锁的历史冻结清单。
+- 同候选门禁还按[独立基准](<../tools/lib/net10-bridge.ts>)核对 `source.inputs` 中 18 份审查材料的逐字路径、字节数与 SHA-256。宿主包 `REVIEW.json` 和 nuspec、依赖的 4 份 JSON 与 12 份原件均为源码输入，不是新增随包文件。R73 的 18 项中 15 项相符，`MS-RESOURCES.json` 换行不同，缺少后来新增的 `MONO-GNU-REVIEW.json` 和 Info-ZIP 许可原件。保留历史清单，正式验收须重新冻结，不能补写旧清单或移用报告。
 - 拒绝清单外的标记副本，以及根目录额外的 `lhm-bridge.*`、DLL、EXE（主程序除外）、`*.deps.json`、`*.runtimeconfig.json` 和 `*.runtimeconfig.dev.json`。这不等于能识别任意外来文件的来源。
 
 **仅供评审的重建桥**：两种检查都拒绝 [R88–R90 的九个差异摘要和 R92 首次重建的两个差异摘要](<BRIDGE-NET10-CANDIDATE.md>)。命中任一个即拒绝，不依赖文件名、目录、角色或另外四个输出是否存在。R92 第二次重建与 R20 同字节，内容检查无法分辨两次构建事件，仍须核对冻结来源，不可移用验收。
