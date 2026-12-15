@@ -131,6 +131,10 @@ GNU 行表有 24 条 `strtok_r.c` 数字行记录（不去重），没有落在 
 
 ## 如何复核
 
+R96：在仓库根执行 `bun run verify:assets`。以 `dea7f6e` 的 Git 原件为基准，逐一核对 `net10-dependencies` 和 `net10-hostpack` 两目录的 20 份材料（不含 `.gitattributes`）。其中 2 份宿主通知已有摘要，宿主 `REVIEW.json` 从非空检查改为摘要检查，另补 17 项。缺失和内容替换都会逐项报错。检查不重新验证上游签名、源码等价或许可适用性。
+
+依赖目录的四份 JSON 固定为 LF；`originals/` 保留原字节。`MS-RESOURCES.json` 的 Git 原件为 5,521 字节（LF），R73 的 `source.inputs` 记录为 5,657 字节（CRLF）。在内存中转换换行后复算，长度和 SHA-256 均与 R73 记录吻合。新规则不接受换行替换，不改写历史清单。另按 R73 清单重读 220 个载荷文件，共 104,121,401 字节，长度和摘要逐一相符；这不是完整同候选验收。
+
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
 
 - [停写记录](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/stop-write.json>)绑定库存 810,571 字节，SHA-256 `67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618`。[证据索引](<../native-prototype/.runtime/net10-distribution-inputs-20261213-1953-f716c923/evidence-index.json>)覆盖 107 个文件、5,752,095 字节，另有索引本身和停写记录，共 109 个文件。

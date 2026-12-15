@@ -1,5 +1,8 @@
 .gitattributes text eol=lf
 REVIEW.json text eol=lf -filter -ident -working-tree-encoding
+MS-RESOURCES.json text eol=lf -filter -ident -working-tree-encoding
+MONO-REVIEW.json text eol=lf -filter -ident -working-tree-encoding
+MONO-GNU-REVIEW.json text eol=lf -filter -ident -working-tree-encoding
 originals/* -text -filter -ident -working-tree-encoding
 # Keep upstream whitespace; list only files with diff-whitespace exceptions.
 originals/LibreHardwareMonitor-NOTICES.txt whitespace=-blank-at-eol

@@ -224,6 +224,37 @@ describe("license source manifest", () => {
   });
 });
 
+describe(".NET 10 review inputs (not packaged notices)", () => {
+  const files = [
+    "net10-hostpack/REVIEW.json", "net10-hostpack/Microsoft.NETCore.App.Host.win-x64.nuspec",
+    ...["REVIEW.json", "MS-RESOURCES.json", "MONO-REVIEW.json", "MONO-GNU-REVIEW.json"]
+      .map(name => `net10-dependencies/${name}`),
+    ...["BlackSharp-MPL", "DiskInfoToolkit-NOTICES", "DiskInfoToolkit-RAMSPDToolkit-MPL",
+      "Info-ZIP-UnZip-5.50-LICENSE", "LibreHardwareMonitor-MPL", "LibreHardwareMonitor-NOTICES",
+      "Mono-PATENTS-at-5.8.0.127", "Mono-Repository-LICENSE-at-5.8.0.127",
+      "dotnet-MIT", "dotnet-NOTICES", "runtime-MIT", "runtime-NOTICES"]
+      .map(name => `net10-dependencies/originals/${name}.txt`),
+  ].map(name => `native-prototype/licenses/${name}`);
+
+  test("reports each missing review input exactly once", async () => {
+    const report = await verifyAssets(root);
+    const failed = report.checks.filter(item => !item.ok && files.includes(item.path));
+    expect(failed.map(item => item.path).sort()).toEqual([...files].sort());
+  });
+  test("rejects changed originals and substituted review records independently", async () => {
+    const fixture = await mkdtemp(path.join(temp, "net10-review-"));
+    for (const file of files) {
+      const target = path.join(fixture, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, file.endsWith(".json") ? '{"release":"approved"}' : "substituted");
+    }
+    const report = await verifyAssets(fixture);
+    const drift = report.checks.filter(item => !item.ok && item.error?.includes("SHA256 mismatch"));
+    expect(drift.map(item => item.path).sort()).toEqual([...files].sort());
+    expect(report.release).toBe("blocked");
+  });
+});
+
 describe("bridge license source manifest", () => {
   test("verifies every exact bridge-material file and recorded byte count", async () => {
     const { fixture } = await bridgeLicenseFixture();

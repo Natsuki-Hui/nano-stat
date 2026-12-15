@@ -136,6 +136,8 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 `verify:assets` 单独核对 [.NET 10 隔离锁](<lib/net10-bridge.lock.json>) 的 SHA-256。命中上述桥时，同候选门禁还要求 `source.inputs` 包含这份锁、三份 C# 源码和原项目文件，逐项比对封存长度和摘要。隔离锁不替换产品锁，独立便携预检不要求把构建输入复制到载荷。
 
+`verify:assets` 也按[独立摘要](<verify-assets.ts>)核对 .NET 10 依赖的 4 份审查索引、12 份原件，以及宿主包的审查记录与 nuspec。更新材料时须先核实来源，再单独更新摘要；不要从待验索引自动接受新值。这里只校验仓库文件，不读取历史 `.runtime`，不将这些审查材料列为随包通知。见[换行与旧候选的区别](<../docs/BRIDGE-NET10-DISTRIBUTION.md#如何复核>)。
+
 重建桥仅供评审。两种检查都拒绝[R88–R90 和 R92 第一次重建独有的十一个摘要](<lib/net10-bridge.ts>)，即使文件改名、单独出现或与完整 R20 桥混放。构建工具仍可按原规则生成并比对评审产物。此限制只识别已知字节，不能区分与 R20 同字节的历史重放，也不会自动登记新摘要。
 
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
