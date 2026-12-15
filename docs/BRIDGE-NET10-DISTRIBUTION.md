@@ -100,6 +100,20 @@ Mono 固定源码 tag 的仓库级 `LICENSE` 与 `PATENTS.TXT` 均已取得、�
 
 本地[检查脚本](<../native-prototype/.runtime/r93-mono-8ad0b3e/check.ps1>) SHA-256 `F9FD9889CAAAD063B7974985D2F58D34F379B60BEA7D7DDCABC261E6EC74EC14`；[回执](<../native-prototype/.runtime/r93-mono-8ad0b3e/assessment.json>) SHA-256 `493995C24AC30061CCED4121796376FF84E7E65B144B4DF9C91E9F7C3C0887EC`。两次运行的 JSON 文本一致。均在 Git 外，不是交付材料。Jenkins 46 与实际发布配方仍未闭合，`review: required`、`release: blocked`。
 
+### R94：GNU helper 的其余 54 个编译单元（2026-12-15）
+
+R73 的 `libMonoPosixHelper.dll` 在 R93 回执中共 75 个 DWARF 编译单元。除上述 21 个 support 单元外，[来源索引](../native-prototype/licenses/net10-dependencies/MONO-GNU-REVIEW.json)为另外 **30 + 22 + 2** 个单元列出同名候选源码，另有 6 份配方或许可参考。索引按 `https://raw.githubusercontent.com/{github[group]}/{path}` 定位上游原始字节，逐项记录长度和 SHA-256。`observed` 仅标出首个匹配的文字特征，不是许可证分类，也不覆盖头文件、生成文件或所有链接输入。
+
+| 候选来源 | 可复核的观察 | 仍需核实 |
+|---|---|---|
+| Mono eglib | 30 个单元名与 [Makefile.am](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/mono/eglib/Makefile.am#L5-L49) 中通用和 Windows C 文件集合一致。28 份匹配授权段开头，`gunicode-win32.c` 指向 MIT，`gutf8.c` 有 Novell、Xamarin 署名。 | [gunicode.c](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/mono/eglib/gunicode.c#L9-L16) 的 UTF-8 校验另指向 libxml2-2.6.26，不能只摘录本文件第一处版权。 |
+| MinGW-w64 v5.0.3 | 22 份中 17 份含 public domain 字样；[sqrt.c](https://github.com/mingw-w64/mingw-w64/blob/0d6c9b26b18eb201c8119c656c8b502bcc1ef09f/mingw-w64-crt/math/sqrt.c#L1-L28) 列 ZPL 2.1，[strtok_r.c](https://github.com/mingw-w64/mingw-w64/blob/0d6c9b26b18eb201c8119c656c8b502bcc1ef09f/mingw-w64-crt/stdio/strtok_r.c#L1-L33) 列 Softweyr 和 Regents 三项条件，两者都有二进制再分发条款。 | `cinitexe.c`、`dllmain.c`、`vasprintf.c` 未命中上述标记。须对照[根 COPYING](https://github.com/mingw-w64/mingw-w64/blob/0d6c9b26b18eb201c8119c656c8b502bcc1ef09f/COPYING#L1-L20) 和实际发行补丁，不能按整库公有领域处理。 |
+| GCC 6.4.0 | `libgcc/config/i386/cygwin.S` 和 `libgcc/libgcc2.c` 均写 GPLv3 或更高版本及 GCC Runtime Library Exception 3.1。 | [例外条款](https://github.com/gcc-mirror/gcc/blob/abaef5489e27672c45aa05f41ea7ed52f3fa2748/COPYING.RUNTIME#L53-L66) 附有编译过程等条件。编译器版本字符串不足以证明条件成立。 |
+
+GNU 行表有 24 条 `strtok_r.c` 数字行记录（不去重），没有落在 [eglib/gpath.c 的条件实现](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/mono/eglib/gpath.c#L164-L216) 第 164–216 行的记录。行表缺项不能证明代码未链接。DWARF 路径中的 `5.0.3-1`、`6.4.0-2` 也不能证明发行包与上游标签无差异。本节不外推到 MSVC helper。
+
+本地[索引脚本](../native-prototype/.runtime/r94-mono-9a62d09/inventory.ps1) SHA-256 `74170C71A461236B1B9660AFA7D3FFC8138F6267865FAF0EFC08700FD67977C0`。两次生成结果一致，60 项已按本地原件复算，索引 SHA-256（UTF-8 无 BOM，LF）`F0471F4704E4EF402603E7B052F2DFA29B9FE1DAD8BA29A6D2D6584D178ACDC7`。索引不是随包通知；仍缺 Jenkins 46 构件、发行补丁及逐文件适用性证据。`review: required`，`release: blocked`。
+
 ## 如何复核
 
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。

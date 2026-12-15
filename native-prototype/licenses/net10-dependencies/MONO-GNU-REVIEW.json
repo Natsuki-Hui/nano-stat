@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "review": "required",
+  "scope": "Candidate source leads only, not release clearance. Paths are GitHub repository-relative; observed markers are not license assignments.",
+  "file": "libMonoPosixHelper.dll",
+  "sha256": "B16F77C155A36559A44DA32E17E0BF63D899DB0BB48C6590BC8EBA7BB0FF87A8",
+  "candidateSha256": "EB1031A99FCF28C66973B253C37EF1D04304C12E2CBDA108391BFBBD96EB9FF7",
+  "unitReceiptSha256": "493995C24AC30061CCED4121796376FF84E7E65B144B4DF9C91E9F7C3C0887EC",
+  "github": {
+    "eglib": "mono/mono/1eac626536b401a5eb5352db1af8c35b4b825996",
+    "mingw": "mingw-w64/mingw-w64/0d6c9b26b18eb201c8119c656c8b502bcc1ef09f",
+    "gcc": "gcc-mirror/gcc/abaef5489e27672c45aa05f41ea7ed52f3fa2748"
+  },
+  "references": {
+    "mingw": "v5.0.3",
+    "gcc": "releases/gcc-6.4.0",
+    "eglib": "mono-5.8.0.127"
+  },
+  "units": {
+    "supportPreviouslyReviewed": 21,
+    "eglib": 30,
+    "mingw": 22,
+    "gcc": 2
+  },
+  "inputs": [
+    {
+      "group": "eglib",
+      "path": "mono/eglib/garray.c",
+      "role": "unit",
+      "bytes": 5293,
+      "sha256": "830A01E31A320C95A580DAEF3083A425A9B463E11CE215D26854EE8C0B5298F2",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gbytearray.c",
+      "role": "unit",
+      "bytes": 1738,
+      "sha256": "1A9BBDCE31C184309ADA4789442B6A663DEAE87C5D27C79BE4015F2A86B54FDD",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gerror.c",
+      "role": "unit",
+      "bytes": 2566,
+      "sha256": "BA55A2E1E5A3E513C48F512BD7A5733393643FF0519894B863409405D707B4C2",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/ghashtable.c",
+      "role": "unit",
+      "bytes": 14099,
+      "sha256": "645EE9E7B78CBB146BE343A9F34C1934CEA3F427C95917CF89C63E1679079C9F",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/giconv.c",
+      "role": "unit",
+      "bytes": 27360,
+      "sha256": "7BE7125523A36AD0BD3D3E09D2458FA385E7FD38DB03EBCF0915E7F1B7CBB114",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gmem.c",
+      "role": "unit",
+      "bytes": 3246,
+      "sha256": "80815A361133CCBDFAF6E1FFFCE3E86D6A3B571236D40D6BD7B07E8B459DF671",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/goutput.c",
+      "role": "unit",
+      "bytes": 6475,
+      "sha256": "B895CCAE5F22780795934D02D2D6358EABAF97C5CB87CC3786ECE87E207E41EA",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gqsort.c",
+      "role": "unit",
+      "bytes": 4713,
+      "sha256": "BA655C2D377E852F6A11CDA7F5D9DB244CB57BFDC08BD18AF66FF93BE4901F8C",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gstr.c",
+      "role": "unit",
+      "bytes": 20564,
+      "sha256": "3398B716C008DD8DB1EC654E34EAA7291A885A07F9A82EE86EBDE13A0E16D941",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gslist.c",
+      "role": "unit",
+      "bytes": 6538,
+      "sha256": "473A5994A31F6566FE57195C76965D9A461ADC030E4075171BF6BC59FA3D9A6F",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gstring.c",
+      "role": "unit",
+      "bytes": 5951,
+      "sha256": "E0E7863E9136D96F8F4F062790AACC0B2482BA7B39F5C09E2237AFAC0E97611B",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gptrarray.c",
+      "role": "unit",
+      "bytes": 4927,
+      "sha256": "C3256999B127B88462721509FC29A401C838ECC9F703CBA1073A7B0CC4912362",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/glist.c",
+      "role": "unit",
+      "bytes": 6055,
+      "sha256": "CB3DA37EC4C695C258478F01B6F2C825C46E66D7B60C98083B3256392B972284",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gqueue.c",
+      "role": "unit",
+      "bytes": 2483,
+      "sha256": "DEB32A06B8B5066F1C829133C4A3E2F6AAAE70A0D799580F3805FCAEBFE2133B",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gpath.c",
+      "role": "unit",
+      "bytes": 7855,
+      "sha256": "18CD1BB7D028BCA1F9F1DA20DD4C2D3A5C6BE57818E61DE0286DF20A56B6EF3C",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gshell.c",
+      "role": "unit",
+      "bytes": 6633,
+      "sha256": "8E68AC1FACAC594F54271B65FD363037EB8602980DFD85B6CD207B55BEF4A1C6",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gspawn.c",
+      "role": "unit",
+      "bytes": 12559,
+      "sha256": "C74B83377896A05E5E5C4779132D1C94D3AE338826A763D59EE42CE800F18E22",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gfile.c",
+      "role": "unit",
+      "bytes": 3750,
+      "sha256": "35AC561E450A1E8E0FC60C9F4CC7F0B87F795F8DFA0EE24BE6E55B180B55B35F",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gfile-posix.c",
+      "role": "unit",
+      "bytes": 4239,
+      "sha256": "65CC5A986A4840B11F3E42EEC438300912858B8C31D16857A9008029992F811A",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gpattern.c",
+      "role": "unit",
+      "bytes": 4983,
+      "sha256": "1FE99589FDBDC8EAD90903E5ECD0B0224F21D2B86476CFE25BC61B90DE0BCD9A",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gmarkup.c",
+      "role": "unit",
+      "bytes": 11183,
+      "sha256": "7A7AED73BE68E5D0610E3794E7D4300869F64C764C0CB304C683DC2C6D7BE26C",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gutf8.c",
+      "role": "unit",
+      "bytes": 7552,
+      "sha256": "CF5733E30F01CA721A5473BC23E67D2EEAB1E8E3B8E88566C98242BC36575E28",
+      "observed": "inspect-separately"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gunicode.c",
+      "role": "unit",
+      "bytes": 5994,
+      "sha256": "3F208CF1AA8FA1355EB47E4447E8FB2FD6AFFEC423FDB93D4028B0B3C903A3A6",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gdate-win32.c",
+      "role": "unit",
+      "bytes": 1542,
+      "sha256": "2BCB1FA32ED89FFE24D36976B458F1755B7C594C9CBDF7EE6CDE8773D52C9C8F",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gdir-win32.c",
+      "role": "unit",
+      "bytes": 3624,
+      "sha256": "D83C6A86E4A4FB103341013CE9CABBC9384F94BD98315B812D1831FE04D32E8E",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gfile-win32.c",
+      "role": "unit",
+      "bytes": 3640,
+      "sha256": "2950EA14DD592A7216CED50E7619CEF872E6055690C7EB53A267FB3560ACF242",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gmisc-win32.c",
+      "role": "unit",
+      "bytes": 4880,
+      "sha256": "DB94BE5416260092AF1680B54F60424F5072E31169D4D27B9313229FF1A80433",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gmodule-win32.c",
+      "role": "unit",
+      "bytes": 4796,
+      "sha256": "1C9D139468A353377DCF832619B7E41A33A89A6BD09B12BB303E40A544702D99",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gtimer-win32.c",
+      "role": "unit",
+      "bytes": 2228,
+      "sha256": "C6C6E072B2A149B2119F140E91B1B3A95352BAA14A7FF1E11B5F6A19CDFE006B",
+      "observed": "permission-paragraph"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/gunicode-win32.c",
+      "role": "unit",
+      "bytes": 941,
+      "sha256": "5E652E07BDF3023BF69F44373609C0ADD68D1BEB9450A84A09D726B709C5A9BC",
+      "observed": "MIT-reference"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/crtdll.c",
+      "role": "unit",
+      "bytes": 5571,
+      "sha256": "BDDDC0107B388CFA7C26ADEA69B8F51DB9BFD80EC1C9544FD57001E220EDCABC",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/atonexit.c",
+      "role": "unit",
+      "bytes": 1515,
+      "sha256": "3485C86E2A1B23995C1E97FB0E65428ED5CEF0378ED60BF3244ABA08960F3157",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/gccmain.c",
+      "role": "unit",
+      "bytes": 1065,
+      "sha256": "58E42FA2FEE5D1E7CF8AC01DD484AF28F9B415CECB27BD627D8B4B8F84A8B796",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/natstart.c",
+      "role": "unit",
+      "bytes": 481,
+      "sha256": "197B8226A8E4ACE93C5AB03C58D68ABD9C2721BD9D4CC66C9276C02848BA0816",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/gs_support.c",
+      "role": "unit",
+      "bytes": 4425,
+      "sha256": "C7969355C04CAAD795390CC4690532B2CE54B3EA52460032E9F97DBCFE607992",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/tlssup.c",
+      "role": "unit",
+      "bytes": 4529,
+      "sha256": "4DEE997BBF020C2028E1D47786E3292006BA3F4A859559E44196738C4CDF4784",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/cinitexe.c",
+      "role": "unit",
+      "bytes": 350,
+      "sha256": "C975B8637ED7ACBD6186D1D3BFC0783217B7DCFED51F20D1CCD8429FA508A335",
+      "observed": "inspect-separately"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/mingw_helpers.c",
+      "role": "unit",
+      "bytes": 640,
+      "sha256": "8B5EAFEE290B643B75A192B7C57892915FD817A52AEF6E14ECE7D8784E84E407",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/pseudo-reloc.c",
+      "role": "unit",
+      "bytes": 14846,
+      "sha256": "C7201A1F773C31DFC98248167B3C44BBD308C14E96DF79A44ADB5CE1F1C6B250",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/crt_handler.c",
+      "role": "unit",
+      "bytes": 8436,
+      "sha256": "4F306F084659B5F44205EAD0E088C44DC1E3799752A0CAD576B6106ABF13BA8D",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/tlsthrd.c",
+      "role": "unit",
+      "bytes": 3663,
+      "sha256": "122A47E66AEBF14B1ABFD8FB90D2569FB38FFCEF49E2F989D6077A11CD3DE2F5",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/tlsmcrt.c",
+      "role": "unit",
+      "bytes": 462,
+      "sha256": "1554046BFE714940C397BDA91FE9B6E3D460504CAD650D37EB7853F34F75138F",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/pseudo-reloc-list.c",
+      "role": "unit",
+      "bytes": 301,
+      "sha256": "853116D1BA135EA499714152BE5705C72678A86FBD9BD5B90469B0AD51AB8ACC",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/pesect.c",
+      "role": "unit",
+      "bytes": 5774,
+      "sha256": "A5B02539FF0F2BAD83FB169471A545FC5C78ABD9D4043CB33254ED671488ADF0",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/CRT_fp10.c",
+      "role": "unit",
+      "bytes": 605,
+      "sha256": "AB33628A947BF092994188885305345C46D5CEAA9492FC5FE834F1D7199BBA79",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/dllentry.c",
+      "role": "unit",
+      "bytes": 495,
+      "sha256": "AFC7D6747C0839EDD23D52629873C05A36BA5DA38FE2C3B5A7A9DF1A42FF7914",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/dllmain.c",
+      "role": "unit",
+      "bytes": 222,
+      "sha256": "4942786B99F4A983AE7739AD95496FC8B2810211CC00DCCD81D3707D315360F9",
+      "observed": "inspect-separately"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/math/sqrt.c",
+      "role": "unit",
+      "bytes": 2323,
+      "sha256": "51FA793F98E689EBEB97475AC716B37F8598A634FCFF579B2C5CDA2A2A693C98",
+      "observed": "ZPL-2.1-heading"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/stdio/strtok_r.c",
+      "role": "unit",
+      "bytes": 3212,
+      "sha256": "0E488C63AC9422DE85785936B37333218BEE701EB549460948B46A1B0B29F73E",
+      "observed": "Softweyr-and-Regents-notice"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/stdio/vasprintf.c",
+      "role": "unit",
+      "bytes": 562,
+      "sha256": "CCFBB98F8ADA023399F78F1690923C57E77E6540F04A16555F89532239329B48",
+      "observed": "inspect-separately"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/stdio/vsnprintf.c",
+      "role": "unit",
+      "bytes": 404,
+      "sha256": "89073B0A2D57852BC0ED02E6C84B2A53C368661EB858D843E0DDDD5EFE181DFA",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "mingw",
+      "path": "mingw-w64-crt/crt/merr.c",
+      "role": "unit",
+      "bytes": 1566,
+      "sha256": "7BC780045F8A2EE3B722C332B75AD73F893EB263A7A77976DD385705FC4852DC",
+      "observed": "public-domain-statement"
+    },
+    {
+      "group": "gcc",
+      "path": "libgcc/config/i386/cygwin.S",
+      "role": "unit",
+      "bytes": 5683,
+      "sha256": "A2198F3EC2C3C2072CEB46144529D6A53B11746AB0C3CEEA33A3ACCA52F7A89F",
+      "observed": "GCC-exception-reference"
+    },
+    {
+      "group": "gcc",
+      "path": "libgcc/libgcc2.c",
+      "role": "unit",
+      "bytes": 52111,
+      "sha256": "A487AD1FCC2D5B397BFC72A151865FFBECD19B218002DAB49F64601CCD73D106",
+      "observed": "GCC-exception-reference"
+    },
+    {
+      "group": "eglib",
+      "path": "mono/eglib/Makefile.am",
+      "role": "reference",
+      "bytes": 1160,
+      "sha256": "1A7E171B90EA8DD8695A14DCBD9755DEFDD52E80D09B420F549851C8D6AB5DDA",
+      "observed": "reference"
+    },
+    {
+      "group": "mingw",
+      "path": "COPYING",
+      "role": "reference",
+      "bytes": 2326,
+      "sha256": "99A69660981156C21336FDB5661F89341B013C94E4BF9E1C7467B4745718397F",
+      "observed": "reference"
+    },
+    {
+      "group": "mingw",
+      "path": "DISCLAIMER",
+      "role": "reference",
+      "bytes": 2245,
+      "sha256": "039ED6B4F31BB7FB97E733170B58CC435335352E4745734FCFD113877FDAF340",
+      "observed": "reference"
+    },
+    {
+      "group": "mingw",
+      "path": "DISCLAIMER.PD",
+      "role": "reference",
+      "bytes": 454,
+      "sha256": "87F33608570312A0F2A9745EDCB2527275DF813B13982E8C3B3F893D88A4141A",
+      "observed": "reference"
+    },
+    {
+      "group": "gcc",
+      "path": "COPYING3",
+      "role": "reference",
+      "bytes": 35147,
+      "sha256": "8CEB4B9EE5ADEDDE47B31E975C1D90C73AD27B6B165A1DCD80C7C545EB65B903",
+      "observed": "reference"
+    },
+    {
+      "group": "gcc",
+      "path": "COPYING.RUNTIME",
+      "role": "reference",
+      "bytes": 3324,
+      "sha256": "9D6B43CE4D8DE0C878BF16B54D8E7A10D9BD42B75178153E3AF6A815BDC90F74",
+      "observed": "reference"
+    }
+  ]
+}
