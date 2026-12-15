@@ -455,10 +455,15 @@ const noticePaths = [
   "licenses/net10-hostpack/LICENSE.TXT",
   "licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT",
 ];
-function originalMaterial(relative: string) {
-  const path = `native-prototype/${relative}`;
+const net10Lock = "tools/lib/net10-bridge.lock.json";
+const bridgeBuildPaths = [net10Lock, ...["BridgeCore.cs", "LhmHardware.cs", "Program.cs", "lhm-bridge.csproj"]
+  .map(name => `native/app/lhm-bridge/${name}`)];
+function repositoryMaterial(path: string) {
   const raw = readFileSync(join(import.meta.dir, "../..", path));
   return { path, bytes: raw.byteLength, sha256: new Bun.CryptoHasher("sha256").update(raw).digest("hex") };
+}
+function originalMaterial(relative: string) {
+  return repositoryMaterial(`native-prototype/${relative}`);
 }
 function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): void {
   candidate.payload = candidate.payload.filter(file => file.role !== "bridge" && !noticePaths.some(path => file.path === `candidate/${path}`));
@@ -469,6 +474,8 @@ function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): voi
     candidate.payload.push({ ...original, path: `candidate/${path}`, role: "notice" });
   }
   candidate.source.inputs.push(originalMaterial("licenses/net10-hostpack/REVIEW.json"));
+  candidate.source.inputs = candidate.source.inputs.filter(file => !bridgeBuildPaths.includes(file.path));
+  candidate.source.inputs.push(...bridgeBuildPaths.map(repositoryMaterial));
   for (const { relative, sha256, bytes } of bridgeManifest) {
     candidate.payload.push({ path: `candidate/${relative}`, sha256, bytes, role: relative === "lhm-bridge.exe" ? "bridge" : "resource" });
   }
@@ -484,6 +491,29 @@ test("complete synthetic NET10 bridge inventory binds to the same candidate", ()
   const f = fixture();
   addNet10Bridge(f.candidate);
   expect(bindMatchingReport(f).runId).toBe(f.report.runId);
+});
+for (const path of bridgeBuildPaths) {
+  test(`NET10 published bridge requires the sealed build input: ${path}`, () => {
+    const f = fixture();
+    addNet10Bridge(f.candidate);
+    const input = f.candidate.source.inputs.find(file => file.path === path)!;
+    const saved = { ...input };
+    input.sha256 = HASH;
+    expect(() => bindMatchingReport(f)).toThrow(`NET10 bridge build input missing or changed: ${path}`);
+    input.sha256 = saved.sha256;
+    input.bytes++;
+    expect(() => bindMatchingReport(f)).toThrow(`NET10 bridge build input missing or changed: ${path}`);
+    f.candidate.source.inputs = f.candidate.source.inputs.filter(file => file !== input);
+    expect(() => bindMatchingReport(f)).toThrow(path);
+  });
+}
+test("NET10 published bridge rejects the product AOT lock under the isolated lock name", () => {
+  const f = fixture();
+  addNet10Bridge(f.candidate);
+  const old = repositoryMaterial("native/app/lhm-bridge/packages.lock.json");
+  const input = f.candidate.source.inputs.find(file => file.path === net10Lock)!;
+  Object.assign(input, { ...old, path: net10Lock });
+  expect(() => bindMatchingReport(f)).toThrow(`NET10 bridge build input missing or changed: ${net10Lock}`);
 });
 for (const path of noticePaths) {
   test(`NET10 binds both copies of ${path} even when the report agrees`, () => {

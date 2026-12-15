@@ -7,6 +7,22 @@ import type { FileIdentity } from "../evidence.ts";
 const manifestHash = "1922efec7455c064978acc76feeed1f7c5d3d8304d7e3a9106f1622843976e45";
 type Payload = FileIdentity & { role: string };
 
+// Isolated R20 publish: unchanged source/project, CLI profile overrides and a
+// separately generated net10.0 lock. The product's net8.0 lock is not this input.
+export const NET10_LOCK = { path: "tools/lib/net10-bridge.lock.json", bytes: 14198,
+  sha256: "515287f65de52ab682e31d3839de077ae0a796c898b661231b20f78f3bf924e5" } as const;
+const buildInputs = [
+  NET10_LOCK,
+  { path: "native/app/lhm-bridge/BridgeCore.cs", bytes: 14751,
+    sha256: "ef687759960b0cf557389612fa73e29405f4d446897da06bdbdad150c84751b5" },
+  { path: "native/app/lhm-bridge/LhmHardware.cs", bytes: 3119,
+    sha256: "35b6581fe22a24ce66c4c1145682f7dac3ac686296135ee2562417a5542cf419" },
+  { path: "native/app/lhm-bridge/Program.cs", bytes: 1650,
+    sha256: "6c09f81886b4ce20ff39b67951c4c7d83c767bacec9f8b6b653a53ed012f0543" },
+  { path: "native/app/lhm-bridge/lhm-bridge.csproj", bytes: 1368,
+    sha256: "ed63a5049ca6ab545997c9a9e1e665aebcaab01a05dd9173d98a6bf932621749" },
+] as const;
+
 // Separate from the 203 publish outputs. See net10-hostpack/REVIEW.json and
 // the sealed runtime materials 0004 (HidSharp), 0052 and 0053 (.NET 10.0.16).
 export const NET10_NOTICES = [
@@ -69,6 +85,12 @@ export function validateNet10BridgePayload(assembled: string, payload: readonly 
     }
   }
   if (inputs) {
+    for (const expectedInput of buildInputs) {
+      const source = inputs.find(item => item.path === expectedInput.path);
+      if (source?.bytes !== expectedInput.bytes || source.sha256.toLowerCase() !== expectedInput.sha256) {
+        throw new Error(`NET10 bridge build input missing or changed: ${expectedInput.path}`);
+      }
+    }
     if (!inputs.some(item => item.path === "native-prototype/licenses/net10-hostpack/REVIEW.json")) {
       throw new Error("NET10 hostpack review missing in source inputs");
     }

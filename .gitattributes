@@ -12,5 +12,11 @@
 /native-prototype/assets/app.manifest text eol=lf
 # The sealed publish inventory is hashed as original CRLF bytes.
 /tools/lib/net10-bridge-data.json -text whitespace=cr-at-eol
+# Preserve the isolated restore lock and the exact four LF build inputs.
+/tools/lib/net10-bridge.lock.json -text whitespace=cr-at-eol
+/native/app/lhm-bridge/BridgeCore.cs text eol=lf
+/native/app/lhm-bridge/LhmHardware.cs text eol=lf
+/native/app/lhm-bridge/Program.cs text eol=lf
+/native/app/lhm-bridge/lhm-bridge.csproj text eol=lf
 # Cached bridge license/source records are verified against exact byte hashes.
 /native-prototype/licenses/bridge-materials/** -text

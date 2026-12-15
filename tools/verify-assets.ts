@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveContainedFile } from "./lib/paths.ts";
-import { NET10_NOTICES } from "./lib/net10-bridge.ts";
+import { NET10_LOCK, NET10_NOTICES } from "./lib/net10-bridge.ts";
 
 // Existing binaries are immutable inputs, NOT evidence of source equivalence.
 const EXECUTABLE_HASHES = {
@@ -210,6 +210,7 @@ export async function verifyAssets(root: string): Promise<{
   } catch (error) {
     checks.push({ path: BRIDGE_SOURCES_FILE, ok: false, error: error instanceof Error ? error.message : String(error) });
   }
+  await check(NET10_LOCK.path, NET10_LOCK.sha256);
   for (const notice of NET10_NOTICES) await check(`native-prototype/${notice.path}`, notice.sha256);
   return {
     ok: checks.every((item) => item.ok),

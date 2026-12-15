@@ -126,6 +126,8 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 同候选门禁和独立便携预检均需随工具保留[原始清单](<lib/net10-bridge-data.json>)的 CRLF 字节。命中已封存 .NET 10 桥五个专属输出中的任一 SHA-256 时，两者都按清单核对全部 203 个文件（含 PDB），再按[独立基准](<lib/net10-bridge.ts>)核对 HidSharp 和 10.0.16 宿主包共三份原文的路径、长度与 SHA-256。同候选门禁还要求 `source.inputs` 绑定清单、三份原文及宿主包 `REVIEW.json`。旧桥共享的依赖 DLL 不触发此检查。预检不认证来源、运行或发布许可。
 
+`verify:assets` 单独核对 [.NET 10 隔离锁](<lib/net10-bridge.lock.json>) 的 SHA-256。命中上述桥时，同候选门禁还要求 `source.inputs` 包含这份锁、三份 C# 源码和原项目文件，逐项比对封存长度和摘要。隔离锁不替换产品锁，独立便携预检不要求把构建输入复制到载荷。
+
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
 
 ```powershell

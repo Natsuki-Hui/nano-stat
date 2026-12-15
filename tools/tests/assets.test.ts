@@ -101,6 +101,7 @@ describe("read-only asset verification", () => {
     expect(report.release).toBe("blocked");
     expect(report.checks.every((item) => !item.ok)).toBe(true);
     expect(report.checks.some((item) => item.path === "native/app/lhm-bridge.exe")).toBe(true);
+    expect(report.checks.some((item) => item.path === "tools/lib/net10-bridge.lock.json")).toBe(true);
   });
 });
 

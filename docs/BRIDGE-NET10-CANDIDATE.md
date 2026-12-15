@@ -18,6 +18,8 @@
 
 [新锁](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/src/packages.lock.json>) **14,198 bytes / SHA-256 `515287F65DE52AB682E31D3839DE077AE0A796C898B661231B20F78F3BF924E5`**，生成备份、locked restore、publish及最终封存后均一致。[产品原锁](<../native/app/lhm-bridge/packages.lock.json>)与所有.NET8对照锁不动。
 
+R87 将[独立锁原件副本](<../tools/lib/net10-bridge.lock.json>)纳入版本控制，保留 CRLF；三份 C# 与项目文件固定 LF，与封存副本逐字节一致。独立锁只用于核验及新隔离副本的锁定还原，不覆盖产品锁，不放入运行载荷。上述 CLI 覆盖仍是必要条件，不能只靠换锁切换目标框架。R87 未重新构建或运行桥。
+
 [逐target对照](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/net8-net10-lock-comparison.json>)中，46个共同target包项（两个target各23项）的版本/contentHash不变，LHM仍为0.9.6。每target新增 **System.IO.FileSystem.AccessControl 5.0.0**，移除 **System.Threading.AccessControl 10.0.3**，来自LHM包的net10依赖组，不是无关包升级；不能据共同包身份声称所有依赖字段或加载字节都不变。
 
 实际[assets](<../native-prototype/.runtime/jit-net10-candidate-20261213-184650-c84e217a/final/obj/project.assets.json>)使用 `ref/net10.0/LibreHardwareMonitorLib.dll` 编译，运行资产是 `runtimes/win-x64/lib/net10.0/LibreHardwareMonitorLib.dll`；根代理核对发布DLL与该包内资产hash一致。其它包也可选择新的TFM资产；**同一nupkg版本/contentHash不等于相同DLL、native probing或实际运行语义**。
