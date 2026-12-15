@@ -72,3 +72,11 @@ R87 将[独立锁原件副本](<../tools/lib/net10-bridge.lock.json>)纳入版�
 [只读对照脚本](<../native-prototype/.runtime/r88-net10-1b3d34e/compare.ps1>)在内存中仅替换旧 EXE 的 UTF-16 产品版本串（提交号从 `983c73a` 到 `1b3d34e`），即可与新 EXE 完全匹配。DLL 做同一比较仍不同，且含本机构建目录；PDB 缩小 36 bytes。未证明 DLL/PDB 的全部差异原因或运行等价性。
 
 以两次实际产物的文件身份分别补上三条通知基准调用 `validateNet10BridgePayload`，R20 通过，R88 因相同的 deps/runtimeconfig 触发旧清单并报 `NET10 bridge identity mismatch: lhm-bridge.dll`。此处只测桥清单函数。保留原门禁、原候选与产品锁，不执行任何桥，不移用验收或许可结论。`release=blocked`。
+
+## R89：同提交、不同目录的双构建对照
+
+在 `79a68390191d079e275906d4c37c4fe127b81925` 上，用 [隔离构建脚本](<../native-prototype/.runtime/r89-map-79a6839/build-02.ps1>) 分别在 `a2` 和 `second-longer-root-2` 中构建。两份副本各有独立源码、锁、包源、空缓存和输出。沿用 R88 SDK 10.0.405 与 30 份本地归档（核对原始 SHA-256），还原和编译显式传入 `-p:Deterministic=true` 和 `-p:PathMap=<本次副本绝对根>=/_/bridge`，不覆盖提交号。两次 locked restore 和两次 publish --no-restore 均退出 0，均为 0 警告、0 错误。早期脚本的大小写同名变量冲突及已占目录拒绝均在还原前发生，旧目录未复用。
+
+- [Bun 比对脚本](<../native-prototype/.runtime/r89-map-79a6839/compare.ts>)直接比较两树的文件名和原始字节。**203/203 完全相同**，各 85,657,471 bytes。按 R20 顺序的规范身份 SHA-256 `4C545AF1E34876111113BEDF013187D41F56C4F6E7304C56B8766243906CEB8C`。[本机回执](<../native-prototype/.runtime/r89-map-79a6839/comparison.json>) SHA-256 `EE3534EB510AFF2AB3974420999C2CC4130ACE6CE9409684D3AB8D5B02E1C651`。
+- 另用 PEReader 和 Portable PDB 元数据只读核对：R88 的 DLL CodeView 路径和 17 条文档路径带本机构建目录；本次两份 DLL 均指向 `/_/bridge/obj/Release/net10.0/win-x64/lhm-bridge.pdb`，两份 PDB 的 17 条文档路径均以 `/_/bridge/` 开头。五个 `lhm-bridge.*` 文件中未找到本仓库根路径的 UTF-8 或 UTF-16LE 原串（正、反斜杠）。不据此推断所有依赖或日志均不含本机信息。
+- 与 R20 仍有 EXE、DLL、PDB 三项不同。旧清单函数按预期拒绝新输出；未替换基线。本次仅证明同机、同提交、同 SDK 和相同输入下这两份不同目录的输出一致，不证明跨机器或跨提交可复现。未运行产品或桥，未变更默认项目与产品锁，`release=blocked`。
