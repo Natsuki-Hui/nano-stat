@@ -84,6 +84,22 @@ NuGet package repository signature 验证成功，不等于上游作者对每个
 
 Mono 固定源码 tag 的仓库级 `LICENSE` 与 `PATENTS.TXT` 均已取得、按 Git blob 核对并保留原始字节；另保存 NuGet Catalog `published` 日期对应的历史 LICENSE。仓库 LICENSE 开头概述 runtime/class libraries 一般适用 MIT，同时列举 BSD 和其他组件；这提供了更具体的审查方向，但仓库汇编本身不能完成三个部署二进制逐一映射、NOTICE/署名适用范围或分发义务判断。PATENTS.TXT 是单独的专利承诺，不是软件许可。`MONO-REVIEW.json` 和 29 条原库存均保留 `review: required`；不选择许可，不解除发行阻塞。
 
+### R93：R73 两个 helper 的构建与署名线索（2026-12-15）
+
+对 R73 `run-01/assembled` 的三份文件逐一复算，与已固定的 NuGet 原包中唯一对应的 win-x64 成员及 `MONO-REVIEW.json` 三方 SHA-256 相同。以下比较使用配方指定的 [Mono 5.8.0.127 提交](https://github.com/mono/mono/tree/1eac626536b401a5eb5352db1af8c35b4b825996)，不是按发布日期估计的 `12cbe9a`。源码按固定提交从 raw.githubusercontent.com 读取，19 个文件均记录长度、SHA-256 和本地计算的 Git blob；GitHub Contents API 限流，未独立核对整棵 Git 树。
+
+| R73 成员 | 可复核的观察 | 不能据此推出 |
+|---|---|---|
+| `Mono.Posix.NETStandard.dll` | PE 元数据版本 `1.0.0.0`，MVID 与原记录一致，有一个名为 `Locale` 的类型。[托管项目](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/mcs/class/Mono.Posix/Mono.Posix.NETStandard-netstandard_2_0.csproj#L26-L33)包含 `Assembly` 目录及 `mcs/build/common/Locale.cs`，排除 `CdeclFunction.cs`；`AssemblyInfo.cs` 与 `Locale.cs` 均保留 Ximian、Novell 署名及许可段。 | 这两份源文件不能覆盖所有通配输入，也没有从 DLL 取得独立 PDB。 |
+| `MonoPosixHelper.dll` | `dumpbin /exports` 与 `objdump -p` 的具名导出集合一致，与 [MSVC 定义](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/msvc/monoposixhelper.def) **133/133** 完全同名，无额外名称。[工程](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/msvc/monoposixhelper.vcxproj#L193-L232)列入 `eglib.lib`、zlib 和 5 个 minizip C 文件。 | 导出名不证明实现、编译条件或链接后保留的具体代码。 |
+| `libMonoPosixHelper.dll` | 两工具一致为 **518** 个具名导出。DWARF 中 `2017-10/support` 下 **21** 个 GNU C99 6.4.0 编译单元名与 [Makefile](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/Makefile.am#L57-L108) 的 `HOST_WIN32`、内置 zlib 组合相同：6 个通用 C、1 个 zlib-helper、11 个 zlib、3 个 minizip。另见 `mono/eglib` 下 30 个单元及其他工具链单元。 | 21 不是整份 DLL 的单元数。名称相同不证明源字节相同；MSVC 的 `.def` 也不是此文件的导出要求。 |
+
+**不能只按仓库总述归类 minizip。** 两个原生文件均逐字匹配 `support/deflate.c`、`support/inftrees.c`、`support/minizip/{zip,unzip}.c` 的四条以 NUL 结尾的版权字符串，涉及 Jean-loup Gailly、Mark Adler 和 Gilles Vollant。常量是 `1.2.5` 与 `1.01`（1998–2004）；[zip.h](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/minizip/zip.h#L1-L37) 和 [unzip.h](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/minizip/unzip.h#L1-L36) 则写 `1.01e`（1998–2005），列出与 zlib 相同的使用和分发条件。[根 LICENSE 第 41 行](<../native-prototype/licenses/net10-dependencies/originals/Mono-Repository-LICENSE-at-5.8.0.127.txt#L41>)在 `libmono` 上下文将 `support/minizip` 概括为 BSD。须核实适用范围，不能凭简述或版本字符串二选一。
+
+[unzip.c](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/minizip/unzip.c#L9-L22) 另指向 Info-ZIP 1990–2000 版权和 2000-Apr-09 或之后的许可；本次读取的同目录 `zip.h` 未见它所称的 Info-ZIP 全文。[crypt.h](https://github.com/mono/mono/blob/1eac626536b401a5eb5352db1af8c35b4b825996/support/minizip/crypt.h#L1-L23) 明示改编来源，`libMonoPosixHelper.dll` 的 DWARF 行表有 24 个不同的 `crypt.h` 数字行号。此观察不能外推到另一 DLL。后续需核实该部分的实际来源版本、适用正文与署名，并单独核查 eglib 和工具链材料；不据此认定侵权、选许可或改写通知。
+
+本地[检查脚本](<../native-prototype/.runtime/r93-mono-8ad0b3e/check.ps1>) SHA-256 `F9FD9889CAAAD063B7974985D2F58D34F379B60BEA7D7DDCABC261E6EC74EC14`；[回执](<../native-prototype/.runtime/r93-mono-8ad0b3e/assessment.json>) SHA-256 `493995C24AC30061CCED4121796376FF84E7E65B144B4DF9C91E9F7C3C0887EC`。两次运行的 JSON 文本一致。均在 Git 外，不是交付材料。Jenkins 46 与实际发布配方仍未闭合，`review: required`、`release: blocked`。
+
 ## 如何复核
 
 宿主补充的三份原件和来源记录纳入 Git，完整 nupkg 不入库。下列链接指向此前 `5e4573a` 文档检查点使用的本机保全目录；全新检出不包含这些本地证据。
