@@ -10,6 +10,12 @@
 - 不自动推送、公开发布、安装驱动、覆盖日常安装或执行未经同意的前台/物理输入。
 - 拟交付：可回滚源码基线、开发工具链、绑定同一候选的验收证据、本地 x64 便携候选和回滚流程。正式安装器、签名和自动更新另行立项。
 
+## 仓库外便携副本与正式验收门禁绑定方案审查（2026-12-17）
+
+在检查点 `ab805c5fe0994ab48ecc5977a93d6915a9f7cd29` 上只读审查[仓库外便携副本与正式验收门禁的绑定方案](<EXTERNAL-COPY-BINDING.md>)。当前策略 2 的 [evidence.ts](<../tools/evidence.ts>)只认证仓库内 assembled 启动映像；[verify-portable.ts](<../tools/verify-portable.ts>)、[verify-prelaunch.ts](<../tools/verify-prelaunch.ts>)、[verify-launch-paths.ts](<../tools/verify-launch-paths.ts>)、[verify-launch-session.ts](<../tools/verify-launch-session.ts>)已能对仓库外副本产出 `content-verified` / `prelaunch-snapshot` / `path-binding-consistent` / `snapshot-trace-consistent`（均 `release: blocked`）预检证据，但不替代正式门禁。源码核对确认资源根只取显式绝对 `--resource-dir` 或 EXE 同级目录，状态目录只取显式绝对 `--state-dir` 或 `%LOCALAPPDATA%\NanoStatNativePrototype`，不回退 cwd/PATH；运行路径没有加载 Bun/Node/WebView2 的代码。
+
+本文只提出**未实现**的策略 3 草案（新 `policyVersion`、`launch.copyRoot` + `copyBinding.snapshot`、校验顺序与合成反例矩阵），供主人选择：A 保持策略 2，仓库外副本仅作预检；B 授权实现策略 3 并在新目录重新冻结候选（不改 R98 等旧原件）。本轮未改门禁、候选、报告或产品代码，未运行产品/桥；`release` 仍为 `blocked`。
+
 ## .NET 10 宿主模板补充材料（2026-12-13）
 
 已从 NuGet 官方源取得 Microsoft.NETCore.App.Host.win-x64 10.0.16，归档中的 160,768 字节模板与本机构建输入完全一致。[宿主材料记录](<../native-prototype/licenses/net10-hostpack/REVIEW.json>)绑定独立取得的 nuspec、MIT 正文和第三方通知。后两份与同版本运行时包原件逐字节相同；不据此推定通知适用范围相同。
