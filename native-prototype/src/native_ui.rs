@@ -154,8 +154,7 @@ pub fn system_ui_font_family() -> String {
 /// Usable area `(x, y, width, height)` of the primary monitor, excluding the taskbar.
 ///
 /// The main window sizes itself against this so it never opens larger than the
-/// screen: a fixed 1380×800 window does not fit a 1366×768 laptop once the
-/// taskbar and title bar are taken into account.
+/// screen, even on a 1366×768 laptop with taskbar and title bar accounted for.
 pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
     use windows::Win32::Foundation::{BOOL, FALSE, LPARAM, RECT, TRUE};
     use windows::Win32::Graphics::Gdi::{

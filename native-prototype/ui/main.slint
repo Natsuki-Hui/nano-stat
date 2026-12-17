@@ -51,9 +51,9 @@ export component MainWindow inherits Window {
     // 缩放，因此取 128×128 源图足以覆盖 125%/150% 缩放。
     // 资源管理器里 exe 自身的图标由 assets/app.rc 编入，与此处无关。
     icon: @image-url("../assets/icons/128x128.png");
-    // Design size stays 1380×800, but the minimum must fit a 1366×768 laptop:
-    // the window is resized against the real work area at startup (see app.rs).
-    preferred-width: 1380px; preferred-height: 800px;
+    // Default opening size stays compact (1120×700); the minimum still fits a
+    // 1366×768 laptop and the window is resized against the real work area (see app.rs).
+    preferred-width: 1120px; preferred-height: 700px;
     min-width: 960px; min-height: 600px;
     default-font-family: Theme.ui-font; default-font-size: 13px;
     background: Theme.bg;

@@ -741,11 +741,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     }
     // Fit the window to this screen before showing it.
     //
-    // The layout is designed at 1380×800 with a 1200×720 minimum, which does not
-    // fit a 1366×768 laptop once the taskbar is excluded. Size against the work
-    // area instead of assuming a large display, and scale down proportionally
-    // when the preferred size does not fit, never going below a floor that keeps
-    // the layout usable.
+    // The layout has a compact default of 1120×700 with a 960×600 floor. Size
+    // against the work area instead of assuming a large display, and scale down
+    // when the preferred size does not fit, never going below the usable floor.
     let fit = {
         let weak = ui.as_weak();
         move || {
@@ -758,7 +756,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             if usable_w <= 0.0 || usable_h <= 0.0 {
                 return;
             }
-            let preferred = (1380.0_f32, 800.0_f32);
+            let preferred = (1120.0_f32, 700.0_f32);
             let floor = (960.0_f32, 600.0_f32);
             let width = preferred.0.min(usable_w).max(floor.0.min(usable_w));
             let height = preferred.1.min(usable_h).max(floor.1.min(usable_h));
