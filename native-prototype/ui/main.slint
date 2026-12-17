@@ -1,5 +1,5 @@
-// Application shell — fourth ("Fluent") design: 64px icon rail, 36px brand
-// bar and borderless window controls. Pages and Rust bindings are unchanged.
+// Application shell — fourth ("Fluent") design: 80px navigation rail with
+// roomy labeled items, 36px brand bar and borderless window controls.
 import { Theme, AppData, MonitorData, Icon, ButtonKeys } from "common.slint";
 import { HardwarePage } from "hardware.slint";
 import { MonitorPage } from "monitor.slint";
@@ -32,8 +32,8 @@ component RailItem inherits Rectangle {
     in property <bool> selected;
     in property <string> action-label;
     callback clicked();
-    width: 52px; height: 52px;
-    border-radius: 8px;
+    width: 68px; height: 62px;
+    border-radius: 10px;
     background: selected ? Theme.card : area.has-hover ? Theme.hover : transparent;
     border-width: 1px;
     border-color: selected ? Theme.border : transparent;
@@ -43,18 +43,18 @@ component RailItem inherits Rectangle {
     accessible-label: root.action-label;
     accessible-action-default => { root.clicked(); }
     Icon {
-        x: (parent.width - self.width) / 2; y: 9px; width: 18px; height: 18px;
-        name: root.icon; ink: root.selected ? Theme.text : Theme.muted;
+        x: (parent.width - self.width) / 2; y: 11px; width: 20px; height: 20px;
+        name: root.icon; ink: root.selected ? Theme.accent : Theme.muted;
     }
     Text {
-        x: 0px; y: 30px; width: parent.width; height: 14px;
-        text: root.label; font-family: Theme.ui-font; font-size: 10px;
+        x: 0px; y: 35px; width: parent.width; height: 16px;
+        text: root.label; font-family: Theme.ui-font; font-size: 11px;
         color: root.selected ? Theme.text : Theme.muted;
         horizontal-alignment: center; vertical-alignment: center;
         font-weight: root.selected ? 600 : 400;
     }
     if root.selected: Rectangle {
-        x: -6px; y: (parent.height - 26px) / 2; width: 3px; height: 26px;
+        x: -6px; y: (parent.height - 28px) / 2; width: 3px; height: 28px;
         border-radius: 2px; background: Theme.accent;
     }
     area := TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
@@ -85,14 +85,14 @@ export component MainWindow inherits Window {
         capture-key-pressed(event) => { return reject; }
         KeyBinding { keys: @keys(F1); activated => { root.show-about(); } }
 
-        // Left icon rail
+        // Left navigation rail
         Rectangle {
-            x: 0px; y: 0px; width: 64px; height: parent.height; background: Theme.sidebar;
+            x: 0px; y: 0px; width: 80px; height: parent.height; background: Theme.sidebar;
             Rectangle { x: parent.width - 1px; y: 0px; width: 1px; height: parent.height; background: Theme.border; }
             VerticalLayout {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
-                padding-top: 10px; padding-bottom: 10px; padding-left: 6px; padding-right: 6px;
-                spacing: 4px; alignment: start;
+                padding-top: 12px; padding-bottom: 10px; padding-left: 6px; padding-right: 6px;
+                spacing: 6px; alignment: start;
                 RailItem {
                     action-label: "硬件总览"; label: "硬件总览"; icon: "cpu";
                     selected: root.page == 0; clicked => { root.page = 0; }
@@ -111,6 +111,10 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 0;
                 }
                 Rectangle { vertical-stretch: 1; min-height: 12px; }
+                Rectangle {
+                    width: 68px; height: 9px; horizontal-stretch: 0;
+                    Rectangle { x: (parent.width - 36px) / 2; y: 4px; width: 36px; height: 1px; background: Theme.border; }
+                }
                 RailItem {
                     action-label: "切换主题，当前" + (AppData.theme-mode == 0 ? "深色" : AppData.theme-mode == 1 ? "浅色" : "跟随系统");
                     label: "主题";
@@ -124,7 +128,7 @@ export component MainWindow inherits Window {
 
         // Right column: 36px brand/window bar + page surface
         Rectangle {
-            x: 64px; y: 0px; width: parent.width - 64px; height: parent.height; background: Theme.bg;
+            x: 80px; y: 0px; width: parent.width - 80px; height: parent.height; background: Theme.bg;
             // Brand bar
             Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: 36px; background: Theme.bg;

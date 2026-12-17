@@ -291,7 +291,7 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     sync_vram(&d, v.vram_used, v.vram_total);
     let size = ui.window().size();
     let logical_width = size.width as f32 / ui.window().scale_factor();
-    // 第四版 Fluent 布局：64px 图标栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
+    // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
     let tile = ((logical_width - 64.0 - 48.0 - 14.0) / 2.0).max(300.0);
     let width = (tile - 256.0).max(40.0) as u32;
     if let Ok(image) = chart(&history[0], width, "#0ea5e9") {

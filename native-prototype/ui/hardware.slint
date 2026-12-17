@@ -265,7 +265,7 @@ component GhostBar inherits Rectangle {
 }
 
 export component HardwarePage inherits Rectangle {
-    in property <length> window-width: self.width + 64px;
+    in property <length> window-width: self.width + 80px;
     property <bool> no-overview: AppData.cpu-name == "" || AppData.cpu-name == "--";
     property <int> refresh-angle: 0;
     property <length> pad-x: 24px;
