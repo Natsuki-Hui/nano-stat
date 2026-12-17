@@ -119,6 +119,67 @@ fn bytes(value: f64, rate: bool) -> String {
         format!("{:.2} GB", value / 1073741824.0)
     }
 }
+/// 把磁盘速率（MB/s）格式化成带单位文本。
+///
+/// 参数：`mb` 为可能缺失的每秒兆字节数。
+/// 返回：与网络速率一致的自适应 B/KB/MB 文本；缺测或非法值返回 `"--"`。
+fn disk_speed(mb: Option<f64>) -> String {
+    mb.map(|value| bytes(value * 1_048_576.0, true))
+        .unwrap_or_else(|| "--".into())
+}
+
+/// 把实时网络接口速率写回界面。
+///
+/// 参数：`d` 为目标全局对象，`interfaces` 为本次采样到的物理接口列表。
+/// 副作用：原地更新已有接口行（数量变化时才换模型），并刷新总下载/上传速率
+/// 与累计流量。空列表保持原有概览快照，避免瞬时枚举失败把网络卡片清空。
+fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface]) {
+    if interfaces.is_empty() {
+        return;
+    }
+    let views: Vec<NetworkView> = interfaces
+        .iter()
+        .map(|iface| NetworkView {
+            name: iface.name.clone().into(),
+            download: bytes(iface.rx_rate, true).into(),
+            upload: bytes(iface.tx_rate, true).into(),
+        })
+        .collect();
+    let current = d.get_networks();
+    let existing = current
+        .as_any()
+        .downcast_ref::<VecModel<NetworkView>>()
+        .filter(|model| model.row_count() == views.len());
+    match existing {
+        Some(model) => {
+            for (index, view) in views.into_iter().enumerate() {
+                model.set_row_data(index, view);
+            }
+        }
+        None => d.set_networks(list(views)),
+    }
+    d.set_download(
+        bytes(interfaces.iter().map(|iface| iface.rx_rate).sum(), true).into(),
+    );
+    d.set_upload(
+        bytes(interfaces.iter().map(|iface| iface.tx_rate).sum(), true).into(),
+    );
+    d.set_total_rx(
+        bytes(
+            interfaces.iter().map(|iface| iface.rx_bytes as f64).sum(),
+            false,
+        )
+        .into(),
+    );
+    d.set_total_tx(
+        bytes(
+            interfaces.iter().map(|iface| iface.tx_bytes as f64).sum(),
+            false,
+        )
+        .into(),
+    );
+}
+
 /// 把 OSD 使用的四种颜色同步给界面，保证预览与真实浮层配色一致。
 ///
 /// 参数：`d` 为目标全局对象。
@@ -289,10 +350,16 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     // Capacity-only disks and interface detail still use the overview snapshot.
     sync_memory(&d, v.memory_usage, v.memory_used, v.memory_total, v.memory_total.saturating_sub(v.memory_used));
     sync_vram(&d, v.vram_used, v.vram_total);
+    // 磁盘与网络原先只在启动概览里写一次，实时样本没有回填，界面因此看起来“不动”。
+    // 现在与 CPU/GPU/内存同频刷新：磁盘展示每秒读写速率，网络按接口刷新速率与累计流量。
+    d.set_disk_read(disk_speed(v.disk_read_rate).into());
+    d.set_disk_write(disk_speed(v.disk_write_rate).into());
+    let interfaces = crate::live_network::sample();
+    sync_networks(&d, &interfaces);
     let size = ui.window().size();
     let logical_width = size.width as f32 / ui.window().scale_factor();
     // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
-    let tile = ((logical_width - 64.0 - 48.0 - 14.0) / 2.0).max(300.0);
+    let tile = ((logical_width - 80.0 - 48.0 - 14.0) / 2.0).max(300.0);
     let width = (tile - 256.0).max(40.0) as u32;
     if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
         d.set_cpu_chart(image);
@@ -324,6 +391,23 @@ pub fn clear_stale(ui: &MainWindow, message: &str) {
     d.set_gpu_load_tone(-1);
     d.set_gpu_temperature_tone(-1);
     d.set_gpu_power("--".into());
+    d.set_disk_read("--".into());
+    d.set_disk_write("--".into());
+    d.set_download("--".into());
+    d.set_upload("--".into());
+    if let Some(model) = d
+        .get_networks()
+        .as_any()
+        .downcast_ref::<VecModel<NetworkView>>()
+    {
+        for index in 0..model.row_count() {
+            if let Some(mut row) = model.row_data(index) {
+                row.download = "--".into();
+                row.upload = "--".into();
+                model.set_row_data(index, row);
+            }
+        }
+    }
     sync_memory(&d, 0.0, 0, 0, 0);
     sync_vram(&d, None, None);
     d.set_gpu_temp("--".into());

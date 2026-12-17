@@ -214,19 +214,27 @@ component StorageCard inherits FluentCard {
     CardHeader { x: 0px; y: 0px; width: parent.width; icon: "disk"; title: "存储设备"; note: AppData.disk-count + " 个磁盘"; }
     for disk[index] in AppData.disks: Rectangle {
         visible: index < 4;
-        x: 18px; y: 56px + index * 38px; width: max(0px, parent.width - 36px); height: 30px;
+        x: 18px; y: 52px + index * 32px; width: max(0px, parent.width - 36px); height: 28px;
         property <color> tone: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent;
-        UiText { x: 0px; y: 0px; width: 34px; height: 30px; text: disk.mount; font-size: 12px; font-weight: 600; overflow: elide; }
-        UiText { x: 42px; y: 0px; width: 42px; height: 30px; text: disk.kind; color: Theme.secondary; font-size: 10px; overflow: elide; }
+        UiText { x: 0px; y: 0px; width: 34px; height: 28px; text: disk.mount; font-size: 11px; font-weight: 600; overflow: elide; }
+        UiText { x: 42px; y: 0px; width: 42px; height: 28px; text: disk.kind; color: Theme.secondary; font-size: 10px; overflow: elide; }
         SegBar {
-            x: 92px; y: 10px; width: max(20px, parent.width - 92px - 156px); height: 10px;
+            x: 92px; y: 9px; width: max(20px, parent.width - 92px - 156px); height: 10px;
             value: disk.usage; ink: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; count: 10;
         }
-        UiText { x: parent.width - 150px; y: 0px; width: 114px; height: 30px; text: disk.used + " / " + disk.total + " GB"; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
-        UiText { x: parent.width - 32px; y: 0px; width: 32px; height: 30px; text: round(disk.usage) + "%"; color: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
+        UiText { x: parent.width - 150px; y: 0px; width: 114px; height: 28px; text: disk.used + " / " + disk.total + " GB"; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
+        UiText { x: parent.width - 32px; y: 0px; width: 32px; height: 28px; text: round(disk.usage) + "%"; color: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
     }
     if root.shown == 0: UiText {
-        x: 18px; y: 92px; width: max(0px, parent.width - 36px); text: "未检测到存储设备"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
+        x: 18px; y: 84px; width: max(0px, parent.width - 36px); text: "未检测到存储设备"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
+    }
+    ThinHairline { x: 18px; y: 180px; width: max(0px, parent.width - 36px); }
+    HorizontalLayout {
+        x: 18px; y: 184px; width: max(0px, parent.width - 36px); height: 22px; spacing: 0px;
+        UiText { width: 26px; horizontal-stretch: 0; text: "读取"; color: Theme.muted; font-size: 10px; }
+        UiText { horizontal-stretch: 1; text: AppData.disk-read; font-size: 10px; font-weight: 600; overflow: elide; }
+        UiText { width: 26px; horizontal-stretch: 0; text: "写入"; color: Theme.muted; font-size: 10px; }
+        UiText { horizontal-stretch: 1; text: AppData.disk-write; font-size: 10px; font-weight: 600; overflow: elide; }
     }
 }
 
