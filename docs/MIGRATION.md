@@ -16,7 +16,11 @@
 
 主人选择 **B** 后，策略 3 已在 [evidence.ts](<../tools/evidence.ts>)实现（`policyVersion: 3`、`launch.copyRoot` + `copyBinding.snapshot`；策略 2 行为不变，2/3 不交叉配对），[verify-portable.ts](<../tools/verify-portable.ts>)的载荷校验放行策略 3 候选；[evidence.test.ts](<../tools/tests/evidence.test.ts>)新增 9 个合成测试（1 通过 + 8 组反例）。实现修正了草案中“快照 stateRoot 等于 launch.stateDir”的假设：`verify-prelaunch.ts` 要求三个快照目录都在仓库外，因此门禁只绑定 `extractionRoot` 与 `workingDirectory` 的路径和 `dev/ino/birthtimeNs`，不声称快照证明了本轮 launch state 启动前为空。详见[实现记录](<EXTERNAL-COPY-BINDING.md#7-实现记录2026-12-17策略-3>)。
 
-本轮未改 R98 候选原件，未重新冻结策略 3 候选（需要干净 revision 下的新构建与完整 Bun 回归；当前是非管理员环境，symlink 夹具会 `EPERM` 而非通过），未运行产品/桥；`release` 仍为 `blocked`。
+本轮未改 R98 候选原件，未运行产品/桥；`release` 仍为 `blocked`。
+
+主人确认继续后，已在干净检查点 `1c8d724af76a9e2ce99f0fc0b3c45c8404e5b61c` 上经审阅复用 R98 payload 字节（`git diff --name-status 08a9c3c..1c8d724` 仅 `docs/` 与 `tools/` 13 项，无 `native-prototype/`、`native/app/`、`package.json`、`bun.lock` 改动），在**新目录**冻结 `policyVersion: 3` 候选 `native-prototype/.runtime/candidate-r107-policy3-1c8d724/run-01/`：`candidate.json` 136,297 bytes / SHA-256 `06135385295c5031aa990d5ad6942ac445dd224537ac8a931dd6ddd1ee9664c6`，`review.json` SHA-256 `7e28a7a60865646bcdd9c25277addf7281104a9b003066a166303060370d0273`；`source.inputs` 359 项，payload 220 文件 / 104,121,401 bytes；主程序仍为 `97dc21a2c44ff7fa43f801f0a0d53fc289040fef0acb666f73d587043e1a2b9f`；两份仓库外副本通过 `verifyPortable` 内容核验与 2 个反例控制。当前非管理员环境无法创建 symlink 夹具，完整 Bun 回归为 808 pass / 5 skip / 14 个 `EPERM` 夹具失败（与改动无关）；策略 3 专项 9 项全通过、`bun run typecheck` 与 `bun run verify:assets` 通过。`tools.powershell` 记录为当前系统 `7.6.11`（R98 为 `7.6.10`，其余构建工具一致），本轮未重新 cargo 构建。
+
+随后按主人单独授权的受控运行，在 `native-prototype/.runtime/native-acceptance-20261217-r1/` 完成一次 `policyVersion: 3` 仓库外副本启动：先记录 `prelaunch.json` 启动前快照（817 bytes，SHA-256 `7058428e95210c1e0479a7d9811537945b99ee4a794620a8de9a180dc8b51411`），再以管理员启动副本 PID `34324`、参数 `--auto-close 45`；trace 48 行 / 42,000 bytes / SHA-256 `b687e7e249c4ca1aeafec7c87ee3ad62bbbccb261f34b1ba7198bf1dc882dffd`，含 `launch-paths`、`collector-start`、45 条真实 `sample`、`collector-stop`（`result=null`、`cleanup_error=null`），退出后无产品/桥/PresentMon 残留；旧 `nanostat-native.exe`（PID 8008）经主人指示结束后其残留 ETW 会话由新候选启动时自动回收。该次为 `--auto-close` 诊断启动，不是托盘退出；`primary/state` 未产生设置文件，未执行 17 项正式验收，也未生成通过报告或进行打包/发布。**本次文档提交会移动 HEAD**，所以该 run-01 trace 只作为过程实测证据，不直接作为之后 revision 的正式门禁报告；正式验收/门禁/许可仍待后续。
 
 ## .NET 10 宿主模板补充材料（2026-12-13）
 

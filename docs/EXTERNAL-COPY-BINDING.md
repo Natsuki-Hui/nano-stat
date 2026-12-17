@@ -160,4 +160,5 @@
   - `snapshot.stateRoot` 与 `directories.state` 只作结构/独立性/身份记录，**不**要求等于 `launch.stateDir`，也不声称证明了本轮 launch state 启动前为空。这是既有预检工具语义下的诚实边界。
 - 验证末尾再次 `verifyPortable` 并重读 `copyRoot`、`cwd` 的目录身份，与首次观察到的 `dev/ino/birthtimeNs` 比较；同路径替换、删除后重建、内容漂移均拒绝。
 - [evidence.test.ts](<../tools/tests/evidence.test.ts>) 新增 9 个合成测试（1 个通过 + 8 组反例，覆盖跨版本配对、字段集合、非独立/重定向 copyRoot、副本内容与旁文件、快照格式/时间/身份、同路径替换、trace 指向仓库或非独立 cwd），不运行任何 EXE。`verify-portable.ts` 的 `validatePayload` 对策略 2/3 共用同一套载荷结构规则，仅策略号放行 `3`；旧策略 1/4 仍以 `unsupported policyVersion` 拒绝。
-- 未做：真实启动、真实验收报告、策略 3 候选冻结（另见迁移记录与主人后续授权）、ZIP 或发布动作。
+- 2026-12-17 已在干净检查点 `1c8d724` 经审阅复用 R98 payload 冻结策略 3 候选：`native-prototype/.runtime/candidate-r107-policy3-1c8d724/run-01/candidate.json`（SHA-256 `06135385295c5031aa990d5ad6942ac445dd224537ac8a931dd6ddd1ee9664c6`，220 文件 / 104,121,401 bytes，359 输入）；`run-01/review.json` 记录 delta（`08a9c3c..1c8d724` 13 项全在 `docs/`、`tools/`）、复制计划与外部副本 `content-verified`。随后在 `native-acceptance-20261217-r1` 完成一次经单独授权的 `--auto-close 45` 受控启动（`prelaunch.json` SHA-256 `7058428e95210c1e0479a7d9811537945b99ee4a794620a8de9a180dc8b51411`，trace SHA-256 `b687e7e249c4ca1aeafec7c87ee3ad62bbbccb261f34b1ba7198bf1dc882dffd`，45 条真实采样，process 自动退出，无残留）；该 trace 是过程实测证据，不是 17 项正式验收报告。
+- 未做：托盘退出/UI 交互等 17 项正式验收、策略 3 门禁绑定报告、许可清理、VC++ 运行库部署结论、ZIP/安装/发布动作；`release` 仍为 `blocked`。
