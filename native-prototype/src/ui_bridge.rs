@@ -143,12 +143,14 @@ pub fn overview(ui: &MainWindow, v: &HardwareOverview) {
     d.set_cpu_name(v.cpu.name.clone().into());
     d.set_cpu_cores(v.cpu.cores.to_string().into());
     d.set_cpu_threads(v.cpu.threads.to_string().into());
+    d.set_cpu_threads_gauge(if v.cpu.threads > 0 { (v.cpu.cores as f32 / v.cpu.threads as f32 * 100.0).clamp(0.0, 100.0) } else { 0.0 });
     d.set_cpu_base_frequency(v.cpu.frequency.to_string().into());
     d.set_cpu_profile_usage(scalar(v.cpu.usage as f64).into());
     d.set_cpu_usage(scalar(v.cpu.usage as f64).into());
     d.set_cpu_load(v.cpu.usage);
     d.set_cpu_load_tone(sensor_tone(Some(v.cpu.usage as f64)));
     d.set_cpu_frequency(v.cpu.frequency.to_string().into());
+    d.set_cpu_frequency_gauge((v.cpu.frequency as f32 / 5000.0 * 100.0).clamp(0.0, 100.0));
     d.set_cpu_temp(
         v.cpu
             .temperature
@@ -263,6 +265,7 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     d.set_cpu_load(v.cpu_usage);
     d.set_cpu_load_tone(sensor_tone(Some(v.cpu_usage as f64)));
     d.set_cpu_frequency(optional(v.cpu_frequency.map(|x| x as f64)).into());
+    d.set_cpu_frequency_gauge(v.cpu_frequency.map(|x| (x as f32 / 5000.0 * 100.0).clamp(0.0, 100.0)).unwrap_or(0.0));
     d.set_cpu_temp(
         v.cpu_temp
             .map(|x| scalar(x as f64))
@@ -288,31 +291,9 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     sync_vram(&d, v.vram_used, v.vram_total);
     let size = ui.window().size();
     let logical_width = size.width as f32 / ui.window().scale_factor();
-    let sidebar = if ui.get_sidebar_collapsed() {
-        68.0
-    } else if logical_width <= 1180.0 {
-        190.0
-    } else if logical_width <= 1390.0 {
-        202.0
-    } else {
-        218.0
-    };
-    let padding = if logical_width <= 1390.0 { 44.0 } else { 60.0 };
-    let profile = if logical_width <= 1180.0 {
-        235.0
-    } else if logical_width <= 1390.0 {
-        260.0
-    } else {
-        296.0
-    };
-    let gap = if logical_width <= 1390.0 { 14.0 } else { 20.0 };
-    let right = logical_width - sidebar - padding - profile - gap;
-    let tile = if logical_width <= 1180.0 {
-        right
-    } else {
-        (right - if logical_width <= 1390.0 { 11.0 } else { 15.0 }) / 2.0
-    };
-    let width = (tile - 48.0).max(60.0) as u32;
+    // 第四版 Fluent 布局：64px 图标栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
+    let tile = ((logical_width - 64.0 - 48.0 - 14.0) / 2.0).max(300.0);
+    let width = (tile - 256.0).max(40.0) as u32;
     if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
         d.set_cpu_chart(image);
     }
@@ -333,6 +314,7 @@ pub fn clear_stale(ui: &MainWindow, message: &str) {
     d.set_gpu_usage("--".into());
     d.set_cpu_temp("N/A".into());
     d.set_cpu_frequency("--".into());
+    d.set_cpu_frequency_gauge(0.0);
     d.set_error(message.into());
     d.set_cpu_load(0.0);
     d.set_cpu_temperature(0.0);
@@ -923,3 +905,5 @@ mod tests {
         assert_eq!(p.raw_frame_source.as_deref(), Some("preview"));
     }
 }
+
+

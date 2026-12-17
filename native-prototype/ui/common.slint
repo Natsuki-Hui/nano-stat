@@ -3,21 +3,23 @@ export global Theme {
     in-out property <bool> dark: true;
     // Resolved from the OS by Rust (SystemParametersInfoW); never hard-coded here.
     in-out property <string> ui-font: "Segoe UI";
-    out property <color> bg: dark ? #101513 : #edf0e9;
-    out property <color> sidebar: dark ? #0d1210 : #e5eae0;
-    out property <color> card: dark ? #171f1b : #f8faf5;
-    out property <color> hover: dark ? #1b2620 : #ffffff;
-    out property <color> input: dark ? #111815 : #e9eee5;
-    out property <color> border: dark ? #2b3830 : #d0d9cb;
-    out property <color> border-light: dark ? #425248 : #abb9a6;
-    out property <color> text: dark ? #edf3e9 : #20291f;
-    out property <color> secondary: dark ? #a9b7aa : #4c5b4b;
-    out property <color> muted: dark ? #718076 : #738171;
-    out property <color> accent: dark ? #c9f36a : #5b7c2c;
-    out property <color> soft: dark ? #c9f36a1c : #5b7c2c1a;
-    out property <color> success: dark ? #a9dc58 : #5b7c2c;
-    out property <color> warning: dark ? #e5ad58 : #a66a19;
-    out property <color> danger: dark ? #e16d5c : #b34234;
+    out property <color> bg: dark ? #14181c : #f1f4f7;
+    out property <color> sidebar: dark ? #101418 : #e7ecf1;
+    out property <color> card: dark ? #1b2026 : #ffffff;
+    out property <color> hover: dark ? #222930 : #f4f7fa;
+    out property <color> input: dark ? #222930 : #f4f7fa;
+    out property <color> border: dark ? #283038 : #e0e6ec;
+    out property <color> border-light: dark ? #343e48 : #cdd6df;
+    out property <color> text: dark ? #ffffff : #14181c;
+    out property <color> secondary: dark ? #a9b4be : #56616b;
+    out property <color> muted: dark ? #7c8894 : #8793a0;
+    out property <color> accent: dark ? #4fa3e3 : #1f7fd0;
+    out property <color> soft: dark ? #4fa3e324 : #1f7fd01a;
+    out property <color> success: dark ? #3dd68c : #1fa85e;
+    out property <color> warning: dark ? #f5b83d : #c98a00;
+    out property <color> danger: dark ? #ff6b5e : #e0352b;
+    out property <color> accent-ink: dark ? #0c1820 : #ffffff;
+    out property <color> segment: dark ? #2c353d : #e3e8ed;
 }
 export struct DiskView { name: string, mount: string, kind: string, total: string, used: string, available: string, usage: float }
 export struct NetworkView { name: string, download: string, upload: string }
@@ -38,12 +40,16 @@ export global AppData {
     in-out property <bool> copied: false;
     // 关于页只显示版本号；由 Rust 从 CARGO_PKG_VERSION 注入。
     in-out property <string> about-version;
+    in-out property <string> about-version-number;
     in-out property <string> cpu-name: "--";
     in-out property <string> cpu-cores: "--";
     in-out property <string> cpu-threads: "--";
     in-out property <string> cpu-base-frequency: "--";
     in-out property <string> cpu-profile-usage: "--";
     in-out property <string> cpu-frequency: "--";
+    // 仅用于分段仪表的视觉比例（0-100）：频率相对 5 GHz 参考，线程相对核心比。
+    in-out property <float> cpu-frequency-gauge: 0;
+    in-out property <float> cpu-threads-gauge: 0;
     in-out property <string> cpu-usage: "--";
     in-out property <float> cpu-load: 0;
     in-out property <int> cpu-load-tone: -1;
@@ -211,3 +217,4 @@ export component OsdPreview inherits Rectangle {
         }
     }
 }
+

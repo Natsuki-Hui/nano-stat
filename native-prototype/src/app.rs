@@ -447,6 +447,8 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     // 版本号只有真实来源：Cargo 包版本（与 assets/app.rc 的资源版本同步维护）。
     ui.global::<AppData>()
         .set_about_version(concat!("v", env!("CARGO_PKG_VERSION")).into());
+    ui.global::<AppData>()
+        .set_about_version_number(env!("CARGO_PKG_VERSION").into());
     // Ask the OS once, before any page binds a font family, so the Slint UI and
     // the Win32 OSD render the same face the user has configured.
     ui.global::<Theme>()
@@ -1151,3 +1153,4 @@ mod tests {
         assert!(fit_window_layout((0, 0, 1920, -1), 1.0).is_none());
     }
 }
+

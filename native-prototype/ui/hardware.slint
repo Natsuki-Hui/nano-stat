@@ -1,766 +1,403 @@
-// Hardware overview uses its own semantic palette. OSD and the app shell retain their tokens.
+// Hardware overview — fourth ("Fluent") design: blue accent, icon rail, hero
+// summary and segmented meters. All values come from AppData; no mock metrics.
 import { ScrollView } from "std-widgets.slint";
-import { Theme, AppData, Icon, Hairline } from "common.slint";
+import { Theme, AppData, Icon } from "common.slint";
 
-global HardwareColors {
-    out property <color> canvas: Theme.bg;
-    out property <color> surface: Theme.card;
-    out property <color> hover: Theme.hover;
-    out property <color> panel: Theme.dark ? #202a23 : #f0f4ed;
-    out property <color> border: Theme.border;
-    out property <color> hover-border: Theme.border-light;
-    out property <color> track: Theme.dark ? #344238 : #dde4d8;
-    out property <color> text: Theme.text;
-    out property <color> secondary: Theme.secondary;
-    out property <color> muted: Theme.dark ? #a3afa4 : #586759;
-    out property <color> accent: Theme.dark ? #b1c991 : #496730;
-    out property <color> accent-soft: Theme.soft;
-    out property <color> warning: Theme.dark ? Theme.warning : #965a18; // darker amber for small readings
-    out property <color> critical: Theme.danger;
-
-    // Data roles stay in the same botanical hue family as the shell.
-    out property <color> cpu-series: Theme.dark ? #bad28f : #547637;
-    out property <color> gpu-series: Theme.dark ? #8abca9 : #36705e;
-    out property <color> neutral-meter: Theme.dark ? #95a999 : #657b67;
-
-    out property <color> fixed-reading: Theme.dark ? #9bc5ee : AppData.osd-blue;
-    // Shared OSD bands, with independent foreground luminance for each theme.
-    out property <color> status-green: Theme.dark ? #96c8a5 : #34734b;
-    out property <color> status-yellow: Theme.dark ? #e2bc79 : #946016;
-    out property <color> status-red: Theme.dark ? #efa199 : AppData.osd-red;
-
-    // Status bands are visual attention cues, not hardware-specific safety limits.
-    public pure function sensor-ink(tone: int) -> color {
-        tone == 0 ? self.status-green : tone == 1 ? self.status-yellow : tone == 2 ? self.status-red : self.muted
-    }
-    public pure function disk-pressure(percent: float) -> color {
-        percent >= 90 ? self.critical : percent >= 80 ? self.warning : self.neutral-meter
-    }
-}
-
-// Width changes are contained in the track and do not shift any readouts.
-component HardwareMeter inherits Rectangle {
-    in property <float> value;
-    in property <color> ink;
-    in property <bool> smooth: false;
-    height: 6px;
-    background: HardwareColors.track;
-    border-radius: 4px;
-    Rectangle {
-        x: 0px; y: 0px; height: parent.height;
-        width: max(0, min(100, root.value)) / 100 * parent.width;
-        border-radius: min(4px, self.width / 2);
-        background: @linear-gradient(180deg, root.ink.brighter(0.28) 0%, root.ink 55%, root.ink.darker(0.13) 100%);
-        animate width {
-            duration: root.smooth ? 200ms : 0ms;
-            easing: cubic-bezier(0.22, 1, 0.36, 1);
-        }
-    }
-}
-component HardwareLine inherits Hairline { background: HardwareColors.border; }
-
-component HardwareText inherits Text {
+component UiText inherits Text {
     font-family: Theme.ui-font;
-    font-size: 12px;
-    color: HardwareColors.text;
+    color: Theme.text;
     vertical-alignment: center;
-    height: 16px;
 }
 
-// Keep OSD colors with no readout background or extra padding.
-component ReadingValue inherits Rectangle {
-    in property <string> text;
-    in property <color> ink;
-    in property <length> font-size: 12px;
-    in property <int> font-weight: 400;
-    preferred-width: glyph.preferred-width;
-    height: 16px;
+component FluentCard inherits Rectangle {
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.border;
+    border-radius: 10px;
+    clip: true;
+}
+
+component SegBar inherits Rectangle {
+    in property <float> value: 0;
+    in property <color> ink: Theme.accent;
+    in property <int> count: 12;
+    property <length> gap: 3px;
+    property <length> seg-width: max(2px, (root.width - (root.count - 1) * root.gap) / root.count);
+    height: 10px;
     background: transparent;
-    glyph := HardwareText {
-        width: parent.width; height: parent.height;
-        text: root.text; font-size: root.font-size; font-weight: root.font-weight;
-        color: root.ink; horizontal-alignment: center;
+    for i in root.count: Rectangle {
+        x: i * (root.seg-width + root.gap);
+        y: 0px;
+        width: root.seg-width;
+        height: root.height;
+        border-radius: 2px;
+        background: i < round(max(0, min(100, root.value)) / 100 * root.count) ? root.ink : Theme.segment;
     }
 }
 
-component HardwareRichText inherits StyledText {
-    in property <length> font-size: 12px;
-    in property <color> color: HardwareColors.muted;
-    default-font-family: Theme.ui-font;
-    default-font-size: font-size;
-    default-color: color;
-    vertical-alignment: center;
-}
-
-component HardwareCard inherits Rectangle {
-    Rectangle {
-        x: 0px; y: 0px;
-        width: parent.width; height: parent.height;
-        background: hover-area.has-hover ? HardwareColors.hover : HardwareColors.surface;
-        border-width: 0.8px;
-        border-color: hover-area.has-hover ? HardwareColors.hover-border : HardwareColors.border.with-alpha(0.82);
-        border-radius: 12px;
-    }
-    hover-area := TouchArea { x: 0px; y: 0px; }
-    @children
+component ThinHairline inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
 }
 
 component CardHeader inherits Rectangle {
-    in property <string> title;
-    in property <string> subtitle;
     in property <string> icon;
-    in property <color> subtitle-ink: HardwareColors.muted;
-    in property <bool> cpu: false;
-    height: cpu ? 36px : 39px;
-    Rectangle {
-        x: 0px; width: 36px; height: 36px;
-        y: (parent.height - self.height) / 2;
-        border-radius: 8px;
-        background: HardwareColors.accent-soft;
-        Icon { x: 10px; y: 10px; width: 16px; height: 16px; name: root.icon; ink: HardwareColors.accent; }
+    in property <string> title;
+    in property <string> note;
+    height: 46px;
+    Icon { x: 18px; y: 14px; width: 18px; height: 18px; name: root.icon; ink: Theme.secondary; }
+    UiText { x: 44px; y: 0px; width: self.preferred-width; height: 46px; text: root.title; font-size: 15px; font-weight: 600; }
+    UiText {
+        x: 160px; y: 0px; height: 46px;
+        width: max(0px, parent.width - 178px);
+        text: root.note; color: Theme.secondary; font-size: 11px;
+        horizontal-alignment: right; overflow: elide;
     }
-    HardwareText {
-        x: 48px; y: 0; width: max(0px, parent.width - 48px);
-        height: root.cpu ? 20px : 21px;
-        text: root.title; font-size: 14px; font-weight: 600; letter-spacing: -0.14px;
-    }
-    HardwareText {
-        x: 48px; y: root.cpu ? 20px : 21px;
-        width: max(0px, parent.width - 48px);
-        height: root.cpu ? 16px : 18px;
-        text: root.subtitle; color: root.subtitle-ink; overflow: elide;
-    }
+    ThinHairline { x: 18px; y: parent.height - 1px; width: max(0px, parent.width - 36px); }
 }
 
-component ProfileHeading inherits Rectangle {
-    in property <string> title;
-    in property <string> icon;
-    height: 16px;
-    Icon { x: 0px; width: 14px; height: 14px; y: 1px; name: root.icon; ink: HardwareColors.accent; }
-    HardwareText { x: 20px; y: 0px; width: max(0px, parent.width - 20px); text: root.title; color: HardwareColors.secondary; }
-}
-
-component ProfileValue inherits Rectangle {
+component StatRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
-    in property <color> ink: HardwareColors.secondary;
-    in property <bool> medium: false;
-    height: 16px;
+    in property <float> load: 0;
+    in property <color> ink: Theme.accent;
+    height: 26px;
+    UiText { x: 0px; y: 0px; width: 58px; height: parent.height; text: root.label; color: Theme.secondary; font-size: 11px; }
+    SegBar { x: 64px; y: (parent.height - self.height) / 2; width: max(10px, parent.width - 64px - 92px); value: root.load; ink: root.ink; }
+    UiText { x: parent.width - 86px; y: 0px; width: 86px; height: parent.height; text: root.value; font-size: 11px; font-weight: 600; horizontal-alignment: right; overflow: elide; }
+}
+
+component BigMetric inherits Rectangle {
+    in property <string> value;
+    in property <string> unit;
+    in property <string> label;
+    in property <color> ink: Theme.accent;
+    width: 90px;
+    property <length> value-width: number-text.preferred-width;
+    number-text := UiText {
+        x: 0px; y: 0px; height: 40px;
+        text: root.value; color: root.ink; font-size: 28px; font-weight: 300;
+    }
+    UiText {
+        x: root.value-width + 4px; y: 14px; height: 24px;
+        text: root.unit; color: root.ink; font-size: 13px;
+    }
+    UiText { x: 0px; y: 42px; width: root.width; text: root.label; color: Theme.secondary; font-size: 11px; }
+}
+
+component CpuCard inherits FluentCard {
+    property <bool> has-temp: AppData.cpu-temperature-tone >= 0;
+    property <bool> driver-note: AppData.driver-missing && !has-temp;
+    out property <length> natural-height: driver-note ? 244px : 210px;
+    property <color> load-ink: AppData.cpu-load-tone == 0 ? Theme.success : AppData.cpu-load-tone == 1 ? Theme.warning : AppData.cpu-load-tone == 2 ? Theme.danger : Theme.muted;
+    property <color> temp-ink: AppData.cpu-temperature-tone == 0 ? Theme.success : AppData.cpu-temperature-tone == 1 ? Theme.warning : AppData.cpu-temperature-tone == 2 ? Theme.danger : Theme.muted;
+    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "cpu"; title: "处理器"; note: AppData.cpu-name; }
     HorizontalLayout {
-        x: 0px; y: 0px;
-        spacing: 3px; alignment: start;
-        HardwareText { text: root.label; color: HardwareColors.muted; horizontal-stretch: 0; }
-        ReadingValue { text: root.value; ink: root.ink; font-weight: root.medium ? 500 : 400; horizontal-stretch: 0; }
+        x: 18px; y: 58px; width: max(0px, parent.width - 36px); height: 62px; spacing: 0px;
+        BigMetric {
+            width: 86px; horizontal-stretch: 0;
+            value: root.has-temp ? AppData.cpu-temp : "N/A"; unit: root.has-temp ? "°C" : ""; label: "温度"; ink: root.temp-ink;
+        }
+        Rectangle { width: 1px; horizontal-stretch: 0; y: 4px; height: 42px; background: Theme.border; }
+        Rectangle { width: 18px; horizontal-stretch: 0; }
+        BigMetric {
+            width: 96px; horizontal-stretch: 0;
+            value: AppData.cpu-load-tone < 0 ? "--" : AppData.cpu-usage; unit: AppData.cpu-load-tone < 0 ? "" : "%"; label: "占用"; ink: root.load-ink;
+        }
+        Rectangle { width: 1px; horizontal-stretch: 0; y: 4px; height: 42px; background: Theme.border; }
+        Rectangle {
+            horizontal-stretch: 1; clip: true;
+            property <length> chart-width: max(40px, self.width - 18px);
+            Image {
+                x: 12px; y: 0px; width: parent.chart-width; height: 40px;
+                source: AppData.cpu-chart; colorize: Theme.accent; image-fit: fill;
+            }
+            UiText { x: 12px; y: 42px; width: max(0px, parent.width - 12px); text: "60 秒占用"; color: Theme.muted; font-size: 10px; }
+        }
     }
-}
-
-component InputPanel inherits Rectangle {
-    background: HardwareColors.panel;
-    border-width: 0px;
-    border-radius: 8px;
-    @children
-}
-
-component CpuDriverNote inherits Rectangle {
-    out property <length> natural-height: max(33px, note.preferred-height);
-    height: natural-height;
-    Rectangle {
-        x: 0; y: 2px; width: 12px; height: 12px;
-        border-width: 1px; border-color: HardwareColors.muted; border-radius: 6px;
-        HardwareText { x: 0px; y: 0px; text: "i"; height: 12px; width: 12px; font-size: 9px; color: HardwareColors.muted; horizontal-alignment: center; }
+    StatRow {
+        x: 18px; y: 134px; width: max(0px, parent.width - 36px);
+        label: "频率"; value: AppData.cpu-frequency == "--" || AppData.cpu-frequency == "" ? "--" : AppData.cpu-frequency + " MHz";
+        load: AppData.cpu-frequency-gauge; ink: Theme.accent;
     }
-    note := HardwareRichText {
-        x: 18px; y: 0px; width: max(0px, parent.width - 18px); height: self.preferred-height;
-        font-size: 11px;
+    StatRow {
+        x: 18px; y: 162px; width: max(0px, parent.width - 36px);
+        label: "核心 / 线程"; value: AppData.cpu-cores + " / " + AppData.cpu-threads;
+        load: AppData.cpu-threads-gauge; ink: Theme.accent;
+    }
+    if root.driver-note: StyledText {
+        x: 18px; y: 190px; width: max(0px, parent.width - 36px); height: 40px;
+        default-font-family: Theme.ui-font; default-font-size: 10px; default-color: Theme.muted;
         text: @markdown("安装 [PawnIO 驱动](https://pawnio.eu)（需管理员）后重启应用即可读取 CPU 温度");
-        link-color: HardwareColors.accent;
+        link-color: Theme.accent;
         link-clicked(url) => { AppData.open-link(url); }
     }
 }
 
-component MetricBox inherits InputPanel {
-    background: transparent;
-    border-width: 0px;
-    in property <string> label;
-    in property <string> value;
-    in property <color> ink: HardwareColors.text;
-    in property <color> meter-ink: HardwareColors.neutral-meter;
-    in property <float> load;
-    in property <bool> driver-note: false;
-    in property <bool> smooth-meter: false;
-    out property <length> natural-height: 68px + (driver-note ? driver.natural-height + 8px : 0px);
-    height: natural-height;
-    HardwareText {
-        x: 13px; y: 20px; height: 18px; width: max(0px, parent.width - reading.width - 30px);
-        text: root.label; color: HardwareColors.muted;
-    }
-    reading := ReadingValue {
-        x: parent.width - self.width - 13px; y: 13px;
-        width: self.preferred-width; height: 28px;
-        text: root.value; font-size: 20px; font-weight: 700; ink: root.ink;
-    }
-    HardwareMeter { x: 13px; y: 49px; width: max(0px, parent.width - 26px); height: 6px; value: root.load; ink: root.meter-ink; smooth: root.smooth-meter; }
-    driver := CpuDriverNote {
-        visible: root.driver-note;
-        x: 13px; y: 63px; width: max(0px, parent.width - 26px);
-    }
-}
-
-component GpuDetail inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    in property <color> ink: HardwareColors.text;
-    in property <bool> medium: false;
-    height: 16px;
-    HardwareText { x: 0px; y: 0px; text: root.label; color: HardwareColors.muted; width: self.preferred-width; }
-    ReadingValue {
-        x: parent.width - self.width; y: 0px; width: self.preferred-width;
-        text: root.value; ink: root.ink; font-weight: root.medium ? 500 : 400;
-    }
-}
-
-component CpuSensorCard inherits HardwareCard {
-    out property <length> natural-height: 228px + metric-height;
-    property <length> inner-width: max(0px, self.width - 34px);
-    property <length> box-width: max(0px, (inner-width - 12px) / 2);
-    // 窄窗（如 960×600）单列时卡片仅约 330px 宽，36px 高放不下
-    // “核心数 8 / 线程数 16 / 频率 3800 MHz”。按卡片宽度切成两行：
-    // 前两项一行，频率单独一行。属性必须声明在根级别，子元素里声明会解析到父组件。
-    property <bool> wide-stats: self.width >= 380px;
-    property <length> metric-height: max(usage.natural-height, temperature.natural-height);
-    property <bool> has-temp: AppData.cpu-temperature-tone >= 0;
-    CardHeader {
-        x: 17px; y: 17px; width: root.inner-width;
-        title: "处理器"; subtitle: AppData.cpu-name; icon: "cpu"; cpu: true;
-    }
-    usage := MetricBox {
-        x: 17px; y: 67px; width: root.box-width; height: root.metric-height;
-        label: "占用"; value: AppData.cpu-load-tone < 0 ? "--" : AppData.cpu-usage + "%"; load: AppData.cpu-load; ink: HardwareColors.sensor-ink(AppData.cpu-load-tone); meter-ink: HardwareColors.cpu-series; smooth-meter: true;
-    }
-    temperature := MetricBox {
-        x: 29px + root.box-width; y: 67px; width: root.box-width; height: root.metric-height;
-        label: "温度"; value: root.has-temp ? AppData.cpu-temp + "°C" : "N/A"; load: AppData.cpu-temperature;
-        ink: root.has-temp ? HardwareColors.sensor-ink(AppData.cpu-temperature-tone) : HardwareColors.muted;
-        meter-ink: HardwareColors.neutral-meter;
-        driver-note: AppData.driver-missing && !root.has-temp;
-    }
-    InputPanel {
-        x: 17px; y: 81px + root.metric-height; width: root.inner-width; height: root.wide-stats ? 80px : 48px;
-        Image { x: 9px; y: 9px; width: max(0px, parent.width - 18px); height: max(0px, parent.height - 18px); source: AppData.cpu-chart; colorize: HardwareColors.cpu-series; image-fit: fill; }
-    }
-    Rectangle {
-        height: root.wide-stats ? 36px : 90px;
-        x: 17px; y: 175px + root.metric-height; width: root.inner-width;
-        if root.wide-stats: HorizontalLayout {
-            x: 0px; y: 0px;
-            spacing: 8px;
-            Rectangle {
-                HardwareText { x: 0px; y: 0px; width: parent.width; text: "核心数"; color: HardwareColors.muted; horizontal-alignment: center; }
-                HardwareText { x: 0px; y: 16px; width: parent.width; height: 20px; text: AppData.cpu-cores; font-size: 14px; font-weight: 500; horizontal-alignment: center; }
-            }
-            Rectangle {
-                HardwareText { x: 0px; y: 0px; width: parent.width; text: "线程数"; color: HardwareColors.muted; horizontal-alignment: center; }
-                HardwareText { x: 0px; y: 16px; width: parent.width; height: 20px; text: AppData.cpu-threads; font-size: 14px; font-weight: 500; horizontal-alignment: center; }
-            }
-            Rectangle {
-                HardwareText { x: 0px; y: 0px; width: parent.width; text: "频率"; color: HardwareColors.muted; horizontal-alignment: center; }
-                ReadingValue { x: (parent.width - self.width) / 2; y: 16px; width: self.preferred-width; height: 20px; text: AppData.cpu-frequency + " MHz"; ink: AppData.cpu-frequency == "--" || AppData.cpu-frequency == "" ? HardwareColors.muted : HardwareColors.fixed-reading; font-size: 14px; font-weight: 500; }
-            }
-        }
-        if !root.wide-stats: VerticalLayout {
-            x: 0px; y: 0px;
-            spacing: 0px;
-            Rectangle {
-                height: 36px;
-                HorizontalLayout {
-                    x: 0px; y: 0px;
-                    spacing: 8px;
-                    Rectangle {
-                        HardwareText { x: 0px; y: 0px; width: parent.width; text: "核心数"; color: HardwareColors.muted; horizontal-alignment: center; }
-                        HardwareText { x: 0px; y: 16px; width: parent.width; height: 20px; text: AppData.cpu-cores; font-size: 14px; font-weight: 500; horizontal-alignment: center; }
-                    }
-                    Rectangle {
-                        HardwareText { x: 0px; y: 0px; width: parent.width; text: "线程数"; color: HardwareColors.muted; horizontal-alignment: center; }
-                        HardwareText { x: 0px; y: 16px; width: parent.width; height: 20px; text: AppData.cpu-threads; font-size: 14px; font-weight: 500; horizontal-alignment: center; }
-                    }
-                }
-            }
-            Rectangle {
-                height: 38px;
-                HorizontalLayout {
-                    x: 0px; y: 0px; width: parent.width; height: self.preferred-height;
-                    spacing: 6px;
-                    HardwareText { text: "频率"; color: HardwareColors.muted; width: self.preferred-width; height: 20px; }
-                    ReadingValue { text: AppData.cpu-frequency + " MHz"; ink: AppData.cpu-frequency == "--" || AppData.cpu-frequency == "" ? HardwareColors.muted : HardwareColors.fixed-reading; font-size: 14px; font-weight: 500; width: self.preferred-width; height: 20px; }
-                }
-            }
-        }
-    }
-}
-
-component GpuSensorCard inherits HardwareCard {
-    property <length> inner-width: max(0px, self.width - 34px);
-    property <length> half-width: max(0px, (inner-width - 8px) / 2);
+component GpuCard inherits FluentCard {
     property <bool> has-temp: AppData.gpu-temperature-tone >= 0;
     property <bool> has-power: AppData.gpu-power != "" && AppData.gpu-power != "--" && AppData.gpu-power != "0";
     property <bool> has-clock: AppData.gpu-clock != "" && AppData.gpu-clock != "--" && AppData.gpu-clock != "0";
-    property <int> power-index: 1 + (has-temp ? 1 : 0);
-    property <int> clock-index: power-index + (has-power ? 1 : 0);
-    property <int> detail-count: 1 + (has-temp ? 1 : 0) + (has-power ? 1 : 0) + (has-clock ? 1 : 0);
-    property <color> vram-status: HardwareColors.sensor-ink(AppData.vram-load-tone);
-    out property <length> natural-height: AppData.gpu-available ? 263px + (detail-count > 2 ? 40px : 16px) : 151px + empty-note.height;
-    CardHeader {
-        x: 17px; y: 17px; width: root.inner-width;
-        title: "显卡"; subtitle: AppData.gpu-available ? AppData.gpu-name : "未检测到可用 GPU"; icon: "gpu";
-        subtitle-ink: AppData.gpu-available ? HardwareColors.muted : HardwareColors.muted;
-    }
-    if AppData.gpu-available: Rectangle {
-        x: 17px; y: 70px; width: root.inner-width; height: 216px;
-        MetricBox {
-            x: 0px; y: 0px;
-            width: max(0px, (parent.width - 12px) / 2); height: 68px;
-            label: "显卡占用"; value: AppData.gpu-load-tone < 0 ? "--" : AppData.gpu-usage + "%"; load: AppData.gpu-load; ink: HardwareColors.sensor-ink(AppData.gpu-load-tone); meter-ink: HardwareColors.gpu-series; smooth-meter: true;
+    property <color> load-ink: AppData.gpu-load-tone == 0 ? Theme.success : AppData.gpu-load-tone == 1 ? Theme.warning : AppData.gpu-load-tone == 2 ? Theme.danger : Theme.muted;
+    property <color> temp-ink: AppData.gpu-temperature-tone == 0 ? Theme.success : AppData.gpu-temperature-tone == 1 ? Theme.warning : AppData.gpu-temperature-tone == 2 ? Theme.danger : Theme.muted;
+    property <color> vram-ink: AppData.vram-load-tone == 0 ? Theme.success : AppData.vram-load-tone == 1 ? Theme.warning : AppData.vram-load-tone == 2 ? Theme.danger : Theme.muted;
+    out property <length> natural-height: 210px;
+    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "gpu"; title: "显卡"; note: AppData.gpu-name; }
+    if AppData.gpu-available: HorizontalLayout {
+        x: 18px; y: 58px; width: max(0px, parent.width - 36px); height: 62px; spacing: 0px;
+        BigMetric {
+            width: 86px; horizontal-stretch: 0;
+            value: root.has-temp ? AppData.gpu-temp : "N/A"; unit: root.has-temp ? "°C" : ""; label: "温度"; ink: root.temp-ink;
         }
-        MetricBox {
-            x: (parent.width + 12px) / 2; y: 0px; width: max(0px, (parent.width - 12px) / 2); height: 68px;
-            label: "显存占用"; value: AppData.vram-load-tone < 0 ? "--" : AppData.vram-usage + "%"; load: AppData.vram-load;
-            ink: root.vram-status; meter-ink: HardwareColors.neutral-meter;
+        Rectangle { width: 1px; horizontal-stretch: 0; y: 4px; height: 42px; background: Theme.border; }
+        Rectangle { width: 18px; horizontal-stretch: 0; }
+        BigMetric {
+            width: 96px; horizontal-stretch: 0;
+            value: AppData.gpu-load-tone < 0 ? "--" : AppData.gpu-usage; unit: AppData.gpu-load-tone < 0 ? "" : "%"; label: "显卡占用"; ink: root.load-ink;
         }
-        InputPanel {
-            x: 0px; y: 82px; width: parent.width; height: 80px;
-            Image { x: 9px; y: 9px; width: max(0px, parent.width - 18px); height: 62px; source: AppData.gpu-chart; colorize: HardwareColors.gpu-series; image-fit: fill; }
-        }
-        GpuDetail {
-            x: 0px; y: 176px; width: root.half-width;
-            label: "显存"; value: AppData.vram-load-tone < 0 ? "--" : AppData.vram-used + " / " + AppData.vram-total + " GB (" + AppData.vram-usage + "%)";
-            ink: root.vram-status; medium: true;
-        }
-        if root.has-temp: GpuDetail {
-            x: root.half-width + 8px; y: 176px; width: root.half-width;
-            label: "温度"; value: AppData.gpu-temp + "°C";
-            ink: HardwareColors.sensor-ink(AppData.gpu-temperature-tone);
-            medium: true;
-        }
-        if root.has-power: GpuDetail {
-            x: root.power-index == 1 || root.power-index == 3 ? root.half-width + 8px : 0px;
-            y: root.power-index >= 2 ? 200px : 176px; width: root.half-width;
-            label: "功耗"; value: AppData.gpu-power + "W";
-            ink: HardwareColors.fixed-reading; medium: true;
-        }
-        if root.has-clock: GpuDetail {
-            x: root.clock-index == 1 || root.clock-index == 3 ? root.half-width + 8px : 0px;
-            y: root.clock-index >= 2 ? 200px : 176px; width: root.half-width;
-            label: "核心频率"; value: AppData.gpu-clock + " MHz"; ink: HardwareColors.fixed-reading; medium: true;
+        Rectangle { width: 1px; horizontal-stretch: 0; y: 4px; height: 42px; background: Theme.border; }
+        Rectangle {
+            horizontal-stretch: 1; clip: true;
+            property <length> chart-width: max(40px, self.width - 36px);
+            Image {
+                x: 12px; y: 0px; width: parent.chart-width; height: 40px;
+                source: AppData.gpu-chart; colorize: Theme.accent; image-fit: fill;
+            }
+            UiText { x: 12px; y: 42px; width: max(0px, parent.width - 12px); text: "60 秒 显卡占用"; color: Theme.muted; font-size: 10px; }
         }
     }
-    empty-note := HardwareText {
-        visible: !AppData.gpu-available;
-        x: 17px; y: 102px; width: root.inner-width; height: max(21px, self.preferred-height);
-        text: "未检测到显卡，请检查驱动程序是否正常安装";
-        font-size: 14px; color: HardwareColors.muted; horizontal-alignment: center; wrap: word-wrap;
+    if !AppData.gpu-available: UiText {
+        x: 18px; y: 86px; width: max(0px, parent.width - 36px); height: 36px;
+        text: "未检测到显卡，请检查驱动程序是否正常安装"; color: Theme.muted; font-size: 12px; horizontal-alignment: center;
     }
-}
-
-component MemorySensorCard inherits HardwareCard {
-    out property <length> natural-height: 209px;
-    property <length> inner-width: max(0px, self.width - 34px);
-    property <color> usage-color: HardwareColors.sensor-ink(AppData.memory-load-tone);
-    CardHeader {
-        x: 17px; y: 17px; width: root.inner-width;
-        title: "内存"; subtitle: AppData.memory-type + " " + AppData.memory-total + "GB"; icon: "memory";
-    }
-    HardwareText { x: 17px; y: 77px; height: 18px; text: "使用率"; color: HardwareColors.muted; }
-    ReadingValue {
-        x: parent.width - self.width - 17px; y: 70px; width: self.preferred-width; height: 28px;
-        text: AppData.memory-load-tone < 0 ? "--" : AppData.memory-usage + "%"; font-size: 20px; font-weight: 700; ink: root.usage-color;
-    }
-    HardwareMeter {
-        x: 17px; y: 106px; width: root.inner-width; height: 8px;
-        value: AppData.memory-load;
-        ink: HardwareColors.neutral-meter;
+    StatRow {
+        x: 18px; y: 134px; width: max(0px, parent.width - 36px);
+        label: "显存占用";
+        value: AppData.vram-load-tone < 0 ? "--" : AppData.vram-usage + "%  " + AppData.vram-used + " / " + AppData.vram-total + " GB";
+        load: AppData.vram-load; ink: root.vram-ink;
     }
     Rectangle {
-        x: 17px; y: 128px; width: root.inner-width; height: 64px;
-        HorizontalLayout {
-            x: 0px; y: 0px;
-            spacing: 10px;
-            InputPanel {
-                HardwareText { x: 11px; y: 11px; width: max(0px, parent.width - 22px); height: 18px; text: "已使用"; color: HardwareColors.muted; horizontal-alignment: center; }
-                ReadingValue { x: (parent.width - self.width) / 2; y: 29px; width: self.preferred-width; height: 24px; text: AppData.memory-used + " GB"; ink: root.usage-color; font-size: 16px; font-weight: 600; }
-            }
-            InputPanel {
-                HardwareText { x: 11px; y: 11px; width: max(0px, parent.width - 22px); height: 18px; text: "可用"; color: HardwareColors.muted; horizontal-alignment: center; }
-                HardwareText { x: 11px; y: 29px; width: max(0px, parent.width - 22px); height: 24px; text: AppData.memory-available + " GB"; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
-            }
-        }
+        x: 18px; y: 174px; width: max(0px, parent.width - 36px); height: 22px;
+        UiText { x: 0px; y: 0px; height: parent.height; text: "功耗"; color: Theme.secondary; font-size: 11px; }
+        UiText { x: 46px; y: 0px; height: parent.height; text: root.has-power ? AppData.gpu-power + " W" : "--"; font-size: 11px; font-weight: 600; }
+        UiText { x: parent.width * 0.5; y: 0px; height: parent.height; text: "核心频率"; color: Theme.secondary; font-size: 11px; }
+        UiText { x: parent.width - self.width; y: 0px; height: parent.height; text: root.has-clock ? AppData.gpu-clock + " MHz" : "--"; font-size: 11px; font-weight: 600; }
     }
 }
 
-component StorageSensorCard inherits HardwareCard {
-    property <int> shown-count: min(4, AppData.disks.length);
-    out property <length> natural-height: 87px + (shown-count > 0 ? shown-count * 34px - 8px : 0px);
-    CardHeader {
-        x: 17px; y: 17px; width: max(0px, parent.width - 34px);
-        title: "存储设备"; subtitle: AppData.disk-count + " 个磁盘"; icon: "disk";
+component MemoryCard inherits FluentCard {
+    property <color> usage-ink: AppData.memory-load-tone == 0 ? Theme.success : AppData.memory-load-tone == 1 ? Theme.warning : AppData.memory-load-tone == 2 ? Theme.danger : Theme.muted;
+    height: 214px;
+    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "memory"; title: "内存"; note: AppData.memory-type + " " + AppData.memory-total + " GB"; }
+    HorizontalLayout {
+        x: 18px; y: 58px; width: max(0px, parent.width - 36px); height: 48px; spacing: 12px;
+        UiText {
+            width: self.preferred-width; horizontal-stretch: 0; height: 44px;
+            text: AppData.memory-load-tone < 0 ? "--" : AppData.memory-usage + "%";
+            color: root.usage-ink; font-size: 28px; font-weight: 300;
+        }
+        Rectangle { width: 1px; height: 34px; background: Theme.border; }
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 3px; alignment: center;
+            UiText { text: AppData.memory-used + " / " + AppData.memory-total + " GB"; font-size: 14px; font-weight: 600; overflow: elide; }
+            UiText { text: "已使用 / 总量"; color: Theme.secondary; font-size: 10px; }
+        }
     }
+    SegBar { x: 18px; y: 112px; width: max(0px, parent.width - 36px); height: 10px; value: AppData.memory-load; ink: Theme.accent; }
+    StatRow { x: 18px; y: 134px; width: max(0px, parent.width - 36px); label: "已使用"; value: AppData.memory-used + " GB"; load: AppData.memory-load; ink: root.usage-ink; }
+    StatRow { x: 18px; y: 160px; width: max(0px, parent.width - 36px); label: "可用"; value: AppData.memory-available + " GB"; load: AppData.memory-load; ink: Theme.muted; }
+    UiText { x: 18px; y: 188px; width: max(0px, parent.width - 36px); text: AppData.memory-usage == "--" ? "内存数据加载中" : "实时使用率"; color: Theme.muted; font-size: 10px; }
+}
+
+component StorageCard inherits FluentCard {
+    property <int> shown: min(4, AppData.disks.length);
+    height: 214px;
+    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "disk"; title: "存储设备"; note: AppData.disk-count + " 个磁盘"; }
     for disk[index] in AppData.disks: Rectangle {
         visible: index < 4;
-        x: 17px; y: 70px + index * 34px; width: max(0px, parent.width - 34px); height: 26px;
-        HorizontalLayout {
-            x: 0px; y: 0px;
-            spacing: 10px; cross-axis-alignment: center;
-            Rectangle {
-                width: max(36px, mount.preferred-width + 16px); horizontal-stretch: 0;
-                height: 26px; border-radius: 4px; background: HardwareColors.panel;
-                mount := HardwareText { x: 8px; y: 4px; width: max(0px, parent.width - 16px); height: 18px; text: disk.mount; font-weight: 500; horizontal-alignment: center; }
-            }
-            Rectangle {
-                width: kind.preferred-width + 12px; horizontal-stretch: 0;
-                height: 22px; border-radius: 4px; background: HardwareColors.panel;
-                kind := HardwareText { x: 6px; y: 2px; width: max(0px, parent.width - 12px); height: 18px; text: disk.kind; color: HardwareColors.secondary; horizontal-alignment: center; }
-            }
-            Rectangle {
-                horizontal-stretch: 1;
-                HorizontalLayout {
-                    x: 0px; y: 0px;
-                    spacing: 8px; cross-axis-alignment: center;
-                    HardwareMeter {
-                        height: 8px; vertical-stretch: 0;
-                        value: disk.usage;
-                        ink: HardwareColors.disk-pressure(disk.usage);
-                    }
-                    HardwareText { width: max(90px, self.preferred-width); height: 18px; horizontal-stretch: 0; text: disk.used + " / " + disk.total + " GB"; color: HardwareColors.muted; horizontal-alignment: right; }
-                }
-            }
+        x: 18px; y: 56px + index * 38px; width: max(0px, parent.width - 36px); height: 30px;
+        property <color> tone: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent;
+        UiText { x: 0px; y: 0px; width: 34px; height: 30px; text: disk.mount; font-size: 12px; font-weight: 600; overflow: elide; }
+        UiText { x: 42px; y: 0px; width: 42px; height: 30px; text: disk.kind; color: Theme.secondary; font-size: 10px; overflow: elide; }
+        SegBar {
+            x: 92px; y: 10px; width: max(20px, parent.width - 92px - 156px); height: 10px;
+            value: disk.usage; ink: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; count: 10;
         }
+        UiText { x: parent.width - 150px; y: 0px; width: 114px; height: 30px; text: disk.used + " / " + disk.total + " GB"; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
+        UiText { x: parent.width - 32px; y: 0px; width: 32px; height: 30px; text: round(disk.usage) + "%"; color: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
+    }
+    if root.shown == 0: UiText {
+        x: 18px; y: 92px; width: max(0px, parent.width - 36px); text: "未检测到存储设备"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
     }
 }
 
-component NetworkTotal inherits InputPanel {
-    in property <string> title;
-    in property <string> rate;
-    in property <string> total;
-    in property <color> ink;
-    in property <color> dot;
-    width: 120px; height: 63px;
-    Rectangle { x: 11px; y: 11px; width: 8px; height: 8px; border-radius: 4px; background: root.dot; }
-    HardwareText { x: 25px; y: 7px; width: max(0px, parent.width - 36px); text: root.title; color: HardwareColors.secondary; }
-    HardwareText { x: 11px; y: 25px; width: max(0px, parent.width - 22px); text: root.rate; color: root.ink; font-weight: 600; }
-    HardwareText { x: 11px; y: 41px; width: max(0px, parent.width - 22px); height: 15px; text: "总计: " + root.total; color: HardwareColors.muted; font-size: 10px; }
-}
-
-component NetworkSensorCard inherits HardwareCard {
-    property <length> list-height: min(140px, max(0px, AppData.networks.length * 36px - 6px));
-    out property <length> natural-height: max(200px, 107px + list-height);
-    // 窄窗时两张速率卡会压到标题上，标题宽度按是否已触发 stacked 断点伸缩。
-    CardHeader {
-        // 窄卡片时右侧两张速率卡会压到标题上，因此窄宽度下把标题让出 150px。
-        // 宽卡片保持原来的 298px，默认 1380×800 渲染不变。
-        x: 17px; y: 29px; width: max(0px, parent.width - (root.width <= 1220px ? 150px : 298px));
-        title: "网络"; subtitle: AppData.networks.length + " 个接口"; icon: "wifi";
-    }
-    NetworkTotal {
-        x: parent.width - 269px; y: 17px;
-        title: "下载"; rate: AppData.download; total: AppData.total-rx;
-        ink: HardwareColors.text; dot: HardwareColors.accent;
-    }
-    NetworkTotal {
-        x: parent.width - 137px; y: 17px;
-        title: "上传"; rate: AppData.upload; total: AppData.total-tx;
-        ink: HardwareColors.text; dot: HardwareColors.accent;
-    }
-    if AppData.networks.length > 0: ScrollView {
-        x: 17px; y: 90px; width: max(0px, parent.width - 34px); height: root.list-height;
-        min-height: 0px;
-        horizontal-scrollbar-policy: always-off;
-        vertical-scrollbar-policy: as-needed;
-        content-width: self.visible-width;
-        content-height: AppData.networks.length * 36px - 6px;
-        for network[index] in AppData.networks: InputPanel {
-            x: 0px; y: index * 36px; width: parent.width; height: 30px;
-            HardwareText { x: 11px; y: 7px; width: max(80px, parent.width - 162px); text: network.name; color: HardwareColors.secondary; overflow: elide; }
-            HardwareText { x: parent.width - 151px; y: 7px; width: 70px; text: "↓" + network.download; color: HardwareColors.text; font-weight: 500; horizontal-alignment: right; }
-            HardwareText { x: parent.width - 81px; y: 7px; width: 70px; text: "↑" + network.upload; color: HardwareColors.text; font-weight: 500; horizontal-alignment: right; }
+component NetworkCard inherits FluentCard {
+    property <int> shown: min(4, AppData.networks.length);
+    height: 214px;
+    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "wifi"; title: "网络"; note: AppData.networks.length + " 个接口"; }
+    HorizontalLayout {
+        x: 18px; y: 58px; width: max(0px, parent.width - 36px); height: 48px; spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 1px;
+            UiText { text: AppData.download; font-size: 20px; font-weight: 300; }
+            UiText { text: "↓ 下载 · 总计 " + AppData.total-rx; color: Theme.secondary; font-size: 10px; overflow: elide; }
         }
+        Rectangle { width: 1px; height: 38px; background: Theme.border; }
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 1px;
+            UiText { text: AppData.upload; font-size: 20px; font-weight: 300; }
+            UiText { text: "↑ 上传 · 总计 " + AppData.total-tx; color: Theme.secondary; font-size: 10px; overflow: elide; }
+        }
+    }
+    for net[index] in AppData.networks: Rectangle {
+        visible: index < 4;
+        x: 18px; y: 114px + index * 23px; width: max(0px, parent.width - 36px); height: 22px;
+        UiText { x: 0px; y: 0px; width: max(20px, parent.width - 132px); height: 22px; text: net.name; font-size: 10px; overflow: elide; }
+        UiText { x: parent.width - 132px; y: 0px; width: 66px; height: 22px; text: "↓ " + net.download; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
+        UiText { x: parent.width - 62px; y: 0px; width: 62px; height: 22px; text: "↑ " + net.upload; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
+    }
+    if root.shown == 0: UiText {
+        x: 18px; y: 122px; width: max(0px, parent.width - 36px); text: "未检测到网络接口"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
     }
 }
 
-component ProfileCard inherits HardwareCard {
-    in-out property <bool> collapsed: false;
-    out property <length> natural-height: 34px + 32px + (collapsed ? 0px : 16px) + min(collapsed ? 260px : 1000px, profile-content.natural-height) + (collapsed ? 36.5px : 0px);
-    property <length> inner-width: max(0px, self.width - 34px);
-    Rectangle {
-        x: 17px; y: 17px; width: root.inner-width - copy-button.width - 10px; height: 32px;
-        Rectangle {
-            x: 0px; y: 0px;
-            width: 32px; height: 32px; border-radius: 8px; background: HardwareColors.accent-soft;
-            Icon { x: 8px; y: 8px; width: 16px; height: 16px; name: "cpu"; ink: HardwareColors.accent; }
-        }
-        HardwareText { x: 42px; y: 0px; width: max(0px, parent.width - 68px); height: 32px; text: "硬件概览"; font-size: 14px; font-weight: 600; letter-spacing: -0.14px; }
-        Icon { x: parent.width - 16px; y: 8px; width: 16px; height: 16px; name: root.collapsed ? "right" : "down"; ink: HardwareColors.secondary; }
-        TouchArea {
-            x: 0px; y: 0px;
-            mouse-cursor: pointer;
-            accessible-role: button; accessible-label: root.collapsed ? "展开硬件概览" : "半折叠硬件概览";
-            accessible-action-default => { root.collapsed = !root.collapsed; }
-            clicked => { root.collapsed = !root.collapsed; }
-        }
-    }
-    copy-button := Rectangle {
-        x: parent.width - self.width - 17px; y: 16.75px;
-        width: AppData.copied ? 76px : 65px; height: 32.5px;
-        border-width: 1px; border-color: HardwareColors.border; border-radius: 6px;
-        background: copy-area.has-hover ? HardwareColors.panel : transparent;
-        Icon { x: 11px; y: 10.25px; width: 12px; height: 12px; name: AppData.copied ? "check" : "copy"; ink: AppData.copied ? HardwareColors.accent : HardwareColors.muted; }
-        HardwareText { x: 29px; y: 7px; width: max(0px, parent.width - 40px); height: 16.5px; text: AppData.copied ? "已复制" : "复制"; font-size: 11px; color: AppData.copied ? HardwareColors.accent : HardwareColors.muted; }
-        copy-area := TouchArea {
-            x: 0px; y: 0px;
-            mouse-cursor: pointer; accessible-role: button; accessible-label: "复制硬件信息";
-            accessible-action-default => { AppData.copy-info(); }
-            clicked => { AppData.copy-info(); }
-        }
-    }
-    profile-content := Rectangle {
-        out property <length> natural-height: cpu.height + gpu.height + memory.height + storage.height + display.height + 33px;
-        x: 17px; y: root.collapsed ? 49px : 65px; width: root.inner-width;
-        height: min(root.collapsed ? 260px : 1000px, self.natural-height);
-        clip: true;
-        cpu := Rectangle {
-            x: 0px; y: 0px;
-            width: parent.width; height: 95px + cpu-name.height;
-            ProfileHeading { x: 0px; y: 0px; width: parent.width; title: "处理器"; icon: "cpu"; }
-            cpu-name := HardwareText { x: 0px; y: 24px; width: parent.width; height: max(16px, self.preferred-height); text: AppData.cpu-name; font-weight: 500; wrap: word-wrap; }
-            Rectangle { x: 0px;
-                y: 30px + cpu-name.height; width: parent.width; height: 36px;
-                ProfileValue { x: 0px; y: 0px; width: (parent.width - 4px) / 2; label: "核心数:"; value: AppData.cpu-cores; }
-                ProfileValue { y: 0px; x: (parent.width + 4px) / 2; width: (parent.width - 4px) / 2; label: "线程数:"; value: AppData.cpu-threads; }
-                ProfileValue { x: 0px; y: 20px; width: (parent.width - 4px) / 2; label: "频率:"; value: AppData.cpu-base-frequency + "MHz"; ink: AppData.cpu-base-frequency == "--" || AppData.cpu-base-frequency == "" ? HardwareColors.muted : HardwareColors.fixed-reading; medium: true; }
-                ProfileValue { x: (parent.width + 4px) / 2; y: 20px; width: (parent.width - 4px) / 2; label: "使用率:"; value: AppData.cpu-load-tone < 0 ? "--" : AppData.cpu-usage + "%"; ink: HardwareColors.sensor-ink(AppData.cpu-load-tone); medium: true; }
-            }
-            HardwareLine { x: 0px; y: parent.height - 15px; width: parent.width; }
-        }
-        gpu := Rectangle { x: 0px;
-            property <bool> bus: AppData.gpu-bus != "" && AppData.gpu-bus != "--";
-            property <bool> driver: AppData.gpu-driver != "" && AppData.gpu-driver != "--";
-            y: cpu.height; width: parent.width;
-            height: AppData.gpu-available ? 75px + gpu-name.height + (bus ? 18px : 0px) + (driver ? 18px : 0px) : 0px;
-            visible: AppData.gpu-available;
-            ProfileHeading { x: 0px; y: 0px; width: parent.width; title: "显卡"; icon: "gpu"; }
-            gpu-name := HardwareText { x: 0px; y: 24px; width: parent.width; height: max(16px, self.preferred-height); text: AppData.gpu-name; font-weight: 500; wrap: word-wrap; }
-            HorizontalLayout {
-                x: 0px; y: 30px + gpu-name.height; width: parent.width; height: 16px;
-                spacing: 3px; alignment: start;
-                HardwareText { text: "显存: " + AppData.vram-total + "GB ("; color: HardwareColors.secondary; horizontal-stretch: 0; }
-                ReadingValue { text: AppData.vram-load-tone < 0 ? "--" : AppData.vram-usage + "%";
-                    ink: HardwareColors.sensor-ink(AppData.vram-load-tone); horizontal-stretch: 0; }
-                HardwareText { text: "已用)"; color: HardwareColors.muted; horizontal-stretch: 0; }
-            }
-            if gpu.bus: ProfileValue { x: 0px; y: 48px + gpu-name.height; width: parent.width; label: "总线:"; value: AppData.gpu-bus; }
-            if gpu.driver: ProfileValue { x: 0px; y: 48px + gpu-name.height + (gpu.bus ? 18px : 0px); width: parent.width; label: "驱动:"; value: AppData.gpu-driver; }
-            HardwareLine { x: 0px; y: parent.height - 15px; width: parent.width; }
-        }
-        memory := Rectangle { x: 0px;
-            y: cpu.height + gpu.height; width: parent.width; height: 73px + memory-line.height;
-            ProfileHeading { x: 0px; y: 0px; width: parent.width; title: "内存"; icon: "memory"; }
-            HardwareText { x: 0px; y: 24px; width: parent.width; text: AppData.memory-type + " " + AppData.memory-total + "GB"; font-weight: 500; }
-            memory-line := HorizontalLayout {
-                x: 0px; y: 44px; width: parent.width; height: 16px; spacing: 4px; alignment: start;
-                HardwareText { text: "已用:"; color: HardwareColors.muted; horizontal-stretch: 0; }
-                ReadingValue { text: AppData.memory-load-tone < 0 ? "--" : AppData.memory-used + "GB";
-                    ink: HardwareColors.sensor-ink(AppData.memory-load-tone); horizontal-stretch: 0; }
-                HardwareText { text: "|  可用: " + AppData.memory-available + "GB"; color: HardwareColors.secondary; horizontal-stretch: 0; }
-            }
-            HardwareLine { x: 0px; y: parent.height - 15px; width: parent.width; }
-        }
-        storage := Rectangle { x: 0px;
-            property <int> count: min(4, AppData.disks.length);
-            y: cpu.height + gpu.height + memory.height; width: parent.width;
-            height: 53px + (count > 0 ? count * 48px - 8px : 0px);
-            ProfileHeading { x: 0px; y: 0px; width: parent.width; title: "存储"; icon: "disk"; }
-            for disk[index] in AppData.disks: Rectangle { x: 0px;
-                visible: index < 4;
-                y: 24px + index * 48px; width: parent.width; height: 40px;
-                HardwareText { x: 0px; y: 2px; width: max(0px, parent.width - kind.width - 8px); text: disk.name != "" ? disk.name : disk.mount; font-weight: 500; overflow: elide; }
-                kind := Rectangle { y: 0px;
-                    x: parent.width - self.width; width: label.preferred-width + 14px; height: 22px;
-                    background: HardwareColors.panel; border-width: 1px; border-color: HardwareColors.border.with-alpha(0.7); border-radius: 4px;
-                    label := HardwareText { x: 7px; y: 3px; width: max(0px, parent.width - 14px); text: disk.kind; color: HardwareColors.muted; }
-                }
-                HardwareRichText { x: 0px;
-                    y: 24px; width: parent.width; height: 16px;
-                    text: @markdown("容量: <font color='\{HardwareColors.text}'>\{disk.total}GB</font> | 可用: <font color='\{HardwareColors.secondary}'>\{disk.available}GB</font>");
-                }
-            }
-            HardwareLine { x: 0px; y: parent.height - 15px; width: parent.width; }
-        }
-        display := Rectangle { x: 0px;
-            y: cpu.height + gpu.height + memory.height + storage.height; width: parent.width; height: 44px + display-line.height;
-            ProfileHeading { x: 0px; y: 0px; width: parent.width; title: "显示器"; icon: "monitor"; }
-            HardwareText { x: 0px; y: 24px; width: parent.width; text: "主显示器"; font-weight: 500; }
-            display-line := HardwareRichText { x: 0px;
-                y: 44px; width: parent.width; height: max(16px, self.preferred-height);
-                text: @markdown("分辨率: <font color='\{HardwareColors.secondary}'>\{AppData.resolution}</font>　|　刷新率: <font color='\{HardwareColors.text}'>\{AppData.refresh-rate == "--" || AppData.refresh-rate == "" ? "--" : AppData.refresh-rate + "Hz"}</font>");
-            }
-        }
-        if root.collapsed: Rectangle { x: 0px;
-            y: parent.height - 60px; width: parent.width; height: 60px;
-            background: @linear-gradient(180deg, transparent, HardwareColors.surface);
-        }
-    }
-    if root.collapsed: Rectangle {
-        x: 17px; y: profile-content.y + profile-content.height + 8px;
-        width: root.inner-width; height: 28.5px;
-        HorizontalLayout { x: 0px; y: 0px;
-            alignment: center; spacing: 4px;
-            Icon { name: "down"; ink: HardwareColors.muted; width: 14px; height: 14px; }
-            HardwareText { text: "点击展开更多"; font-size: 11px; height: 16.5px; color: HardwareColors.muted; horizontal-stretch: 0; }
-        }
-        TouchArea { x: 0px; y: 0px; mouse-cursor: pointer; clicked => { root.collapsed = false; } }
-    }
-}
-
-component LoadingSensorCard inherits HardwareCard {
-    property <float> sweep: 0;
-    height: 250px;
-    Timer { interval: 25ms; running: root.visible; triggered => { root.sweep = root.sweep >= 1 ? 0 : root.sweep + 1 / 72; } }
-    Rectangle {
-        x: 23px; y: 23px; width: max(0px, parent.width - 46px); height: max(0px, parent.height - 46px); border-radius: 8px;
-        clip: true;
-        Rectangle { y: 0px;
-            x: -root.sweep * 1.2 * parent.width; width: parent.width * 2.2; height: parent.height;
-            background: @linear-gradient(110deg, HardwareColors.panel 20%, HardwareColors.hover 42%, HardwareColors.panel 64%);
-        }
-    }
+component GhostBar inherits Rectangle {
+    y: 0px; height: 14px; border-radius: 4px; background: Theme.segment.with-alpha(0.7);
 }
 
 export component HardwarePage inherits Rectangle {
-    // The CSS breakpoints refer to the entire window, not this main panel.
-    // The root shell should bind this to its Window.width, including sidebar.
-    in property <length> window-width: self.width + 202px;
-    property <bool> compact: window-width <= 1390px;
-    property <bool> stacked: window-width <= 1180px;
-    property <length> page-padding-x: compact ? 22px : 30px;
-    property <length> page-padding-top: compact ? 23px : 27px;
-    property <length> page-padding-bottom: compact ? 30px : 36px;
-    property <length> aside-width: stacked ? 235px : compact ? 260px : 296px;
-    property <length> column-gap: compact ? 14px : 20px;
-    property <length> card-gap: compact ? 11px : 15px;
+    in property <length> window-width: self.width + 64px;
     property <bool> no-overview: AppData.cpu-name == "" || AppData.cpu-name == "--";
     property <int> refresh-angle: 0;
-    background: HardwareColors.canvas;
+    property <length> pad-x: 24px;
+    property <length> mem-w: max(250px, min(282px, self.width * 0.285));
+    property <length> net-w: max(258px, min(302px, self.width * 0.305));
+    background: Theme.bg;
     clip: true;
     Timer {
         interval: 25ms; running: AppData.loading;
         triggered => { root.refresh-angle = root.refresh-angle >= 351 ? 0 : root.refresh-angle + 9; }
     }
-    page-scroll := ScrollView { x: 0px; y: 0px;
-        width: parent.width; height: parent.height;
+    page-scroll := ScrollView {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         horizontal-scrollbar-policy: always-off;
         vertical-scrollbar-policy: as-needed;
         content-width: self.visible-width;
         content-height: page.height;
-        page := Rectangle { x: 0px; y: 0px;
-            // WebView reserves a 7px CSS scrollbar; Fluent ScrollView overlays
-            // its thumb. Reserving the same gutter preserves card x/widths.
-            width: max(0px, min(root.width - 7px, page-scroll.visible-width));
-            height: root.page-padding-top + layout.y + layout.height + root.page-padding-bottom;
-            body := Rectangle {
-                x: root.page-padding-x; y: root.page-padding-top;
-                width: max(0px, parent.width - 2 * root.page-padding-x);
-                height: layout.y + layout.height;
-                heading := Rectangle { x: 0px; y: 0px;
-                    width: parent.width; height: 76.5px;
-                    HardwareText { x: 0px; y: 0px; height: 19.5px; text: "System / hardware"; color: HardwareColors.muted; font-size: 9px; font-weight: 650; letter-spacing: 0.9px; }
-                    HardwareText { x: 0px; y: 23.5px; width: parent.width; height: 30px; text: "硬件总览"; font-size: 25px; font-weight: 650; letter-spacing: -0.875px; }
-                    HardwareText { x: 0px; y: 58.5px; width: parent.width; height: 18px; text: "处理器、显卡与系统设备的实时状态。"; color: HardwareColors.muted; }
-                    toolbar := HorizontalLayout {
-                        x: parent.width - self.preferred-width; y: 41.5px; width: self.preferred-width; height: 34px;
-                        spacing: 14px; alignment: end;
+        page := Rectangle {
+            x: 0px; y: 0px;
+            width: page-scroll.visible-width;
+            height: content-layout.y + content-layout.height + 24px;
+            content-layout := VerticalLayout {
+                x: root.pad-x; y: 20px;
+                width: max(0px, parent.width - 2 * root.pad-x);
+                height: self.preferred-height;
+                spacing: 14px;
+                alignment: start;
+
+                hero := Rectangle {
+                    height: root.no-overview ? 144px : (120px + (AppData.error != "" ? 50px : 0px));
+                    background: @linear-gradient(115deg, Theme.dark ? #17222d : #e6eff8 0%, Theme.dark ? #1b2a38 : #eef4fa 50%, Theme.dark ? #131c25 : #e9eef3 100%);
+                    border-width: 1px; border-color: Theme.border; border-radius: 10px; clip: true;                    UiText {
+                        x: 22px; y: 16px; width: max(0px, parent.width - 44px); height: 34px;
+                        text: "硬件总览"; font-size: 25px; font-weight: 600;
+                    }
+                    UiText {
+                        x: 22px; y: 48px; width: max(0px, parent.width - 44px); height: 20px;
+                        text: "处理器、显卡与系统设备的实时状态"; color: Theme.secondary; font-size: 12px;
+                    }
+                    HorizontalLayout {
+                        x: 22px; y: 78px; width: max(0px, parent.width - 44px); height: 30px;
+                        spacing: 8px; alignment: start; cross-axis-alignment: center;
                         Rectangle {
-                            width: state-label.preferred-width + 14px; horizontal-stretch: 0; height: 34px;
-                            Rectangle { x: 0px;
-                                y: 13.5px; width: 7px; height: 7px; border-radius: 4px;
-                                background: AppData.error != "" ? HardwareColors.critical : HardwareColors.accent;
-                            }
-                            state-label := HardwareText { y: 0px; x: 14px; height: 34px; text: AppData.error != "" ? "概览异常" : AppData.loading ? "正在加载" : "概览已加载"; color: HardwareColors.secondary; font-size: 11px; }
+                            height: 26px; width: live-text.preferred-width + 32px; horizontal-stretch: 0;
+                            border-radius: 13px; border-width: 1px; border-color: Theme.border-light; background: Theme.card.with-alpha(0.6);
+                            Rectangle { x: 10px; y: 10px; width: 6px; height: 6px; border-radius: 3px; background: AppData.error != "" ? Theme.danger : AppData.loading ? Theme.warning : Theme.success; }
+                            live-text := UiText { x: 21px; y: 0px; height: 26px; text: AppData.error != "" ? "概览异常" : AppData.loading ? "加载中" : "实时"; color: Theme.secondary; font-size: 10px; }
                         }
                         Rectangle {
-                            width: time-label.preferred-width + 21px; horizontal-stretch: 0; height: 34px;
-                            Icon { name: "clock"; x: 0; y: 10px; width: 14px; height: 14px; ink: HardwareColors.secondary; }
-                            time-label := HardwareText { y: 0px; x: 21px; height: 34px; text: AppData.date-time; color: HardwareColors.secondary; font-size: 11px; }
+                            height: 26px; width: 62px; horizontal-stretch: 0; border-radius: 13px; border-width: 1px; border-color: Theme.border-light; background: Theme.card.with-alpha(0.6);
+                            UiText { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "1 秒采样"; color: Theme.secondary; font-size: 10px; horizontal-alignment: center; }
                         }
                         Rectangle {
-                            width: 72px; height: 34px; horizontal-stretch: 0;
-                            border-width: 1px; border-color: refresh-touch.has-hover ? HardwareColors.hover-border : HardwareColors.border; border-radius: 8px;
-                            background: refresh-touch.has-hover ? HardwareColors.hover : HardwareColors.surface;
-                            Icon { x: 13px; y: 10px; width: 14px; height: 14px; name: "refresh"; ink: HardwareColors.secondary; transform-rotation: AppData.loading ? root.refresh-angle * 1deg : 0deg; }
-                            HardwareText { x: 34px; y: 0; width: 26px; height: 34px; text: "刷新"; font-size: 13px; color: HardwareColors.secondary; }
-                            refresh-touch := TouchArea {
-                                x: 0px; y: 0px;
-                                mouse-cursor: pointer; accessible-role: button; accessible-label: "刷新硬件数据";
-                                accessible-action-default => { AppData.refresh(); }
-                                clicked => { AppData.refresh(); }
-                            }
+                            height: 26px; width: clock-label.preferred-width + 26px; horizontal-stretch: 0; border-radius: 13px; border-width: 1px; border-color: Theme.border-light; background: Theme.card.with-alpha(0.6);
+                            Icon { x: 8px; y: 7px; width: 12px; height: 12px; name: "clock"; ink: Theme.secondary; }
+                            clock-label := UiText { x: 23px; y: 0px; height: 26px; text: AppData.date-time; color: Theme.secondary; font-size: 10px; }
                         }
+                        Rectangle { width: 4px; horizontal-stretch: 0; }
+                        Rectangle {
+                            width: copy-label.preferred-width + 50px; height: 30px; horizontal-stretch: 0;
+                            border-radius: 6px; border-width: 1px; border-color: Theme.border-light; background: copy-touch.has-hover ? Theme.hover : Theme.card.with-alpha(0.75);
+                            Icon { x: 10px; y: 8px; width: 14px; height: 14px; name: AppData.copied ? "check" : "copy"; ink: AppData.copied ? Theme.success : Theme.secondary; }
+                            copy-label := UiText { x: 29px; y: 0px; height: 30px; text: AppData.copied ? "已复制" : "复制硬件信息"; font-size: 11px; }
+                            accessible-role: button; accessible-label: "复制硬件信息";
+                            accessible-action-default => { AppData.copy-info(); }
+                            copy-touch := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { AppData.copy-info(); } }
+                        }
+                        Rectangle {
+                            width: 68px; height: 30px; horizontal-stretch: 0; border-radius: 6px; background: Theme.accent;
+                            Icon { x: 12px; y: 8px; width: 14px; height: 14px; name: "refresh"; ink: Theme.accent-ink; transform-rotation: AppData.loading ? root.refresh-angle * 1deg : 0deg; }
+                            UiText { x: 32px; y: 0px; height: 30px; text: "刷新"; color: Theme.accent-ink; font-size: 11px; font-weight: 600; }
+                            accessible-role: button; accessible-label: "刷新硬件数据";
+                            accessible-action-default => { AppData.refresh(); }
+                            refresh-touch := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { AppData.refresh(); } }
+                        }
+                    }
+                    if parent.width >= 820px: Rectangle {
+                        x: parent.width - 350px; y: 20px; width: 331px; height: 80px;
+                        HorizontalLayout { x: 0px; y: 0px; width: parent.width; height: 16px; spacing: 8px;
+                            UiText { width: 34px; horizontal-stretch: 0; text: "处理器"; color: Theme.muted; font-size: 10px; }
+                            UiText { horizontal-stretch: 1; text: AppData.cpu-name; font-size: 11px; overflow: elide; }
+                        }
+                        HorizontalLayout { x: 0px; y: 16px; width: parent.width; height: 16px; spacing: 8px;
+                            UiText { width: 34px; horizontal-stretch: 0; text: "显卡"; color: Theme.muted; font-size: 10px; }
+                            UiText { horizontal-stretch: 1; text: AppData.gpu-name; font-size: 11px; overflow: elide; }
+                        }
+                        HorizontalLayout { x: 0px; y: 32px; width: parent.width; height: 16px; spacing: 8px;
+                            UiText { width: 34px; horizontal-stretch: 0; text: "内存"; color: Theme.muted; font-size: 10px; }
+                            UiText { horizontal-stretch: 1; text: AppData.memory-type + " " + AppData.memory-total + " GB"; font-size: 11px; overflow: elide; }
+                        }
+                        HorizontalLayout { x: 0px; y: 48px; width: parent.width; height: 16px; spacing: 8px;
+                            UiText { width: 34px; horizontal-stretch: 0; text: "存储"; color: Theme.muted; font-size: 10px; }
+                            UiText { horizontal-stretch: 1; text: AppData.disk-count + " 个磁盘"; font-size: 11px; overflow: elide; }
+                        }
+                        HorizontalLayout { x: 0px; y: 64px; width: parent.width; height: 16px; spacing: 8px;
+                            UiText { width: 34px; horizontal-stretch: 0; text: "网络"; color: Theme.muted; font-size: 10px; }
+                            UiText { horizontal-stretch: 1; text: AppData.networks.length + " 个接口"; font-size: 11px; overflow: elide; }
+                        }
+                    }
+                    if AppData.error != "": Rectangle {
+                        x: 20px; y: 114px; width: max(0px, parent.width - 40px); height: 40px;
+                        border-radius: 6px; border-width: 1px; border-color: Theme.danger.with-alpha(0.42); background: Theme.danger.with-alpha(0.09);
+                        UiText { x: 12px; y: 4px; width: max(0px, parent.width - 24px); height: 32px; text: AppData.error; color: Theme.danger; font-size: 11px; wrap: word-wrap; }
                     }
                 }
-                error-alert := Rectangle { x: 0px;
-                    visible: AppData.error != "";
-                    y: heading.height + 18px; width: parent.width; height: max(40px, error-label.preferred-height + 22px);
-                    background: HardwareColors.critical.with-alpha(0.09); border-width: 1px; border-color: HardwareColors.critical.with-alpha(0.42); border-radius: 8px;
-                    error-label := HardwareText { x: 14px; y: 11px; width: max(0px, parent.width - 28px); height: max(18px, self.preferred-height); text: AppData.error; color: HardwareColors.critical; wrap: word-wrap; }
+
+                if !root.no-overview: Rectangle {
+                    height: max(cpu.natural-height, gpu.natural-height);
+                    cpu := CpuCard { x: 0px; y: 0px; width: (parent.width - 14px) / 2; height: self.natural-height; }
+                    gpu := GpuCard { x: (parent.width + 14px) / 2; y: 0px; width: (parent.width - 14px) / 2; height: self.natural-height; }
                 }
-                layout := Rectangle { x: 0px;
-                    y: heading.height + 25px + (AppData.error != "" ? error-alert.height + 11px : 0px);
-                    width: parent.width; height: max(aside.height, detail.height);
-                    aside := Rectangle { x: 0px; y: 0px;
-                        width: root.aside-width; height: 26px + (root.no-overview ? 242px : profile.natural-height);
-                        HorizontalLayout { x: 0px; y: 0px;
-                            height: 15px; spacing: 10px; cross-axis-alignment: center;
-                            HardwareText { text: "Device profile"; height: 15px; font-size: 9px; font-weight: 650; letter-spacing: 0.9px; color: HardwareColors.muted; horizontal-stretch: 0; }
-                            HardwareLine { horizontal-stretch: 1; }
-                        }
-                        profile := ProfileCard { x: 0px; visible: !root.no-overview; y: 26px; width: parent.width; height: self.natural-height; }
-                        if root.no-overview: HardwareCard { x: 0px;
-                            y: 26px; width: parent.width; height: 242px;
-                            Rectangle { x: 17px; y: 17px; width: (parent.width - 34px) / 3; height: 16px; border-radius: 4px; background: HardwareColors.track.with-alpha(0.5); }
-                            Rectangle { x: 17px; y: 49px; width: max(0px, parent.width - 34px); height: 80px; border-radius: 8px; background: HardwareColors.track.with-alpha(0.5); }
-                            Rectangle { x: 17px; y: 145px; width: max(0px, parent.width - 34px); height: 80px; border-radius: 8px; background: HardwareColors.track.with-alpha(0.5); }
-                        }
-                    }
-                    detail := Rectangle { y: 0px;
-                        property <length> item-width: root.stacked ? self.width : max(0px, (self.width - root.card-gap) / 2);
-                        property <length> primary-height: root.no-overview ? (root.stacked ? 500px + root.card-gap : 250px) : root.stacked ? cpu.natural-height + root.card-gap + gpu.natural-height : max(cpu.natural-height, gpu.natural-height);
-                        property <length> secondary-height: root.no-overview ? (root.stacked ? 500px + root.card-gap : 250px) : root.stacked ? memory.natural-height + root.card-gap + storage.natural-height : max(memory.natural-height, storage.natural-height);
-                        property <length> secondary-y: 26px + primary-height + root.card-gap;
-                        property <length> network-y: secondary-y + secondary-height + root.card-gap;
-                        x: root.aside-width + root.column-gap; width: max(0px, parent.width - self.x);
-                        height: network-y + (root.no-overview ? 206px : network.natural-height);
-                        HorizontalLayout { x: 0px; y: 0px;
-                            height: 15px; spacing: 10px; cross-axis-alignment: center;
-                            HardwareText { text: "Live sensors"; height: 15px; font-size: 9px; font-weight: 650; letter-spacing: 0.9px; color: HardwareColors.muted; horizontal-stretch: 0; }
-                            HardwareLine { horizontal-stretch: 1; }
-                            Rectangle {
-                                width: 57px; height: 15px; horizontal-stretch: 0;
-                                Icon { x: 0px; y: 1px; width: 13px; height: 13px; name: "activity"; ink: HardwareColors.muted; }
-                                HardwareText { y: 0px; x: 18px; height: 15px; text: "1 秒采样"; font-size: 10px; color: HardwareColors.muted; }
-                            }
-                        }
-                        cpu := CpuSensorCard { x: 0px; visible: !root.no-overview; y: 26px; width: detail.item-width; height: root.stacked ? self.natural-height : detail.primary-height; }
-                        gpu := GpuSensorCard { visible: !root.no-overview; x: root.stacked ? 0px : detail.item-width + root.card-gap; y: 26px + (root.stacked ? cpu.natural-height + root.card-gap : 0px); width: detail.item-width; height: root.stacked ? self.natural-height : detail.primary-height; }
-                        memory := MemorySensorCard { x: 0px; visible: !root.no-overview; y: detail.secondary-y; width: detail.item-width; height: root.stacked ? self.natural-height : detail.secondary-height; }
-                        storage := StorageSensorCard { visible: !root.no-overview; x: root.stacked ? 0px : detail.item-width + root.card-gap; y: detail.secondary-y + (root.stacked ? memory.natural-height + root.card-gap : 0px); width: detail.item-width; height: root.stacked ? self.natural-height : detail.secondary-height; }
-                        network := NetworkSensorCard { x: 0px; visible: !root.no-overview; y: detail.network-y; width: parent.width; height: self.natural-height; }
-                        if root.no-overview: LoadingSensorCard { x: 0px; y: 26px; width: detail.item-width; }
-                        if root.no-overview: LoadingSensorCard { x: root.stacked ? 0px : detail.item-width + root.card-gap; y: 26px + (root.stacked ? 250px + root.card-gap : 0px); width: detail.item-width; }
-                        if root.no-overview: LoadingSensorCard { x: 0px; y: detail.secondary-y; width: detail.item-width; }
-                        if root.no-overview: LoadingSensorCard { x: root.stacked ? 0px : detail.item-width + root.card-gap; y: detail.secondary-y + (root.stacked ? 250px + root.card-gap : 0px); width: detail.item-width; }
-                        if root.no-overview: LoadingSensorCard { x: 0px; y: detail.network-y; width: parent.width; height: 206px; }
-                    }
+                if root.no-overview: Rectangle {
+                    height: 210px;
+                    FluentCard { x: 0px; y: 0px; width: (parent.width - 14px) / 2; height: parent.height; GhostBar { x: 18px; y: 20px; width: 120px; } GhostBar { x: 18px; y: 70px; width: 70px; height: 34px; } GhostBar { x: 110px; y: 70px; width: 70px; height: 34px; } GhostBar { x: 18px; y: 140px; width: parent.width - 36px; } GhostBar { x: 18px; y: 172px; width: parent.width - 36px; } }
+                    FluentCard { x: (parent.width + 14px) / 2; y: 0px; width: (parent.width - 14px) / 2; height: parent.height; GhostBar { x: 18px; y: 20px; width: 120px; } GhostBar { x: 18px; y: 70px; width: 70px; height: 34px; } GhostBar { x: 110px; y: 70px; width: 70px; height: 34px; } GhostBar { x: 18px; y: 140px; width: parent.width - 36px; } GhostBar { x: 18px; y: 172px; width: parent.width - 36px; } }
+                }
+
+                if !root.no-overview: Rectangle {
+                    height: 214px;
+                    MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: parent.height; }
+                    StorageCard { x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: parent.height; }
+                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height; }
+                }
+                if root.no-overview: Rectangle {
+                    height: 214px;
+                    FluentCard { x: 0px; y: 0px; width: root.mem-w; height: parent.height; GhostBar { x: 18px; y: 60px; width: 90px; height: 34px; } GhostBar { x: 18px; y: 120px; width: parent.width - 36px; } GhostBar { x: 18px; y: 160px; width: parent.width - 36px; } }
+                    FluentCard { x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: parent.height; GhostBar { x: 18px; y: 60px; width: parent.width - 36px; } GhostBar { x: 18px; y: 96px; width: parent.width - 36px; } GhostBar { x: 18px; y: 132px; width: parent.width - 36px; } GhostBar { x: 18px; y: 168px; width: parent.width - 36px; } }
+                    FluentCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height; GhostBar { x: 18px; y: 60px; width: 90px; height: 34px; } GhostBar { x: 18px; y: 120px; width: parent.width - 36px; } GhostBar { x: 18px; y: 150px; width: parent.width - 36px; } }
                 }
             }
         }
     }
 }
-
 

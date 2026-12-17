@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NanoStat 页面重设计预览</title>
+<!--
+  页面重设计预览稿（纯静态示意，不参与构建）。
+  用法：preview.html#hardware | #monitor | #about | #hardware-light | #hardware-full | #monitor-full
+  方向：参考 Uniwill Control Utility 仪表盘（Fluent 风格）——左侧图标导航栏、顶部设备信息横幅、
+  圆角卡片、蓝色大号读数、分段格条。
+  设计数据均为示例值；OSD 预览使用示例帧率，不代表真实测量结果。
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent}
+
+/* ---------- 设计变量 ---------- */
+:root{
+  --bg:#14181C; --rail:#101418; --card:#1B2026; --card-2:#222930; --line:#283038; --line-2:#343E48;
+  --text:#FFFFFF; --text-2:#A9B4BE; --text-3:#7C8894;
+  --accent:#4FA3E3; --accent-ink:#0C1820; --accent-soft:rgba(79,163,227,.14);
+  --seg:#2C353D; --ok:#3DD68C; --warn:#F5B83D; --hot:#FF6B5E;
+  --hero:radial-gradient(520px 220px at 78% -10%,rgba(79,163,227,.28),rgba(79,163,227,0) 70%),radial-gradient(380px 180px at 28% 120%,rgba(61,214,140,.10),rgba(61,214,140,0) 70%),linear-gradient(115deg,#17222D 0%,#1B2A38 48%,#131C25 100%);
+  --sans:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI Light","Microsoft YaHei UI",sans-serif;
+}
+[data-theme="light"]{
+  --bg:#F1F4F7; --rail:#E7ECF1; --card:#FFFFFF; --card-2:#F4F7FA; --line:#E0E6EC; --line-2:#CDD6DF;
+  --text:#14181C; --text-2:#56616B; --text-3:#8793A0;
+  --accent:#1F7FD0; --accent-ink:#FFFFFF; --accent-soft:rgba(31,127,208,.10);
+  --seg:#E3E8ED; --ok:#1FA85E; --warn:#C98A00; --hot:#E0352B;
+  --hero:radial-gradient(520px 220px at 78% -10%,rgba(31,127,208,.18),rgba(31,127,208,0) 70%),linear-gradient(115deg,#E6EFF8 0%,#EEF4FA 50%,#E9EEF3 100%);
+}
+
+body{font-family:var(--sans);font-size:13px;line-height:1.35;color:var(--text);-webkit-font-smoothing:antialiased}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.grow{flex:1}
+
+/* ---------- 窗口：图标导航栏 + 主区 ---------- */
+.artboard{display:none;width:1120px;height:700px;overflow:hidden;background:var(--bg);color:var(--text);position:relative}
+.artboard.on{display:flex}
+.artboard.full{height:auto;min-height:700px}
+.rail{width:64px;flex:none;background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:18px;flex:none}
+.rail .logo{margin-bottom:14px}
+.ritem{position:relative;width:52px;height:52px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;line-height:12px;color:var(--text-3);margin-bottom:4px}
+.ritem>span{display:grid;font-size:20px}
+.ritem.on{background:var(--card-2);color:var(--text)}
+.ritem.on::before{content:"";position:absolute;left:-6px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--accent)}
+.rail .sp{flex:1}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tbar{height:36px;flex:none;display:flex;align-items:center;gap:10px;padding-left:16px;font-size:12px;color:var(--text-2)}
+.tbar b{color:var(--text);font-weight:600}
+.chip{height:20px;padding:0 8px;border-radius:10px;background:var(--card-2);border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);white-space:nowrap}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.wb{width:44px;height:36px;display:grid;place-items:center;color:var(--text-2);font-size:13px}
+.page{flex:1;min-height:0;padding:6px 24px 24px;display:flex;flex-direction:column}
+
+/* ---------- 横幅与页头 ---------- */
+.hero{position:relative;height:160px;flex:none;border-radius:10px;border:1px solid var(--line);overflow:hidden;padding:18px 26px;display:flex;justify-content:space-between;background:var(--hero)}
+.hero h1{margin:0;font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.2px}
+.hero .sub{margin:4px 0 0;font-size:13px;color:var(--text-2)}
+.hero .foot{display:flex;align-items:center;gap:8px;margin-top:18px}
+.hero .foot .sp{width:8px}
+.specs{align-self:center;display:grid;grid-template-columns:auto auto;column-gap:14px;row-gap:5px;margin:0;font-size:12px;line-height:18px}
+.specs dt{color:var(--text-3)}
+.specs dd{margin:0}
+.phead{height:62px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.phead h1{margin:0;font-size:26px;font-weight:600;line-height:32px;letter-spacing:-.2px}
+.phead p{margin:2px 0 0;font-size:13px;color:var(--text-2)}
+.btn{height:32px;padding:0 14px;border-radius:6px;background:var(--card-2);border:1px solid var(--line-2);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);white-space:nowrap}
+.btn>span{display:grid;font-size:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.cards.three{grid-template-columns:300px 1fr 276px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 18px 14px;display:flex;flex-direction:column;min-width:0}
+.chead{height:46px;flex:none;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.chead>span:first-child{display:grid;font-size:18px;color:var(--text-2)}
+.chead b{font-size:16px;font-weight:600;white-space:nowrap}
+.chead .r{margin-left:auto;min-width:0;font-size:12px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 大号读数 ---------- */
+.big{display:flex;align-items:flex-end}
+.big .n{padding:0 22px;border-left:1px solid var(--line);min-width:0}
+.big .n:first-child{padding-left:0;border-left:0}
+.big .n:last-child{padding-right:0}
+.big b{display:block;font:300 34px/40px var(--display);color:var(--accent);white-space:nowrap}
+.big b small{font-size:16px;font-weight:400;margin-left:2px}
+.big b.mid{font-size:24px;line-height:30px}
+.big b.mid small{font-size:12px;color:var(--text-2);margin-left:4px}
+.big .n.w b{color:var(--text)}
+.big label{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap}
+.big label>span{display:grid;font-size:12px}
+.big.net .n{flex:1;padding:0 12px}
+.big.net .n:first-child{padding-left:0}
+.big.net .n:last-child{padding-right:0}
+
+/* ---------- 60 秒曲线 ---------- */
+.spark{flex:1;min-width:0;position:relative;height:70px;margin-left:22px}
+.spark svg{position:absolute;left:0;right:30px;top:4px;width:calc(100% - 30px);height:48px}
+.spark .hi,.spark .lo{position:absolute;right:0;font-size:10px;line-height:12px;color:var(--text-3)}
+.spark .hi{top:0}
+.spark .lo{top:42px}
+.spark .cap{position:absolute;left:0;bottom:0;display:flex;gap:10px;font-size:10px;line-height:12px;color:var(--text-3);white-space:nowrap}
+.spark .cap i{display:inline-block;width:10px;height:2px;border-radius:1px;margin-right:4px;vertical-align:middle}
+
+/* ---------- 分段格条与数据行 ---------- */
+.rows{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:14px;font-size:12px;min-height:16px}
+.row .l{width:72px;flex:none;color:var(--text-2);white-space:nowrap}
+.row .v{margin-left:auto;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .v small{font-weight:400;color:var(--text-2);margin-left:4px}
+.row .v em{font-style:normal;font-weight:400;color:var(--text-2);margin-left:8px}
+.halves{display:flex;gap:22px}
+.halves .row{flex:1}
+.halves .row .l{width:auto}
+.seg{display:flex;gap:3px}
+.seg i{width:8px;height:8px;border-radius:2px;background:var(--seg)}
+.seg i.on{background:var(--accent)}
+.seg i.on.warn{background:var(--warn)}
+.seg.standalone{margin-top:12px}
+.rows.fill{flex:1;justify-content:space-evenly}
+
+/* ---------- 存储与网络 ---------- */
+.disks{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.disk{display:grid;grid-template-columns:38px 46px 1fr 98px 38px;align-items:center;gap:10px;height:28px;font-size:12px}
+.disk b{font-size:13px;font-weight:600}
+.disk .kind{color:var(--text-2);font-size:11px}
+.disk .dcap{text-align:right;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.disk .dpct{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.disk .dpct.warn{color:var(--warn)}
+.ifaces{margin-top:10px}
+.iface{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;height:22px;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.iface span:first-child{color:var(--text)}
+
+/* ---------- 游戏内监控 ---------- */
+.mrow{display:flex;gap:16px}
+.mrow>.card:first-child{flex:0 0 520px}
+.mrow>.card:last-child{flex:1;min-width:0}
+.stage{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(circle at 72% 34%,rgba(190,215,235,.36),rgba(190,215,235,0) 27%),linear-gradient(#0c151d,#1b2b33)}
+.stage svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.stage .tag{position:absolute;top:9px;font-size:10px;color:rgba(255,255,255,.5)}
+.stage .tag.l{left:12px}
+.stage .tag.r{right:12px}
+.osd{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:rgba(0,0,0,.42);border-radius:3px;padding:6px 10px;font-size:13px;font-weight:700;line-height:19px;display:flex;flex-wrap:wrap;justify-content:center;column-gap:10px;row-gap:2px}
+.osd span{white-space:nowrap}
+.osd .g{color:#4ade80}.osd .y{color:#facc15}.osd .b{color:#60a5fa}.osd .r{color:#f87171}.osd .w{color:#f4f6f4}
+.orow{display:grid;grid-template-columns:84px 1fr 60px;align-items:center;gap:14px;height:38px;font-size:12px;color:var(--text-2)}
+.orow.pos{height:60px}
+.orow .v{text-align:right;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.sw{grid-column:2 / 4;justify-self:end;display:flex;align-items:center;gap:10px;color:var(--text)}
+.switch{position:relative;width:40px;height:20px;border-radius:10px;background:var(--accent);flex:none}
+.switch::after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.posgrid{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,16px);gap:3px}
+.posgrid i{border-radius:3px;background:var(--card-2);border:1px solid var(--line-2)}
+.posgrid i.on{background:var(--accent);border-color:var(--accent)}
+.posgrid i.off{position:relative;background:transparent}
+.posgrid i.off::after{content:"";position:absolute;left:9px;right:9px;top:7px;height:1px;background:var(--text-3)}
+.slider{position:relative;height:18px}
+.slider::before{content:"";position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--seg)}
+.slider i{position:absolute;left:0;top:7px;height:4px;border-radius:2px;background:var(--accent)}
+.slider b{position:absolute;top:1px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--accent);border:3px solid var(--card)}
+.segs{grid-column:2 / 4;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.segs span{height:32px;border-radius:6px;background:var(--card-2);border:1px solid var(--line-2);display:grid;place-items:center;font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.segs span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.items{margin-top:16px}
+.igrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.item{height:40px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;white-space:nowrap;overflow:hidden}
+.item>span{display:grid;font-size:14px}
+.item.on{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink);font-weight:600}
+.item.off{background:var(--card-2);border:1px solid var(--line-2);color:var(--text-3)}
+
+/* ---------- 关于 ---------- */
+.about{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px;width:100%;max-width:860px;margin:0 auto}
+.about .cards{margin-top:0;grid-template-columns:1.25fr 1fr}
+.brandrow{display:flex;align-items:center;gap:18px;padding:18px 0 4px}
+.logo.big{width:64px;height:64px;border-radius:15px;font-size:36px}
+.brandrow h2{margin:0;font-size:28px;font-weight:600;line-height:34px}
+.brandrow p{margin:2px 0 0;font-size:12px;line-height:18px;color:var(--text-2)}
+.brandrow p.dim{color:var(--text-3)}
+.kvs{display:flex;flex-direction:column}
+.kv{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv>span{width:96px;flex:none;color:var(--text-2)}
+.kv b{font-weight:400;display:flex;align-items:center;gap:8px}
+.kv b>span{display:grid;font-size:15px}
+.kv b.link{color:var(--accent)}
+.note{margin:12px 0 0;font-size:11px;line-height:17px;color:var(--text-3)}
+.lead{margin:0;font-size:12px;line-height:18px;color:var(--text-2)}
+.tilebtn{flex:1;min-height:64px;margin-top:12px;border-radius:6px;background:var(--card-2);border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px}
+.tilebtn>span{display:grid;font-size:16px;color:var(--text-2)}
+</style>
+</head>
+<body>
+
+<!-- ======================= 硬件总览 ======================= -->
+<div class="artboard on" data-name="hardware">
+  <aside class="rail">
+    <span class="logo" data-i="activity"></span>
+    <span class="ritem on"><span data-i="cpu"></span>硬件总览</span>
+    <span class="ritem"><span data-i="monitor"></span>游戏内监控</span>
+    <span class="ritem"><span data-i="package"></span>关于</span>
+    <span class="sp"></span>
+    <span class="ritem"><span data-i="moon"></span>主题</span>
+  </aside>
+  <div class="main">
+    <div class="tbar"><b>NanoStat</b><span class="chip">v1.5.0</span><span class="grow"></span><span class="wb" data-i="minus"></span><span class="wb" data-i="square"></span><span class="wb" data-i="close"></span></div>
+    <main class="page">
+      <section class="hero">
+        <div>
+          <h1>硬件总览</h1>
+          <p class="sub">处理器、显卡与系统设备的实时状态</p>
+          <div class="foot">
+            <span class="chip"><i></i>实时</span><span class="chip">1 秒采样</span><span class="chip">16:31:08</span>
+            <span class="sp"></span>
+            <span class="btn"><span data-i="copy"></span>复制硬件信息</span>
+            <span class="btn primary"><span data-i="refresh"></span>刷新</span>
+          </div>
+        </div>
+        <dl class="specs">
+          <dt>处理器</dt><dd>11th Gen Intel(R) Core(TM) i7-11800H</dd>
+          <dt>显卡</dt><dd>NVIDIA GeForce RTX 3070 Laptop GPU</dd>
+          <dt>内存</dt><dd>DDR4 32 GB</dd>
+          <dt>存储</dt><dd>4 个磁盘</dd>
+          <dt>网络</dt><dd>3 个接口</dd>
+        </dl>
+      </section>
+
+      <div class="cards">
+        <!-- 处理器 -->
+        <section class="card">
+          <div class="chead"><span data-i="cpu"></span><b>处理器</b><span class="r">11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz</span></div>
+          <div class="big">
+            <div class="n"><b>68<small>°C</small></b><label>温度</label></div>
+            <div class="n w"><b>34<small>%</small></b><label>占用</label></div>
+            <div class="spark" data-seed="7" data-base="36" data-amp="34" data-end="34" data-cap="60 秒占用"></div>
+          </div>
+          <div class="rows">
+            <div class="row"><span class="l">频率</span><div class="seg" data-n="24" data-v="85"></div><span class="v">4249<small>MHz</small></span></div>
+            <div class="row"><span class="l">核心 / 线程</span><div class="seg" data-n="16" data-v="50"></div><span class="v">8 / 16</span></div>
+          </div>
+        </section>
+
+        <!-- 显卡 -->
+        <section class="card">
+          <div class="chead"><span data-i="gpu"></span><b>显卡</b><span class="r">NVIDIA GeForce RTX 3070 Laptop GPU</span></div>
+          <div class="big">
+            <div class="n"><b>61<small>°C</small></b><label>温度</label></div>
+            <div class="n w"><b>46<small>%</small></b><label>显卡占用</label></div>
+            <div class="spark" data-seed="11" data-base="42" data-amp="40" data-end="46" data-end2="36" data-cap="60 秒" data-l1="显卡占用" data-l2="显存占用"></div>
+          </div>
+          <div class="rows">
+            <div class="row"><span class="l">显存占用</span><div class="seg" data-n="24" data-v="46"></div><span class="v">46%<em>3.1 / 8 GB</em></span></div>
+            <div class="halves">
+              <div class="row"><span class="l">功耗</span><span class="v">78<small>W</small></span></div>
+              <div class="row"><span class="l">核心频率</span><span class="v">1620<small>MHz</small></span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="cards three">
+        <!-- 内存 -->
+        <section class="card">
+          <div class="chead"><span data-i="memory"></span><b>内存</b><span class="r">DDR4 32 GB</span></div>
+          <div class="big">
+            <div class="n"><b>46<small>%</small></b><label>使用率</label></div>
+            <div class="n w"><b class="mid">14.7<small>/ 32 GB</small></b><label>已使用 / 总量</label></div>
+          </div>
+          <div class="seg standalone" data-n="24" data-v="46"></div>
+          <div class="rows fill">
+            <div class="row"><span class="l">已使用</span><span class="v">14.7<small>GB</small></span></div>
+            <div class="row"><span class="l">可用</span><span class="v">17.1<small>GB</small></span></div>
+          </div>
+        </section>
+
+        <!-- 存储 -->
+        <section class="card">
+          <div class="chead"><span data-i="disk"></span><b>存储设备</b><span class="r">4 个磁盘</span></div>
+          <div class="disks">
+            <div class="disk"><b>C:\</b><span class="kind">SSD</span><div class="seg" data-n="12" data-v="48"></div><span class="dcap">221 / 464 GB</span><span class="dpct">48%</span></div>
+            <div class="disk"><b>D:\</b><span class="kind">SSD</span><div class="seg" data-n="12" data-v="48"></div><span class="dcap">895 / 1863 GB</span><span class="dpct">48%</span></div>
+            <div class="disk"><b>E:\</b><span class="kind">SSD</span><div class="seg" data-n="12" data-v="86" data-tone="1"></div><span class="dcap">1601 / 1863 GB</span><span class="dpct warn">86%</span></div>
+            <div class="disk"><b>F:\</b><span class="kind">可移动</span><div class="seg" data-n="12" data-v="0"></div><span class="dcap">0 / 14 GB</span><span class="dpct">0%</span></div>
+          </div>
+        </section>
+
+        <!-- 网络 -->
+        <section class="card">
+          <div class="chead"><span data-i="wifi"></span><b>网络</b><span class="r">3 个接口</span></div>
+          <div class="big net">
+            <div class="n w"><b class="mid">12.4<small>MB/s</small></b><label><span data-i="arrowdown"></span>下载 · 总计 48.2 GB</label></div>
+            <div class="n w"><b class="mid">1.8<small>MB/s</small></b><label><span data-i="up"></span>上传 · 总计 6.3 GB</label></div>
+          </div>
+          <div class="ifaces">
+            <div class="iface"><span>以太网</span><span>↓ 12.4 MB/s</span><span>↑ 1.8 MB/s</span></div>
+            <div class="iface"><span>WLAN</span><span>↓ 0 B/s</span><span>↑ 0 B/s</span></div>
+            <div class="iface"><span>Loopback</span><span>↓ 0 B/s</span><span>↑ 0 B/s</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ======================= 游戏内监控 ======================= -->
+<div class="artboard" data-name="monitor">
+  <aside class="rail">
+    <span class="logo" data-i="activity"></span>
+    <span class="ritem"><span data-i="cpu"></span>硬件总览</span>
+    <span class="ritem on"><span data-i="monitor"></span>游戏内监控</span>
+    <span class="ritem"><span data-i="package"></span>关于</span>
+    <span class="sp"></span>
+    <span class="ritem"><span data-i="moon"></span>主题</span>
+  </aside>
+  <div class="main">
+    <div class="tbar"><b>NanoStat</b><span class="chip">v1.5.0</span><span class="grow"></span><span class="wb" data-i="minus"></span><span class="wb" data-i="square"></span><span class="wb" data-i="close"></span></div>
+    <main class="page">
+      <header class="phead">
+        <div><h1>游戏内监控</h1><p>预览当前布局，并确认帧率与硬件数据是否可信</p></div>
+        <span class="btn primary"><span data-i="refresh"></span>刷新</span>
+      </header>
+
+      <div class="mrow">
+        <section class="card">
+          <div class="chead"><span data-i="monitor"></span><b>悬浮面板预览</b><span class="r">示例帧率 · 非实测</span></div>
+          <div class="stage">
+            <svg class="scene" viewBox="0 0 640 360" preserveAspectRatio="none">
+              <polygon points="0,250 90,200 170,235 260,170 350,225 430,190 520,230 640,205 640,360 0,360" fill="#17262d"/>
+              <polygon points="0,300 120,255 220,290 330,250 450,300 560,265 640,285 640,360 0,360" fill="#101b21"/>
+            </svg>
+            <span class="tag l">游戏画面（示意）</span><span class="tag r">1920 × 1080</span>
+            <div class="osd">
+              <span><span class="g">渲染模式</span> <span class="r">D3D12</span></span>
+              <span><span class="g">FPS</span> <span class="g">144</span></span>
+              <span><span class="g">帧生成类型</span> <span class="w">DLSS FG</span></span>
+              <span><span class="w">CPU</span> <span class="y">64°C</span> <span class="b">3956 MHz</span> <span class="g">25%</span> <span class="w">44W</span></span>
+              <span><span class="w">GPU</span> <span class="y">51°C</span> <span class="b">1620 MHz</span> <span class="g">0%</span> <span class="w">7W</span></span>
+              <span><span class="w">内存</span> <span class="y">14.8G/31.7G</span></span>
+              <span><span class="w">显存</span> <span class="y">0.2G/8.0G</span></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="chead"><span data-i="settings"></span><b>外观与位置</b><span class="r">OSD</span></div>
+          <div class="orow"><span>悬浮面板</span><span class="sw">已启用<i class="switch"></i></span></div>
+          <div class="orow pos"><span>显示位置</span>
+            <div class="posgrid"><i></i><i class="on"></i><i></i><i></i><i class="off"></i><i></i><i></i><i></i><i></i></div>
+            <span class="v">顶部中间</span>
+          </div>
+          <div class="orow"><span>字号</span><div class="slider"><i style="width:40%"></i><b style="left:40%"></b></div><span class="v">14 px</span></div>
+          <div class="orow"><span>字段间距</span><div class="slider"><i style="width:50%"></i><b style="left:50%"></b></div><span class="v">10 px</span></div>
+          <div class="orow"><span>背景不透明度</span><div class="slider"><i style="width:12.5%"></i><b style="left:12.5%"></b></div><span class="v">30%</span></div>
+          <div class="orow"><span>采样刷新</span><div class="segs"><span>500</span><span class="on">1000</span><span>2000</span><span>5000</span></div></div>
+        </section>
+      </div>
+
+      <section class="card items">
+        <div class="chead"><span data-i="eye"></span><b>显示项</b><span class="r">单击切换显示，拖动调整 OSD 字段顺序 · 12 / 21</span></div>
+        <div class="igrid">
+          <span class="item on"><span data-i="grip"></span>渲染模式</span>
+          <span class="item on"><span data-i="grip"></span>FPS</span>
+          <span class="item off"><span data-i="grip"></span>实际 1% Low</span>
+          <span class="item off"><span data-i="grip"></span>实际 0.1% Low</span>
+          <span class="item on"><span data-i="grip"></span>CPU温度</span>
+          <span class="item on"><span data-i="grip"></span>CPU频率</span>
+          <span class="item on"><span data-i="grip"></span>CPU占用</span>
+          <span class="item on"><span data-i="grip"></span>CPU热功耗</span>
+          <span class="item on"><span data-i="grip"></span>GPU温度</span>
+          <span class="item on"><span data-i="grip"></span>GPU频率</span>
+          <span class="item on"><span data-i="grip"></span>GPU占用</span>
+          <span class="item on"><span data-i="grip"></span>GPU热功耗</span>
+          <span class="item on"><span data-i="grip"></span>内存容量</span>
+          <span class="item off"><span data-i="grip"></span>内存占用</span>
+          <span class="item on"><span data-i="grip"></span>显存容量</span>
+          <span class="item off"><span data-i="grip"></span>显存占用</span>
+          <span class="item off"><span data-i="grip"></span>集显热功耗</span>
+          <span class="item off"><span data-i="grip"></span>当前时间</span>
+          <span class="item off"><span data-i="grip"></span>运行时长</span>
+          <span class="item off"><span data-i="grip"></span>网络</span>
+          <span class="item off"><span data-i="grip"></span>硬盘</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ======================= 关于 ======================= -->
+<div class="artboard" data-name="about">
+  <aside class="rail">
+    <span class="logo" data-i="activity"></span>
+    <span class="ritem"><span data-i="cpu"></span>硬件总览</span>
+    <span class="ritem"><span data-i="monitor"></span>游戏内监控</span>
+    <span class="ritem on"><span data-i="package"></span>关于</span>
+    <span class="sp"></span>
+    <span class="ritem"><span data-i="moon"></span>主题</span>
+  </aside>
+  <div class="main">
+    <div class="tbar"><b>NanoStat</b><span class="chip">v1.5.0</span><span class="grow"></span><span class="wb" data-i="minus"></span><span class="wb" data-i="square"></span><span class="wb" data-i="close"></span></div>
+    <main class="page">
+      <header class="phead">
+        <div><h1>关于</h1><p>项目信息、构建方式与许可</p></div>
+      </header>
+
+      <div class="about">
+        <section class="card">
+          <div class="brandrow">
+            <span class="logo big" data-i="activity"></span>
+            <div><h2>NanoStat</h2><p>版本 1.5.0 · MIT 许可</p><p class="dim">Rust + Slint 重构项目 · 原生桌面监控 · 无 WebView2</p></div>
+          </div>
+        </section>
+
+        <div class="cards">
+          <section class="card">
+            <div class="chead"><span data-i="package"></span><b>项目信息</b></div>
+            <div class="kvs">
+              <div class="kv"><span>原作者</span><b>Evan Lau（Chunyu33）</b></div>
+              <div class="kv"><span>本项目</span><b>Hui（Natsuki-Hui）</b></div>
+              <div class="kv"><span>项目地址</span><b class="link"><span data-i="github"></span>github.com/Natsuki-Hui/nano-stat</b></div>
+              <div class="kv"><span>许可</span><b>MIT</b></div>
+            </div>
+            <p class="note">原项目以 MIT 许可发布，本项目在其基础上使用 Rust + Slint 重构。</p>
+          </section>
+
+          <section class="card">
+            <div class="chead"><span data-i="settings"></span><b>构建与许可</b></div>
+            <p class="lead">Rust 重写核心与采集，Slint Royalty-free 2.0 构建界面。</p>
+            <div class="tilebtn"><span data-i="package"></span>AboutSlint 组件</div>
+            <p class="note">完整许可正文见发行包 licenses/</p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+// 图标与 native-prototype/ui/icons 下的 SVG 一一对应（内联后改为跟随文字颜色）。
+const ICONS = {
+activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path>',
+cpu:'<path d="M12 20v2"></path><path d="M12 2v2"></path><path d="M17 20v2"></path><path d="M17 2v2"></path><path d="M2 12h2"></path><path d="M2 17h2"></path><path d="M2 7h2"></path><path d="M20 12h2"></path><path d="M20 17h2"></path><path d="M20 7h2"></path><path d="M7 20v2"></path><path d="M7 2v2"></path><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="8" y="8" width="8" height="8" rx="1"></rect>',
+gpu:'<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"></path><path d="M12 17v4"></path><path d="M8 21h8"></path><rect x="2" y="3" width="20" height="14" rx="2"></rect>',
+memory:'<path d="M12 12v-2"></path><path d="M12 18v-2"></path><path d="M16 12v-2"></path><path d="M16 18v-2"></path><path d="M2 11h1.5"></path><path d="M20 18v-2"></path><path d="M20.5 11H22"></path><path d="M4 18v-2"></path><path d="M8 12v-2"></path><path d="M8 18v-2"></path><rect x="2" y="6" width="20" height="10" rx="2"></rect>',
+disk:'<line x1="22" x2="2" y1="12" y2="12"></line><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path><line x1="6" x2="6.01" y1="16" y2="16"></line><line x1="10" x2="10.01" y1="16" y2="16"></line>',
+monitor:'<rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line>',
+wifi:'<path d="M12 20h.01"></path><path d="M2 8.82a15 15 0 0 1 20 0"></path><path d="M5 12.859a10 10 0 0 1 14 0"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path>',
+refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path>',
+copy:'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>',
+moon:'<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path>',
+minus:'<path d="M5 12h14"></path>',
+square:'<rect width="18" height="18" x="3" y="3" rx="2"></rect>',
+close:'<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>',
+grip:'<circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle>',
+eye:'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle>',
+settings:'<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle>',
+package:'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path>',
+arrowdown:'<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>',
+up:'<path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path>',
+github:'<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path>'
+};
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// 60 秒曲线：示例数据，最后一个点为当前值；可选第二条序列（data-end2）。
+function drawSpark(el){
+  const W=150,H=48,n=60,r=mulberry32(+el.dataset.seed),base=+el.dataset.base,amp=+el.dataset.amp;
+  const mk=end=>{let cur=base;const p=[];for(let i=0;i<n;i++){cur+=(r()-.5)*amp;cur+=(base-cur)*.14;cur=Math.max(6,Math.min(96,cur));p.push(cur)}p[n-1]=end;return p};
+  const s1=mk(+el.dataset.end),s2=el.dataset.end2?mk(+el.dataset.end2):null;
+  const X=i=>(i/(n-1)*W).toFixed(1),Y=v=>(H-3-(v/100)*(H-6)).toFixed(1);
+  const pts=p=>p.map((v,i)=>X(i)+','+Y(v)).join(' ');
+  let html='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+  html+='<polyline points="'+pts(s1)+'" style="fill:none;stroke:var(--accent)" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  if(s2)html+='<polyline points="'+pts(s2)+'" style="fill:none;stroke:var(--text-3)" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  html+='</svg><span class="hi">100%</span><span class="lo">0%</span>';
+  if(s2)html+='<div class="cap"><span>'+el.dataset.cap+'</span><span><i style="background:var(--accent)"></i>'+el.dataset.l1+'</span><span><i style="background:var(--text-3)"></i>'+el.dataset.l2+'</span></div>';
+  else html+='<div class="cap"><span>'+el.dataset.cap+'</span></div>';
+  el.innerHTML=html;
+}
+
+// 分段格条：data-n 为格数，data-v 为百分比，data-tone=1 为偏高（琥珀）。
+function drawSeg(el){
+  const n=+el.dataset.n,filled=Math.round(+el.dataset.v/100*n),tone=+el.dataset.tone||0;
+  let html='';
+  for(let i=0;i<n;i++)html+=i<filled?'<i class="on'+(tone===1?' warn':'')+'"></i>':'<i></i>';
+  el.innerHTML=html;
+}
+
+function variant(src,name,theme,full){
+  const c=document.querySelector('.artboard[data-name="'+src+'"]').cloneNode(true);
+  c.dataset.name=name;c.classList.remove('on');
+  if(theme)c.dataset.theme=theme;
+  if(full)c.classList.add('full');
+  document.body.appendChild(c);
+}
+variant('hardware','hardware-light','light',false);
+variant('hardware','hardware-full',null,true);
+variant('monitor','monitor-full',null,true);
+
+document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML='<svg class="i" viewBox="0 0 24 24">'+ICONS[e.dataset.i]+'</svg>'});
+document.querySelectorAll('.spark').forEach(drawSpark);
+document.querySelectorAll('.seg').forEach(drawSeg);
+
+const name=location.hash.slice(1)||'hardware';
+document.querySelectorAll('.artboard').forEach(a=>a.classList.toggle('on',a.dataset.name===name));
+// 把当前画板高度写进 title，供无头截图脚本读取（整页长图用）。
+const cur=document.querySelector('.artboard.on');
+if(cur)document.title='h='+Math.ceil(cur.getBoundingClientRect().height);
+</script>
+</body>
+</html>
