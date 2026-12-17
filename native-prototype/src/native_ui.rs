@@ -194,10 +194,9 @@ pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
 
 /// Physical bounds `(x, y, width, height)` of the primary monitor.
 ///
-/// The main window is centred on this rectangle before its first show so the
-/// app opens in the middle of the screen instead of wherever the window manager
-/// decides. Uses the full monitor rect (not the work area) so a taskbar does not
-/// shift the window off-centre; the OS clamps it into the work area anyway.
+/// Fallback for centring only when the work-area query fails. Normally the
+/// window is centred in `primary_work_area()` so left/right and top/bottom
+/// margins are symmetrical and the taskbar is never covered.
 pub fn primary_monitor_rect() -> Option<(i32, i32, i32, i32)> {
     use windows::Win32::Foundation::{BOOL, FALSE, LPARAM, RECT, TRUE};
     use windows::Win32::Graphics::Gdi::{

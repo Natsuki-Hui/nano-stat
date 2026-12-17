@@ -345,6 +345,73 @@ fn record(file: &mut Option<File>, value: impl FnOnce() -> serde_json::Value) ->
     Ok(())
 }
 
+// 默认窗口尺寸以 1120×700 为基准，随可用工作区等比放大或缩小，
+// 同时限制在 960×600 到 1600×1000 之间，避免小屏溢出、大屏过小或带鱼屏
+// 被横向拉得过宽。逻辑尺寸按工作区（扣除任务栏）的实际尺寸计算。
+const WINDOW_WIDTH_RATIO: f32 = 0.737;
+const WINDOW_HEIGHT_RATIO: f32 = 0.875;
+const WINDOW_MIN_WIDTH: f32 = 960.0;
+const WINDOW_MIN_HEIGHT: f32 = 600.0;
+const WINDOW_MAX_WIDTH: f32 = 1600.0;
+const WINDOW_MAX_HEIGHT: f32 = 1000.0;
+
+/// 根据工作区逻辑尺寸计算默认窗口逻辑尺寸。
+/// 适用 1K/2K/4K、16:10 与带鱼屏：按比例缩放但保留最大/最小舒适范围。
+fn adaptive_window_size(usable_w: f32, usable_h: f32) -> (f32, f32) {
+    let clamp_dimension = |value: f32, min: f32, max: f32, available: f32| -> f32 {
+        let lower = min.min(available);
+        let upper = max.min(available).max(lower);
+        value.clamp(lower, upper)
+    };
+    (
+        clamp_dimension(
+            usable_w * WINDOW_WIDTH_RATIO,
+            WINDOW_MIN_WIDTH,
+            WINDOW_MAX_WIDTH,
+            usable_w,
+        ),
+        clamp_dimension(
+            usable_h * WINDOW_HEIGHT_RATIO,
+            WINDOW_MIN_HEIGHT,
+            WINDOW_MAX_HEIGHT,
+            usable_h,
+        ),
+    )
+}
+
+/// 根据工作区物理矩形与 DPI 缩放计算窗口的物理尺寸及居中位置。
+/// 左右与上下留白严格相等：必要时把宽/高各减 1 像素以匹配工作区奇偶性。
+fn fit_window_layout(
+    work_area: (i32, i32, i32, i32),
+    scale: f32,
+) -> Option<((u32, u32), (i32, i32))> {
+    if !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let (wx, wy, ww, wh) = work_area;
+    if ww <= 0 || wh <= 0 {
+        return None;
+    }
+    // 四周保留 8px 缓冲，换算为逻辑像素后再计算窗口大小。
+    let usable_w = ww as f32 / scale - 16.0;
+    let usable_h = wh as f32 / scale - 16.0;
+    if usable_w <= 0.0 || usable_h <= 0.0 {
+        return None;
+    }
+    let (logical_w, logical_h) = adaptive_window_size(usable_w, usable_h);
+    let mut pw = ((logical_w * scale).round() as i32).clamp(1, ww);
+    let mut ph = ((logical_h * scale).round() as i32).clamp(1, wh);
+    if (ww - pw) % 2 != 0 && pw > 1 {
+        pw -= 1;
+    }
+    if (wh - ph) % 2 != 0 && ph > 1 {
+        ph -= 1;
+    }
+    let x = wx + (ww - pw) / 2;
+    let y = wy + (wh - ph) / 2;
+    Some(((pw as u32, ph as u32), (x, y)))
+}
+
 /// 启动主界面与采集线程，运行事件循环直到退出。
 ///
 /// 参数：`options` 为已解析的命令行选项（配置目录、资源根、跟踪文件等）。
@@ -741,27 +808,21 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     }
     // Fit the window to this screen before showing it.
     //
-    // The layout has a compact default of 1120×700 with a 960×600 floor. Size
-    // against the work area instead of assuming a large display, and scale down
-    // when the preferred size does not fit, never going below the usable floor.
+    // Size against the real work area (excluding the taskbar), scaling for
+    // 1K/2K/4K, 16:10 and ultrawide screens. The target window stays within a
+    // comfortable min/max range and is centred later with equal margins on
+    // opposite sides.
     let fit = {
         let weak = ui.as_weak();
         move || {
             let Some(ui) = weak.upgrade() else { return };
-            let Some((_, _, area_w, area_h)) = native_ui::primary_work_area() else { return };
+            let Some((wx, wy, area_w, area_h)) = native_ui::primary_work_area() else { return };
             let scale = ui.window().scale_factor();
-            // Leave room for the title bar and a small margin.
-            let usable_w = (area_w as f32 / scale) - 16.0;
-            let usable_h = (area_h as f32 / scale) - 16.0;
-            if usable_w <= 0.0 || usable_h <= 0.0 {
-                return;
+            if let Some(((pw, ph), _)) = fit_window_layout((wx, wy, area_w, area_h), scale) {
+                ui.window().set_size(slint::WindowSize::Physical(slint::PhysicalSize::new(
+                    pw, ph,
+                )));
             }
-            let preferred = (1120.0_f32, 700.0_f32);
-            let floor = (960.0_f32, 600.0_f32);
-            let width = preferred.0.min(usable_w).max(floor.0.min(usable_w));
-            let height = preferred.1.min(usable_h).max(floor.1.min(usable_h));
-            ui.window()
-                .set_size(slint::WindowSize::Logical(slint::LogicalSize::new(width, height)));
         }
     };
     // Open centred in the primary work area so left/right and top/bottom
@@ -1027,5 +1088,66 @@ mod tests {
             stale_message(Some(true), Some("trace write failed")),
             Some("trace write failed")
         );
+    }
+
+    #[test]
+    fn adaptive_window_size_keeps_comfortable_bounds() {
+        let (w, h) = adaptive_window_size(1520.0, 800.0);
+        assert!((w - 1120.24).abs() < 0.1);
+        assert!((h - 700.0).abs() < 0.1);
+        assert_eq!(adaptive_window_size(3424.0, 1384.0), (1600.0, 1000.0));
+        assert_eq!(adaptive_window_size(800.0, 600.0), (800.0, 600.0));
+        assert_eq!(adaptive_window_size(500.0, 400.0), (500.0, 400.0));
+    }
+
+    #[test]
+    fn window_layout_is_centred_with_equal_opposite_margins_on_all_screen_shapes() {
+        let cases = [
+            // 1K 1920×1080 @125% (logical 1536×864, taskbar excluded)
+            ((0, 0, 1920, 1020), 1.25_f32, 1400_u32, 874_u32),
+            // 2K 2560×1440 @100%
+            ((0, 0, 2560, 1392), 1.0, 1600, 1000),
+            // 4K 3840×2160 @150%
+            ((0, 0, 3840, 2088), 1.5, 2400, 1500),
+            // 4K 3840×2160 @100%
+            ((0, 0, 3840, 2064), 1.0, 1600, 1000),
+            // Ultrawide 3440×1440 @100%
+            ((0, 0, 3440, 1400), 1.0, 1600, 1000),
+            // 16:10 1920×1200 @100%
+            ((0, 0, 1920, 1160), 1.0, 1402, 1000),
+            // Small laptop 1366×768 @100%
+            ((0, 0, 1366, 728), 1.0, 994, 622),
+        ];
+        for ((wx, wy, ww, wh), scale, want_w, want_h) in cases {
+            let ((pw, ph), (x, y)) =
+                fit_window_layout((wx, wy, ww, wh), scale).expect("valid work area");
+            assert_eq!((pw, ph), (want_w, want_h), "size for {ww}x{wh} @{scale}");
+            assert!(pw <= ww as u32 && ph <= wh as u32, "fits work area");
+            let left = x - wx;
+            let right = wx + ww - (x + pw as i32);
+            let top = y - wy;
+            let bottom = wy + wh - (y + ph as i32);
+            assert_eq!(left, right, "horizontal symmetry for {ww}x{wh} @{scale}");
+            assert_eq!(top, bottom, "vertical symmetry for {ww}x{wh} @{scale}");
+            assert!(left >= 0 && top >= 0, "inside work area");
+        }
+    }
+
+    #[test]
+    fn window_layout_supports_negative_and_offset_work_areas() {
+        let work = (-1920, 40, 1920, 1020);
+        let ((pw, ph), (x, y)) = fit_window_layout(work, 1.25).expect("valid work area");
+        assert_eq!((pw, ph), (1400, 874));
+        assert_eq!(x - work.0, work.0 + work.2 - (x + pw as i32));
+        assert_eq!(y - work.1, work.1 + work.3 - (y + ph as i32));
+        assert!(x >= work.0 && y >= work.1);
+    }
+
+    #[test]
+    fn window_layout_rejects_invalid_scale_or_empty_work_area() {
+        assert!(fit_window_layout((0, 0, 1920, 1020), 0.0).is_none());
+        assert!(fit_window_layout((0, 0, 1920, 1020), f32::NAN).is_none());
+        assert!(fit_window_layout((0, 0, 0, 1020), 1.0).is_none());
+        assert!(fit_window_layout((0, 0, 1920, -1), 1.0).is_none());
     }
 }
