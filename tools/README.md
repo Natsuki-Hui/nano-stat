@@ -124,7 +124,9 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 
 ## 同候选证据与打包入口
 
-[evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2` 的候选/报告。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L436>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。Git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
+[evidence.ts](<evidence.ts>)只读验证 `schemaVersion = 1`、`policyVersion = 2` 或 `3` 的候选/报告（两处版本必须相同）。完整合同与精确字段见 [当前原生验收](<../docs/NATIVE-ACCEPTANCE.md#L321-L436>)：覆盖全部 tracked 源码、锁与工具版本、完整 assembled 文件集合、实际运行路径、本 run-id 的独占状态/证据和清理结果；17 个必需项全部 passed 才放行。Git 隐藏标志、旧 run 链接、硬链接、未列旁文件、Unknown/不完整 ETW 查询均拒绝。
+
+策略 2 只认证仓库内 assembled 启动映像；**策略 3 为仓库外副本模式**：`report.launch` 必须精确含 `copyRoot`（仓库外规范独立目录，`resourceRoot` 等于它、`image` 为其下候选 app 文件名），`report.copyBinding.snapshot` 指向本 run-id 下紧凑 `prelaunch-snapshot` 原件。门禁以候选原始字节 pin 对 `copyRoot` 两次调用 `verifyPortable`，核对快照摘要/字段/时间与 `extractionRoot`、`workingDirectory` 的当前目录身份，并保留仓库内 assembled 闭包双检；`trace cwd` 必须仓库独立。快照 `stateRoot` 只作结构记录，不绑定 `launch.stateDir`。详见[策略 3 实现记录](<../docs/EXTERNAL-COPY-BINDING.md#7-实现记录2026-12-17策略-3>)。两种策略都只证明本地绑定一致，不启动产品。
 
 `settings-roundtrip` 的 artifacts 必须包含 `<launch.stateDir>/settings.json`，`theme-three-modes` 的 artifacts 必须包含 `<launch.stateDir>/ui-preferences.json`。路径逐字匹配。门禁核对两份原件的路径隔离、链接数、字节数与 SHA-256；即使报告全为 passed，缺少任一项绑定也会拒绝。run-id 目录还必须与 assembled 载荷目录分离（大小写不敏感），防止状态文件落在产品自己的资源树里。这不替代实际重启和主题切换验证。
 
@@ -175,12 +177,12 @@ bun tools/verify-portable.ts $repo `
   'EXPECTED_CANDIDATE_SHA256'
 ```
 
-- 接受 `schemaVersion=1 / policyVersion=2` 的候选；源码 revision/clean 仅做字段语法检查，**不认证 Git、构建、工具版本或实际冻结动作**。读取原始候选 SHA-256，并去掉 payload 的 assembled 前缀后逐文件比较。
+- 接受 `schemaVersion=1 / policyVersion=2` 或 `3` 的候选（载荷结构规则相同）；源码 revision/clean 仅做字段语法检查，**不认证 Git、构建、工具版本或实际冻结动作**。读取原始候选 SHA-256，并去掉 payload 的 assembled 前缀后逐文件比较。
 - 可选第四个参数 `EXPECTED_CANDIDATE_SHA256` 可将结果绑定到从独立可信记录取得的候选摘要；格式错误或不匹配即拒绝。不应从待验清单临时计算该参数。省略时维持既有行为。
 - 解压根必须为规范本机盘符绝对目录，与仓库无祖先/后代/相等关系；拒绝 UNC、设备路径、重定向、symlink/junction、硬链接、非普通文件、大小写冲突和未列目录/文件。文件集合、bytes 和 SHA-256 必须匹配；再次检查清单及目录，检测偶然漂移，不承诺防恶意并发替换。
 - 便携预检与完整证据门禁共用 [checkPayloadRuntimeNames](<evidence.ts>)，对清单及实际目录逐段检查，不区分大小写。即使列入清单并标为 `notice`，也拒绝 `node_modules`、Bun/Node 常见程序和库，以及 WebView2 加载器、宿主、托管组件和安装程序的已知名称。许可说明文件名可包含这些字样。此规则不识别改名、静态链接或从系统加载的组件，不能替代实际进程和模块观察。
 - 成功输出 `status: "content-verified"`、`release: "blocked"`、`candidateSha256`、实际 `extractionRoot` 和 `files`，失败 exit 1；须保留原始清单及调用记录，才能解释核了哪棵树。未认证 ZIP 来源、真实解压动作、进程/模块、设置隔离、GUI、硬件、游戏、混合 DPI、清理或许可；合成测试成功不能填成真实验收 passed。
-- **当前策略 2 的限制仍在**：[evidence.ts](<evidence.ts>)把 `launch.image/resourceRoot` 的 canonical 路径绑定到仓库内 assembled。本工具未添加独立仓库外副本的运行绑定；最终位置仍需另行审阅设计。源码链接的外部拼写不是真正独立副本，禁止用链接回接或虚改路径绕过。
+- **仓库外副本的正式绑定**：策略 2 的 [evidence.ts](<evidence.ts>)只把 `launch.image/resourceRoot` 绑定到仓库内 assembled；策略 3 已允许仓库外 `launch.copyRoot` 作为正式模式（见上文与[实现记录](../docs/EXTERNAL-COPY-BINDING.md#7-实现记录2026-12-17策略-3)），要求同候选 pin、快照原件与目录身份核对，不放宽任何策略 2 规则。源码链接的外部拼写不是真正独立副本，禁止用链接回接或虚改路径绕过。
 
 [独立内容测试](<tests/portable.test.ts>)只写独占系统临时夹具，保留失败现场；不执行真实 EXE，不创建项目发行 ZIP。全工具回归仍使用 `bun test tools/tests`。
 

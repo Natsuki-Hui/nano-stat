@@ -1,16 +1,14 @@
 # 仓库外便携副本与正式验收门禁的绑定方案审查
 
-2026-12-17，R106，只读审查。**未修改门禁、候选、报告或产品代码，未运行任何产品/桥。** 本文只列出事实、约束与可选方案，等待主人决定是否以及如何扩展正式门禁。
+2026-12-17，R106。**最初为只读审查；随后主人选择 B，策略 3 已在 `tools/evidence.ts` 实现并通过合成反例测试**（见第 7 节）。仍未运行任何产品/桥，也未执行真实验收；`release` 仍为 `blocked`。
 
 ## 结论摘要
 
 - 当前 **策略 2** 的正式门禁 [evidence.ts](<../tools/evidence.ts>) 只认证**仓库内 assembled 目录**中的启动映像：`candidate.payload` 的路径相对仓库根，`verifyPayloadClosure` 从仓库内读取整套载荷，`launch.image` 与 `launch.resourceRoot` 的 realpath 必须分别等于仓库内候选 app 及其目录。仓库外真实副本即使逐字节相同，也无法用策略 2 报告通过。
 - 现有只读预检（[verify-portable.ts](<../tools/verify-portable.ts>)、[verify-prelaunch.ts](<../tools/verify-prelaunch.ts>)、[verify-launch-paths.ts](<../tools/verify-launch-paths.ts>)、[verify-launch-session.ts](<../tools/verify-launch-session.ts>)）**已经接受仓库外 `extractionRoot`**，能证明内容一致、目录身份、首次启动前的空目录与 GUI 日志路径一致；但它们都只输出 `*/release: blocked`，不替代正式验收门禁。
 - 源码层面，资源根只接受显式绝对 `--resource-dir` 或 EXE 同级目录，状态目录只接受显式绝对 `--state-dir` 或 `%LOCALAPPDATA%\NanoStatNativePrototype`，不回退 cwd/PATH；Rust 运行路径中没有加载或调用 Bun/Node/WebView2 的代码（只有注释、帮助和诊断文本提到 WebView2）。仓库外副本用显式绝对参数启动时，其行为与 `--trace` 观察结构一致。
-- 若要让仓库外最终位置进入**正式**同候选验收，需要一个新的、可区分的证据策略版本；本文给出**策略 3：外置副本绑定**草案（含校验顺序与反例矩阵），但**尚未实现**。策略 2 保持不变，不追溯改写任何旧候选/报告。
-- 需要主人选择：
-  - **A**：正式门禁继续只接受仓库内 assembled 运行；仓库外副本只保留现有预检证据，不作为正式门禁的 launch.image。
-  - **B**（建议）：授权按本文第 4 节草案实现策略 3（新版本号、合成反例、文档），旧策略 2 行为不变；需要时在**新目录**重新冻结 `policyVersion: 3` 候选，不修改 R98 等冻结原件。真实启动仍需另行授权。
+- 策略 3 已作为**独立的 `policyVersion: 3` 外置副本模式**实现：要求 `launch.copyRoot` 与 `copyBinding.snapshot`，策略 2 的候选/报告按原逻辑校验且 2/3 不交叉配对。实现中把草案里“快照 stateRoot 必须等于 launch.stateDir”修正为只绑定 `extractionRoot` 与 `workingDirectory`（原因见第 7 节：`verify-prelaunch.ts` 的三个目录都必须独立于仓库，而策略 3 的 `launch.stateDir` 仍在 run-id 内）。
+- 需要主人决定的事项：是否在**新目录**重新冻结 `policyVersion: 3` 候选（新冻结需要干净 revision、重新构建或经审阅复用；不能改 R98 原件）。真实启动仍需另行授权。
 
 ## 1. 当前状态
 
@@ -147,3 +145,19 @@
 2. 若选 B：是否同意新增 `policyVersion: 3` 并在完成实现与反例测试后，另行在**新目录**重新冻结 policy 3 候选（R98 原件保留不动）；真实启动、验收与任何发布动作仍需单独授权。
 
 未决期间：`release` 保持 `blocked`，本轮不修改任何已跟踪的代码/候选/证据，不运行产品或桥。
+## 7. 实现记录（2026-12-17，策略 3）
+
+主人选择 B 后，策略 3 已按第 4 节草案实现，入口仍为 [evidence.ts](<../tools/evidence.ts>) 的 `validateBinding` / `verifyEvidence`：
+
+- `candidate.policyVersion` 与 `report.policyVersion` 必须相同且同为 `2` 或 `3`；策略 2 的字段、顺序、错误与校验行为保持不变，策略 3 只接受外置副本模式。
+- `report.launch` 必须精确包含 `pid, elevated, image, resourceRoot, stateDir, tracePath, copyRoot`；`launch.copyRoot` 为规范本机绝对路径，`launch.resourceRoot` 必须等于它，`launch.image` 必须等于 `copyRoot/<候选 app 文件名>`。
+- `report.copyBinding` 必须精确为 `{ snapshot: { path, sha256, bytes } }`，快照是 run-id 下的紧凑 `prelaunch-snapshot` 原件，≤ 256 KiB；它同时进入 `binding.files` 参与两次字节/摘要核对，并进入 `verifyRunIsolation` 的 `nlink === 1` 与路径包含检查。
+- `verifyEvidence` 以候选原始字节 pin 调用 [verify-portable.ts](<../tools/verify-portable.ts>) 对 `launch.copyRoot` 做两次完整内容/闭包核验；仓库内 assembled 的 `verifyPayloadClosure` 仍照旧执行，两处必须对应同一 payload。`resolveIndependentDirectory` 确认 `copyRoot` 与仓库互不为祖先/后代/相等且每级祖先非重定向；`trace` 的 `cwd` 也必须仓库独立、非重定向。
+- 快照校验：紧凑 JSON、状态/空目录声明、`candidateSha256` 与候选原始字节一致、`files` 等于 payload 数、时间顺序 `frozenAt ≤ snapshot.finishedAt` 与 `snapshot.finishedAt ≤ launch-paths.recordedAtUnixMs`、`snapshot.startedAt ≤ snapshot.finishedAt ≤ 当前时间`、三个快照目录互不为祖先/后代/相等且 `dev:ino` 互不相同。
+- **对草案的修正**：[verify-prelaunch.ts](<../tools/verify-prelaunch.ts>) 的 `directory()` 复用 `resolveIndependentDirectory`，要求 `extractionRoot`、`stateRoot`、`workingDirectory` 三者都独立于仓库；因此任何合法快照的 `stateRoot` 都不可能在仓库内，而策略 3 为保持状态/证据都在 run-id 内，仍要求 `launch.stateDir` 位于 `native-prototype/.runtime/<runId>/.../state`。所以门禁只绑定：
+  - `snapshot.extractionRoot == launch.copyRoot`，并用当前 `lstat` 核对 `directories.extraction` 的 `dev/ino/birthtimeNs`；
+  - `snapshot.workingDirectory == trace launch-paths.paths.cwd.canonical`，并核对 `directories.cwd` 的 `dev/ino/birthtimeNs`；
+  - `snapshot.stateRoot` 与 `directories.state` 只作结构/独立性/身份记录，**不**要求等于 `launch.stateDir`，也不声称证明了本轮 launch state 启动前为空。这是既有预检工具语义下的诚实边界。
+- 验证末尾再次 `verifyPortable` 并重读 `copyRoot`、`cwd` 的目录身份，与首次观察到的 `dev/ino/birthtimeNs` 比较；同路径替换、删除后重建、内容漂移均拒绝。
+- [evidence.test.ts](<../tools/tests/evidence.test.ts>) 新增 9 个合成测试（1 个通过 + 8 组反例，覆盖跨版本配对、字段集合、非独立/重定向 copyRoot、副本内容与旁文件、快照格式/时间/身份、同路径替换、trace 指向仓库或非独立 cwd），不运行任何 EXE。`verify-portable.ts` 的 `validatePayload` 对策略 2/3 共用同一套载荷结构规则，仅策略号放行 `3`；旧策略 1/4 仍以 `unsupported policyVersion` 拒绝。
+- 未做：真实启动、真实验收报告、策略 3 候选冻结（另见迁移记录与主人后续授权）、ZIP 或发布动作。

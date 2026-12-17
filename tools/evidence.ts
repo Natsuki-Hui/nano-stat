@@ -1,8 +1,8 @@
 // Read-only evidence binding gate. It never runs tests or manufactures a passed result.
-import { dirname, isAbsolute, resolve, posix } from "node:path";
+import { dirname, isAbsolute, join, resolve, posix, sep } from "node:path";
 import { realpath, readdir, lstat } from "node:fs/promises";
 import { resolveContainedFile, sameCanonicalPath } from "./lib/paths.ts";
-import { MAX_TRACE_BYTES, parseTrace } from "./lib/launch-trace.ts";
+import { MAX_TRACE_BYTES, exact, localAbsolute, parseTrace } from "./lib/launch-trace.ts";
 import { validateNet10BridgePayload } from "./lib/net10-bridge.ts";
 
 export const REQUIRED_CASES = [
@@ -34,10 +34,19 @@ export const REQUIRED_PAYLOAD_FILES = [
   "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
 ] as const;
 const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;
+const MAX_SNAPSHOT_BYTES = 256 * 1024;
 type Obj = Record<string, unknown>;
 export type FileIdentity = { path: string; sha256: string; bytes: number };
 type Payload = FileIdentity & { role: string };
+type SnapshotStamp = { dev: string; ino: string; birthtimeNs: string };
+type PrelaunchSnapshot = {
+  startedAt: number; finishedAt: number;
+  extractionRoot: string; stateRoot: string; workingDirectory: string;
+  directories: { extraction: SnapshotStamp; state: SnapshotStamp; cwd: SnapshotStamp };
+};
 export type Binding = {
+  policyVersion: 2 | 3;
+  frozenAt: number;
   revision: string;
   files: FileIdentity[];
   inputs: FileIdentity[];
@@ -50,6 +59,8 @@ export type Binding = {
   primary: { pid: number; startedAt: number; completedAt: number; trace: FileIdentity };
   bunVersion: string;
   runId: string;
+  copyRoot?: string;
+  snapshot?: FileIdentity;
 };
 function need(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -98,6 +109,62 @@ function timestamp(value: unknown, label: string): number {
   need(Number.isFinite(parsed), `${label}: invalid timestamp`);
   return parsed;
 }
+function relatedPath(a: string, b: string): boolean {
+  const prefix = a.endsWith(sep) ? a : `${a}${sep}`;
+  return sameCanonicalPath(a, b) || sameCanonicalPath(b.slice(0, prefix.length), prefix);
+}
+function snapshotTimestamp(value: unknown, label: string): number {
+  need(typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value,
+    `snapshot ${label}: expected ISO UTC timestamp with milliseconds`);
+  return Date.parse(value);
+}
+function snapshotStamp(value: unknown, label: string): SnapshotStamp {
+  const item = exact(value, ["dev", "ino", "birthtimeNs"], label);
+  for (const key of ["dev", "ino", "birthtimeNs"] as const) {
+    need(typeof item[key] === "string" && /^(?:0|[1-9]\d*)$/.test(item[key] as string),
+      `${label}.${key}: expected canonical nonnegative decimal string`);
+  }
+  const dev = BigInt(item.dev as string), ino = BigInt(item.ino as string), birthtime = BigInt(item.birthtimeNs as string);
+  need(dev > 0n && ino > 0n && birthtime >= 0n, `${label}: invalid filesystem identity`);
+  return { dev: String(dev), ino: String(ino), birthtimeNs: String(birthtime) };
+}
+function sameStamp(saved: SnapshotStamp, live: SnapshotStamp): boolean {
+  return saved.dev === live.dev && saved.ino === live.ino && saved.birthtimeNs === live.birthtimeNs;
+}
+/** Compact prelaunch-snapshot decoder shared by policy 3 only; never derives paths from the snapshot. */
+function parsePrelaunchSnapshot(raw: ArrayBuffer, candidateSha256: string, files: number): PrelaunchSnapshot {
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+  const record = exact(JSON.parse(text), ["status", "release", "startedAt", "finishedAt", "candidateSha256", "files",
+    "extractionRoot", "stateRoot", "workingDirectory", "stateEntries", "workingDirectoryEntries", "directories"], "snapshot");
+  // Accept only the compact prelaunch CLI output, not pretty-printed or ambiguous duplicates.
+  const compact = JSON.stringify(record);
+  need(text === compact || text === compact + "\n" || text === compact + "\r\n", "expected a single compact snapshot");
+  need(record.status === "prelaunch-snapshot" && record.release === "blocked", "invalid prelaunch snapshot status");
+  need(record.stateEntries === 0 && record.workingDirectoryEntries === 0, "snapshot must report empty state and cwd");
+  need(record.candidateSha256 === candidateSha256, "snapshot candidate SHA-256 mismatch");
+  need(record.files === files, "snapshot file count mismatch");
+  const startedAt = snapshotTimestamp(record.startedAt, "startedAt"), finishedAt = snapshotTimestamp(record.finishedAt, "finishedAt");
+  need(startedAt <= finishedAt && finishedAt <= Date.now(), "invalid snapshot time order");
+  const extractionRoot = localAbsolute(record.extractionRoot, "snapshot extractionRoot");
+  const stateRoot = localAbsolute(record.stateRoot, "snapshot stateRoot");
+  const workingDirectory = localAbsolute(record.workingDirectory, "snapshot workingDirectory");
+  for (const [a, b, label] of [
+    [extractionRoot, stateRoot, "extractionRoot and stateRoot"],
+    [extractionRoot, workingDirectory, "extractionRoot and workingDirectory"],
+    [stateRoot, workingDirectory, "stateRoot and workingDirectory"],
+  ] as const) {
+    need(!relatedPath(a, b) && !relatedPath(b, a), `snapshot ${label} must be mutually independent`);
+  }
+  const rawDirectories = exact(record.directories, ["extraction", "state", "cwd"], "snapshot directories");
+  const directories = {
+    extraction: snapshotStamp(rawDirectories.extraction, "snapshot extraction directory"),
+    state: snapshotStamp(rawDirectories.state, "snapshot state directory"),
+    cwd: snapshotStamp(rawDirectories.cwd, "snapshot cwd directory"),
+  };
+  need(new Set([directories.extraction, directories.state, directories.cwd].map(stamp => `${stamp.dev}:${stamp.ino}`)).size === 3,
+    "snapshot directories must have distinct filesystem identities");
+  return { startedAt, finishedAt, extractionRoot, stateRoot, workingDirectory, directories };
+}
 
 /** Known Windows payload names only. Not a substitute for observing loaded modules and child processes. */
 export function checkPayloadRuntimeNames(relative: string): void {
@@ -116,7 +183,9 @@ export function checkPayloadRuntimeNames(relative: string): void {
 export function validateBinding(candidateValue: unknown, reportValue: unknown, candidateHash: string): Binding {
   const candidate = obj(candidateValue, "candidate"), report = obj(reportValue, "report");
   need(candidate.schemaVersion === 1 && report.schemaVersion === 1, "unsupported schemaVersion");
-  need(candidate.policyVersion === 2 && report.policyVersion === 2, "unsupported policyVersion");
+  need(candidate.policyVersion === 2 || candidate.policyVersion === 3, "unsupported policyVersion");
+  need(report.policyVersion === candidate.policyVersion, "candidate and report policyVersion differ");
+  const policyVersion = candidate.policyVersion as 2 | 3;
   need(digest(report.candidateSha256, "candidateSha256") === digest(candidateHash, "actual candidate hash"), "candidate hash mismatch: stale or different payload");
   const source = obj(candidate.source, "source");
   const revision = text(source.revision, "source.revision");
@@ -155,6 +224,20 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   const image = text(launch.image, "launch.image"), resourceRoot = text(launch.resourceRoot, "launch.resourceRoot"), stateDir = relativePath(launch.stateDir, "launch.stateDir");
   need(isAbsolute(image) && isAbsolute(resourceRoot), "launch paths must be absolute");
   need(stateDir.startsWith(`native-prototype/.runtime/${runId}/`) && stateDir.endsWith("/state"), "state directory must be isolated under this run-id");
+  let copyRoot: string | undefined, snapshot: FileIdentity | undefined;
+  if (policyVersion === 3) {
+    // Policy 3 is external-copy only: report.launch.image/resourceRoot must name
+    // a directory outside the repository that is verified as the frozen payload.
+    const externalLaunch = exact(launch, ["pid", "elevated", "image", "resourceRoot", "stateDir", "tracePath", "copyRoot"], "launch");
+    copyRoot = localAbsolute(externalLaunch.copyRoot, "launch.copyRoot");
+    need(sameCanonicalPath(resourceRoot, copyRoot), "launch.resourceRoot must equal launch.copyRoot");
+    need(sameCanonicalPath(image, join(copyRoot, posix.basename(app.path))), "launch.image must be the candidate app name under launch.copyRoot");
+    const copyBinding = exact(report.copyBinding, ["snapshot"], "copyBinding");
+    const saved = exact(copyBinding.snapshot, ["path", "sha256", "bytes"], "copyBinding.snapshot");
+    snapshot = { path: relativePath(saved.path, "copyBinding.snapshot.path"), sha256: digest(saved.sha256, "copyBinding.snapshot.sha256"), bytes: integer(saved.bytes, "copyBinding.snapshot.bytes") };
+    need(snapshot.bytes <= MAX_SNAPSHOT_BYTES, "copyBinding.snapshot exceeds 256 KiB");
+    need(snapshot.path.startsWith(`native-prototype/.runtime/${runId}/`), "copyBinding.snapshot must be an artifact under this run-id");
+  }
   // The run root must be new at launch; it cannot already contain the frozen app.
   // Conversely, state and logs must never be written into the payload.
   const overlaps = (a: string, b: string) => {
@@ -205,14 +288,15 @@ export function validateBinding(candidateValue: unknown, reportValue: unknown, c
   const cleanup = obj(report.cleanup, "cleanup");
   for (const key of ["appExited", "bridgeExited", "presentmonExited", "etwQuerySucceeded", "etwQueryComplete"]) need(cleanup[key] === true, `cleanup unconfirmed: ${key}`);
   for (const key of ["remainingOwnedEtw", "unknownOwnedEtw", "cleanupErrors"]) need(Array.isArray(cleanup[key]) && cleanup[key].length === 0, `owned ETW cleanup unconfirmed: ${key}`);
-  const allFiles = [...inputs, ...payload, ...artifacts], unique = new Map<string, FileIdentity>();
+  const allFiles = [...inputs, ...payload, ...artifacts, ...(snapshot ? [snapshot] : [])], unique = new Map<string, FileIdentity>();
   for (const file of allFiles) {
     const prior = unique.get(file.path.toLowerCase());
     need(!prior || (prior.path === file.path && prior.sha256 === file.sha256 && prior.bytes === file.bytes), `conflicting file identity ${file.path}`);
     unique.set(file.path.toLowerCase(), file);
   }
-  return { revision, files: [...unique.values()], inputs, artifacts, payload, app, image, resourceRoot, stateDir,
-    primary: { pid, startedAt, completedAt, trace }, bunVersion: text(tools.bun, "bun"), runId };
+  return { policyVersion, frozenAt, revision, files: [...unique.values()], inputs, artifacts, payload, app, image, resourceRoot, stateDir,
+    primary: { pid, startedAt, completedAt, trace }, bunVersion: text(tools.bun, "bun"), runId,
+    ...(copyRoot !== undefined ? { copyRoot, snapshot: snapshot! } : {}) };
 }
 
 export function sha256(bytes: ArrayBuffer): string {
@@ -333,7 +417,7 @@ export function validateTrackedInputs(listing: string, inputs: FileIdentity[]): 
 
 // Check the very bytes named by the shutdown artifact. The trace is a claim,
 // not proof of token elevation, the loaded image, or system-wide ETW cleanup.
-async function verifyPrimaryTrace(root: string, binding: Binding, appPath: string): Promise<void> {
+async function verifyPrimaryTrace(root: string, binding: Binding, appPath: string): Promise<{ recordedAtUnixMs: number; cwd: string }> {
   const { pid, startedAt, completedAt, trace } = binding.primary;
   let count = 0, first = 0, last = -1, elapsed = 0;
   const { launch, collector } = parseTrace(await readIdentity(root, trace), (stats, label) => {
@@ -364,6 +448,7 @@ async function verifyPrimaryTrace(root: string, binding: Binding, appPath: strin
       await verifyFileSystemIdentity(path, expected, kind, `primary trace paths.${key}`);
     }
   }
+  return { recordedAtUnixMs: launch.recordedAtUnixMs, cwd: launch.paths.cwd.canonical };
 }
 
 export async function verifyEvidence(root: string, candidatePath: string, reportPath: string,
@@ -379,10 +464,44 @@ export async function verifyEvidence(root: string, candidatePath: string, report
   need(git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "working tree is not clean; do not certify another source state");
   need(Bun.version === binding.bunVersion, "Bun version differs from candidate toolchain");
   validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
+  const runFiles = binding.snapshot ? [...binding.artifacts, binding.snapshot] : binding.artifacts;
   await verifyPayloadClosure(root, binding.app.path, binding.payload);
-  await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
+  await verifyRunIsolation(root, binding.runId, binding.stateDir, runFiles);
   await verifyIdentities(root, binding.files.filter(file => file.path !== binding.primary.trace.path));
   const appPath = await resolveContainedFile(root, binding.app.path);
+  const portable = binding.policyVersion === 3 ? await import("./verify-portable.ts") : undefined;
+  async function readIndependentDirectory(path: string, label: string) {
+    let canonical: string;
+    try { canonical = await portable!.resolveIndependentDirectory(canonicalRoot, path); }
+    catch (error) { throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`); }
+    need(sameCanonicalPath(canonical, path), `${label}: redirected or noncanonical`);
+    const info = await lstat(canonical, { bigint: true });
+    need(info.isDirectory() && !info.isSymbolicLink() && typeof info.dev === "bigint" && info.dev > 0n
+      && typeof info.ino === "bigint" && info.ino > 0n && typeof info.birthtimeNs === "bigint" && info.birthtimeNs >= 0n,
+      `${label}: replaced, linked, or unknown filesystem identity`);
+    return { root: canonical, stamp: { dev: String(info.dev), ino: String(info.ino), birthtimeNs: String(info.birthtimeNs) } };
+  }
+  let expectedApp = appPath;
+  let external: undefined | {
+    root: string; stamp: SnapshotStamp; snapshot: PrelaunchSnapshot; verifyCopy: () => Promise<void>;
+    cwd?: { root: string; stamp: SnapshotStamp };
+  };
+  if (binding.policyVersion === 3) {
+    const snapshotRaw = await readIdentity(canonicalRoot, binding.snapshot!);
+    need(snapshotRaw.byteLength <= MAX_SNAPSHOT_BYTES, "copyBinding.snapshot exceeds 256 KiB");
+    const snapshot = parsePrelaunchSnapshot(snapshotRaw, candidateHash, binding.payload.length);
+    const copy = await readIndependentDirectory(binding.copyRoot!, "launch.copyRoot");
+    need(sameCanonicalPath(snapshot.extractionRoot, copy.root), "snapshot extraction path mismatch");
+    need(sameStamp(snapshot.directories.extraction, copy.stamp), "snapshot extraction directory identity mismatch");
+    const verifyCopy = async () => {
+      const result = await portable!.verifyPortable(canonicalRoot, candidatePath, copy.root, candidateHash);
+      need(result.candidateSha256 === candidateHash && result.files === binding.payload.length, "external copy candidate or file count mismatch");
+      need(sameCanonicalPath(result.extractionRoot, copy.root), "external copy root changed during verification");
+    };
+    await verifyCopy();
+    expectedApp = join(copy.root, posix.basename(binding.app.path));
+    external = { root: copy.root, stamp: copy.stamp, snapshot, verifyCopy };
+  }
   async function bindLaunchPaths(expectedApp: string) {
     // Retain canonical/ASCII restrictions. Metadata can only tighten, never widen.
     need(sameCanonicalPath(await realpath(binding.image), expectedApp), "recorded launched image differs from candidate app");
@@ -392,21 +511,39 @@ export async function verifyEvidence(root: string, candidatePath: string, report
       resources: await verifyFileSystemIdentity(binding.resourceRoot, dirname(expectedApp), "directory", "resourceRoot", readMetadata),
     };
   }
-  const firstLaunch = await bindLaunchPaths(appPath);
-  await verifyPrimaryTrace(canonicalRoot, binding, appPath);
+  const firstLaunch = await bindLaunchPaths(expectedApp);
+  const traceInfo = await verifyPrimaryTrace(canonicalRoot, binding, expectedApp);
+  if (external) {
+    need(binding.frozenAt <= external.snapshot.startedAt, "snapshot predates frozen candidate");
+    need(external.snapshot.finishedAt <= traceInfo.recordedAtUnixMs, "snapshot time inconsistent with launch");
+    const cwd = await readIndependentDirectory(traceInfo.cwd, "trace paths.cwd");
+    need(sameCanonicalPath(external.snapshot.workingDirectory, cwd.root), "snapshot cwd path mismatch");
+    need(sameStamp(external.snapshot.directories.cwd, cwd.stamp), "snapshot cwd directory identity mismatch");
+    need(!relatedPath(external.root, cwd.root) && !relatedPath(cwd.root, external.root), "launch.copyRoot and trace cwd must be mutually independent");
+    external.cwd = cwd;
+  }
   // Recheck JSON and identities after reads: accidental edits during validation cannot pass.
   need(sha256(await Bun.file(manifestFile).arrayBuffer()) === candidateHash, "candidate changed during verification");
   need(sha256(await Bun.file(reportFile).arrayBuffer()) === sha256(reportBytes), "report changed during verification");
   await verifyIdentities(root, binding.files);
   await verifyPayloadClosure(root, binding.app.path, binding.payload);
-  await verifyRunIsolation(root, binding.runId, binding.stateDir, binding.artifacts);
+  await verifyRunIsolation(root, binding.runId, binding.stateDir, runFiles);
   validateTrackedInputs(git(root, ["ls-files", "-v", "-z"]), binding.inputs);
   need(git(root, ["rev-parse", "HEAD"]) === binding.revision && git(root, ["status", "--porcelain=v1", "--untracked-files=all"]) === "", "source changed during verification");
   const finalApp = await resolveContainedFile(root, binding.app.path);
   need(sameCanonicalPath(finalApp, appPath), "candidate app path changed during verification");
-  const finalLaunch = await bindLaunchPaths(finalApp);
+  const finalLaunch = await bindLaunchPaths(expectedApp);
   need(sameFileSystemIdentity(firstLaunch.image, finalLaunch.image, "file"), "recorded launched image filesystem identity changed during verification");
   need(sameFileSystemIdentity(firstLaunch.resources, finalLaunch.resources, "directory"), "resourceRoot filesystem identity changed during verification");
+  if (external) {
+    await external.verifyCopy();
+    const copyAfter = await readIndependentDirectory(external.root, "launch.copyRoot");
+    need(sameCanonicalPath(copyAfter.root, external.root), "launch.copyRoot changed during verification");
+    need(sameStamp(external.stamp, copyAfter.stamp), "launch.copyRoot replaced or changed during verification");
+    const cwdAfter = await readIndependentDirectory(external.cwd!.root, "trace paths.cwd");
+    need(sameCanonicalPath(cwdAfter.root, external.cwd!.root), "trace cwd changed during verification");
+    need(sameStamp(external.cwd!.stamp, cwdAfter.stamp), "trace cwd replaced or changed during verification");
+  }
   // Repeated metadata snapshots detect drift, not hostile TOCTOU, PID identity,
   // actual loaded modules/bytes, or every reparse-point race.
   return { status: "passed", runId: binding.runId, candidateSha256: candidateHash };

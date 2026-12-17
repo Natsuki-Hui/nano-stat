@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat } from "node:fs/promises";
+import { mkdtemp, writeFile, mkdir, symlink, link, realpath, lstat, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { reviewPaths } from "./net10-review-fixture.ts";
@@ -865,3 +865,251 @@ test("run isolation requires both state identities even when artifacts are empty
   await writeFile(join(root, stateDir, "ui-preferences.json"), "{}");
   await verifyRunIsolation(root, runId, stateDir, []);
 });
+
+// Policy 3: external-copy binding. All synthetic; EXEs are text files never launched.
+type Policy3Stamp = { dev: string; ino: string; birthtimeNs: string };
+type Policy3Snapshot = {
+  status: string; release: string; startedAt: string; finishedAt: string; candidateSha256: string; files: number;
+  extractionRoot: string; stateRoot: string; workingDirectory: string; stateEntries: number; workingDirectoryEntries: number;
+  directories: { extraction: Policy3Stamp; state: Policy3Stamp; cwd: Policy3Stamp };
+};
+async function policy3EvidenceFixture() {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "nanostat-policy3-git-")));
+  const external = await realpath(await mkdtemp(join(tmpdir(), "nanostat-policy3-copy-")));
+  const copyRoot = join(external, "copy"), cwdDir = join(external, "cwd"), snapshotState = join(external, "snapshot-state");
+  await mkdir(copyRoot); await mkdir(cwdDir); await mkdir(snapshotState);
+  const { candidate, report } = fixture();
+  candidate.policyVersion = report.policyVersion = 3;
+  const typedReport = report as typeof report & {
+    copyBinding?: { snapshot: { path: string; sha256: string; bytes: number } };
+    launch: typeof report.launch & { copyRoot?: string };
+  };
+  const assembled = "native-prototype/.runtime/K";
+  async function materialize(path: string, contents: string) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), contents);
+    const bytes = await Bun.file(join(root, path)).arrayBuffer();
+    return { path, sha256: sha256(bytes), bytes: bytes.byteLength };
+  }
+  candidate.source.inputs = await Promise.all(candidate.source.inputs.map(file => materialize(file.path, `Synthetic source: ${file.path}\n`)));
+  candidate.source.inputs.push(await materialize(".gitignore", "native-prototype/.runtime/\n"));
+  fixtureGit(root, ["init", "--quiet"]);
+  fixtureGit(root, ["add", "--", ...candidate.source.inputs.map(file => file.path)]);
+  fixtureGit(root, ["commit", "--quiet", "-m", "Synthetic policy3 evidence fixture, not a product build"]);
+  candidate.source.revision = fixtureGit(root, ["rev-parse", "HEAD"]);
+  const copyContents = new Map<string, string>();
+  candidate.payload = await Promise.all(candidate.payload.map(async file => {
+    const relative = file.path.replace(/^candidate\//, "");
+    const contents = `Synthetic candidate bytes, not executable: ${file.path}\n`;
+    copyContents.set(relative, contents);
+    return { ...await materialize(`${assembled}/${relative}`, contents), role: file.role };
+  }));
+  for (const [relative, contents] of copyContents) {
+    await mkdir(dirname(join(copyRoot, relative)), { recursive: true });
+    await writeFile(join(copyRoot, relative), contents);
+  }
+  typedReport.observedPayload = candidate.payload.map(({ role: _role, ...file }) => file);
+  typedReport.launch.copyRoot = copyRoot;
+  typedReport.launch.image = join(copyRoot, "app.exe");
+  typedReport.launch.resourceRoot = copyRoot;
+  const observation = (path: string) => ({ requested: path, canonical: path, error: null });
+  const trace = {
+    launch: { event: "launch-paths", schemaVersion: 1, pid: typedReport.launch.pid, recordedAtUnixMs: Date.parse(typedReport.startedAt),
+      paths: { image: observation(typedReport.launch.image), resources: observation(copyRoot),
+        state: observation(join(root, typedReport.launch.stateDir)), trace: observation(join(root, typedReport.launch.tracePath)), cwd: observation(cwdDir) } },
+    start: { event: "collector-start", pid: typedReport.launch.pid, elevated: true, bridge_started: true, presentmon_configured: true, notices: [] },
+    samples: [typedReport.startedAt, typedReport.completedAt].map((stamp, index) => ({ event: "sample", stats: {
+      timestamp: Date.parse(stamp), run_time_seconds: index, cpu_usage: 15, gpu_usage: null, memory_usage: 40,
+    } })),
+    stop: { event: "collector-stop", result: null as string | null, cleanup_error: null as string | null },
+  };
+  const jsonl = () => [trace.launch, trace.start, ...trace.samples, trace.stop].map(event => JSON.stringify(event) + "\n").join("");
+  const traceFile = await materialize(typedReport.launch.tracePath, jsonl());
+  for (const item of typedReport.cases) {
+    item.artifacts = await Promise.all(item.artifacts.map(file => {
+      if (file.path === typedReport.launch.tracePath) return { ...traceFile };
+      const state = stateCases.find(([, name]) => file.path === `${typedReport.launch.stateDir}/${name}`);
+      return materialize(file.path, state?.[2] ?? `Synthetic case artifact: ${item.id}\n`);
+    }));
+  }
+  const candidatePath = "native-prototype/.runtime/candidate.json";
+  const reportPath = `native-prototype/.runtime/${typedReport.runId}/report.json`;
+  const candidateFile = await materialize(candidatePath, JSON.stringify(candidate));
+  typedReport.candidateSha256 = candidateFile.sha256;
+  const stamp = async (path: string) => {
+    const info = await lstat(path, { bigint: true });
+    return { dev: String(info.dev), ino: String(info.ino), birthtimeNs: String(info.birthtimeNs) };
+  };
+  const saved: Policy3Snapshot = {
+    status: "prelaunch-snapshot", release: "blocked",
+    startedAt: new Date(Date.parse(typedReport.startedAt) - 400).toISOString(),
+    finishedAt: new Date(Date.parse(typedReport.startedAt) - 300).toISOString(),
+    candidateSha256: typedReport.candidateSha256, files: candidate.payload.length,
+    extractionRoot: copyRoot, stateRoot: snapshotState, workingDirectory: cwdDir,
+    stateEntries: 0, workingDirectoryEntries: 0,
+    directories: { extraction: await stamp(copyRoot), state: await stamp(snapshotState), cwd: await stamp(cwdDir) },
+  };
+  const snapshotPath = `native-prototype/.runtime/${typedReport.runId}/prelaunch.json`;
+  async function rewriteSnapshot(next: Policy3Snapshot = saved, raw?: string) {
+    typedReport.copyBinding = { snapshot: await materialize(snapshotPath, raw ?? JSON.stringify(next)) };
+  }
+  async function writeReport() {
+    await materialize(reportPath, JSON.stringify(typedReport));
+    expect(fixtureGit(root, ["status", "--porcelain=v1", "--untracked-files=all"])).toBe("");
+  }
+  await rewriteSnapshot();
+  await writeReport();
+  expect((await verifyEvidence(root, candidatePath, reportPath)).status).toBe("passed");
+  async function rebindTrace(contents = jsonl()) {
+    const updated = await materialize(typedReport.launch.tracePath, contents);
+    for (const item of typedReport.cases) {
+      for (const file of item.artifacts) if (file.path === updated.path) Object.assign(file, updated);
+    }
+    await writeReport();
+  }
+  async function replaceCopy() {
+    const moved = join(external, "copy-old");
+    await rename(copyRoot, moved);
+    await mkdir(copyRoot);
+    for (const [relative, contents] of copyContents) {
+      await mkdir(dirname(join(copyRoot, relative)), { recursive: true });
+      await writeFile(join(copyRoot, relative), contents);
+    }
+  }
+  return { root, external, copyRoot, cwdDir, snapshotState, candidate, report: typedReport, candidatePath, reportPath,
+    snapshot: saved, snapshotPath, writeReport, rewriteSnapshot, materialize, trace, jsonl, rebindTrace, replaceCopy };
+}
+type Policy3Fixture = Awaited<ReturnType<typeof policy3EvidenceFixture>>;
+async function expectPolicy3Blocked(f: Policy3Fixture, message: string | RegExp) {
+  await expect(verifyEvidence(f.root, f.candidatePath, f.reportPath)).rejects.toThrow(message);
+}
+
+test("policy 3 accepts an exact synthetic external copy binding without running an EXE", async () => {
+  const f = await policy3EvidenceFixture();
+  expect((await verifyEvidence(f.root, f.candidatePath, f.reportPath)).runId).toBe(f.report.runId);
+}, 30_000);
+test("policy 3 rejects cross-version pairing and superseded policy versions", async () => {
+  const mixed = await policy3EvidenceFixture();
+  mixed.report.policyVersion = 2; await mixed.writeReport();
+  await expectPolicy3Blocked(mixed, "policyVersion differ");
+  const old = await policy3EvidenceFixture();
+  old.candidate.policyVersion = old.report.policyVersion = 4;
+  old.report.candidateSha256 = (await old.materialize(old.candidatePath, JSON.stringify(old.candidate))).sha256;
+  await old.writeReport();
+  await expectPolicy3Blocked(old, "unsupported policyVersion");
+}, 30_000);
+test("policy 3 requires launch.copyRoot, external layout and copyBinding field sets", async () => {
+  const missing = await policy3EvidenceFixture();
+  delete missing.report.launch.copyRoot; await missing.writeReport();
+  await expectPolicy3Blocked(missing, "launch: unknown or missing fields");
+  const extra = await policy3EvidenceFixture();
+  (extra.report.launch as unknown as Record<string, unknown>).extra = "field"; await extra.writeReport();
+  await expectPolicy3Blocked(extra, "launch: unknown or missing fields");
+  const noBinding = await policy3EvidenceFixture();
+  delete (noBinding.report as unknown as Record<string, unknown>).copyBinding; await noBinding.writeReport();
+  await expectPolicy3Blocked(noBinding, "copyBinding: expected object");
+  const badRoot = await policy3EvidenceFixture();
+  badRoot.report.launch.resourceRoot = join(badRoot.root, "native-prototype/.runtime/K"); await badRoot.writeReport();
+  await expectPolicy3Blocked(badRoot, "resourceRoot must equal launch.copyRoot");
+  const badImage = await policy3EvidenceFixture();
+  badImage.report.launch.copyRoot = badImage.copyRoot;
+  badImage.report.launch.image = join(badImage.copyRoot, "renamed.exe"); await badImage.writeReport();
+  await expectPolicy3Blocked(badImage, "candidate app name under launch.copyRoot");
+}, 30_000);
+test("policy 3 rejects a copyRoot that is not independent or canonical", async () => {
+  const inside = await policy3EvidenceFixture();
+  inside.report.launch.copyRoot = join(inside.root, "native-prototype"); await inside.writeReport();
+  await expectPolicy3Blocked(inside, "launch.copyRoot");
+  const equal = await policy3EvidenceFixture();
+  equal.report.launch.copyRoot = equal.root; await equal.writeReport();
+  await expectPolicy3Blocked(equal, "launch.copyRoot");
+  const relative = await policy3EvidenceFixture();
+  relative.report.launch.copyRoot = "relative\\copy"; await relative.writeReport();
+  await expectPolicy3Blocked(relative, "launch.copyRoot");
+}, 30_000);
+test("policy 3 rejects a redirector at copyRoot", async () => {
+  const f = await policy3EvidenceFixture();
+  const junction = join(f.external, "copy-junction");
+  await symlink(f.copyRoot, junction, process.platform === "win32" ? "junction" : "dir");
+  f.report.launch.copyRoot = junction; f.report.launch.resourceRoot = junction;
+  f.report.launch.image = join(junction, "app.exe");
+  f.snapshot.extractionRoot = junction; f.snapshot.directories.extraction = await (async () => {
+    const info = await lstat(f.copyRoot, { bigint: true });
+    return { dev: String(info.dev), ino: String(info.ino), birthtimeNs: String(info.birthtimeNs) };
+  })();
+  await f.rewriteSnapshot(); await f.writeReport();
+  await expectPolicy3Blocked(f, "launch.copyRoot");
+}, 30_000);
+test("policy 3 rejects external copy content drift and layout sidecars", async () => {
+  const tampered = await policy3EvidenceFixture();
+  await writeFile(join(tampered.copyRoot, "app.exe"), "tampered bytes");
+  await expectPolicy3Blocked(tampered, "file bytes");
+  const extra = await policy3EvidenceFixture();
+  await writeFile(join(extra.copyRoot, "extra.txt"), "sidecar");
+  await expectPolicy3Blocked(extra, "extra extraction file: extra.txt");
+  const missing = await policy3EvidenceFixture();
+  await rm(join(missing.copyRoot, "app.exe"));
+  await expectPolicy3Blocked(missing, "missing extraction file");
+  const emptyDir = await policy3EvidenceFixture();
+  await mkdir(join(emptyDir.copyRoot, "empty"));
+  await expectPolicy3Blocked(emptyDir, "unlisted extraction directory");
+  const runtime = await policy3EvidenceFixture();
+  await writeFile(join(runtime.copyRoot, "bun.exe"), "synthetic runtime name");
+  await expectPolicy3Blocked(runtime, "development runtime in payload");
+  const hard = await policy3EvidenceFixture();
+  await link(join(hard.copyRoot, "app.exe"), join(hard.external, "app-hardlink.exe"));
+  await expectPolicy3Blocked(hard, "hard links");
+}, 60_000);
+test("policy 3 rejects snapshot pin, format, time and directory identity mismatches", async () => {
+  const digest = await policy3EvidenceFixture();
+  digest.snapshot.candidateSha256 = "0".repeat(64); await digest.rewriteSnapshot(); await digest.writeReport();
+  await expectPolicy3Blocked(digest, "snapshot candidate SHA-256 mismatch");
+  const count = await policy3EvidenceFixture();
+  count.snapshot.files++; await count.rewriteSnapshot(); await count.writeReport();
+  await expectPolicy3Blocked(count, "snapshot file count mismatch");
+  const pretty = await policy3EvidenceFixture();
+  await pretty.rewriteSnapshot(pretty.snapshot, JSON.stringify(pretty.snapshot, null, 2)); await pretty.writeReport();
+  await expectPolicy3Blocked(pretty, "expected a single compact snapshot");
+  const early = await policy3EvidenceFixture();
+  early.snapshot.startedAt = new Date(Date.parse(early.candidate.frozenAt) - 2000).toISOString();
+  early.snapshot.finishedAt = new Date(Date.parse(early.candidate.frozenAt) - 1000).toISOString();
+  await early.rewriteSnapshot(); await early.writeReport();
+  await expectPolicy3Blocked(early, "snapshot predates frozen candidate");
+  const late = await policy3EvidenceFixture();
+  late.snapshot.finishedAt = new Date(Date.parse(late.report.startedAt) + 10).toISOString();
+  await late.rewriteSnapshot(); await late.writeReport();
+  await expectPolicy3Blocked(late, "snapshot time inconsistent with launch");
+  const path = await policy3EvidenceFixture();
+  path.snapshot.extractionRoot = join(path.external, "other"); await path.rewriteSnapshot(); await path.writeReport();
+  await expectPolicy3Blocked(path, "snapshot extraction path mismatch");
+  const cwd = await policy3EvidenceFixture();
+  cwd.snapshot.workingDirectory = join(cwd.external, "other-cwd"); await cwd.rewriteSnapshot(); await cwd.writeReport();
+  await expectPolicy3Blocked(cwd, "snapshot cwd path mismatch");
+  const extId = await policy3EvidenceFixture();
+  extId.snapshot.directories.extraction.ino = String(BigInt(extId.snapshot.directories.extraction.ino) + 1n);
+  await extId.rewriteSnapshot(); await extId.writeReport();
+  await expectPolicy3Blocked(extId, "snapshot extraction directory identity mismatch");
+  const cwdId = await policy3EvidenceFixture();
+  cwdId.snapshot.directories.cwd.ino = String(BigInt(cwdId.snapshot.directories.cwd.ino) + 1n);
+  await cwdId.rewriteSnapshot(); await cwdId.writeReport();
+  await expectPolicy3Blocked(cwdId, "snapshot cwd directory identity mismatch");
+}, 60_000);
+test("policy 3 rejects a same-path copyRoot replacement observed after launch", async () => {
+  const f = await policy3EvidenceFixture();
+  await f.replaceCopy();
+  await expectPolicy3Blocked(f, "snapshot extraction directory identity mismatch");
+}, 30_000);
+test("policy 3 rejects trace path redirection to the repository or a non-independent cwd", async () => {
+  const repoImage = await policy3EvidenceFixture();
+  const repoApp = join(repoImage.root, "native-prototype/.runtime/K/app.exe");
+  const tampered = JSON.parse(JSON.stringify(repoImage.trace));
+  tampered.launch.paths.image = { requested: repoApp, canonical: repoApp, error: null };
+  tampered.launch.paths.resources = { requested: join(repoImage.root, "native-prototype/.runtime/K"), canonical: join(repoImage.root, "native-prototype/.runtime/K"), error: null };
+  await repoImage.rebindTrace([tampered.launch, tampered.start, ...tampered.samples, tampered.stop].map(e => JSON.stringify(e) + "\n").join(""));
+  await expectPolicy3Blocked(repoImage, "primary trace paths.image");
+  const repoCwd = await policy3EvidenceFixture();
+  const inner = JSON.parse(JSON.stringify(repoCwd.trace));
+  inner.launch.paths.cwd = { requested: repoCwd.root, canonical: repoCwd.root, error: null };
+  await repoCwd.rebindTrace([inner.launch, inner.start, ...inner.samples, inner.stop].map(e => JSON.stringify(e) + "\n").join(""));
+  await expectPolicy3Blocked(repoCwd, "trace paths.cwd");
+}, 60_000);

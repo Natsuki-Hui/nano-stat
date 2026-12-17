@@ -14,7 +14,9 @@
 
 在检查点 `ab805c5fe0994ab48ecc5977a93d6915a9f7cd29` 上只读审查[仓库外便携副本与正式验收门禁的绑定方案](<EXTERNAL-COPY-BINDING.md>)。当前策略 2 的 [evidence.ts](<../tools/evidence.ts>)只认证仓库内 assembled 启动映像；[verify-portable.ts](<../tools/verify-portable.ts>)、[verify-prelaunch.ts](<../tools/verify-prelaunch.ts>)、[verify-launch-paths.ts](<../tools/verify-launch-paths.ts>)、[verify-launch-session.ts](<../tools/verify-launch-session.ts>)已能对仓库外副本产出 `content-verified` / `prelaunch-snapshot` / `path-binding-consistent` / `snapshot-trace-consistent`（均 `release: blocked`）预检证据，但不替代正式门禁。源码核对确认资源根只取显式绝对 `--resource-dir` 或 EXE 同级目录，状态目录只取显式绝对 `--state-dir` 或 `%LOCALAPPDATA%\NanoStatNativePrototype`，不回退 cwd/PATH；运行路径没有加载 Bun/Node/WebView2 的代码。
 
-本文只提出**未实现**的策略 3 草案（新 `policyVersion`、`launch.copyRoot` + `copyBinding.snapshot`、校验顺序与合成反例矩阵），供主人选择：A 保持策略 2，仓库外副本仅作预检；B 授权实现策略 3 并在新目录重新冻结候选（不改 R98 等旧原件）。本轮未改门禁、候选、报告或产品代码，未运行产品/桥；`release` 仍为 `blocked`。
+主人选择 **B** 后，策略 3 已在 [evidence.ts](<../tools/evidence.ts>)实现（`policyVersion: 3`、`launch.copyRoot` + `copyBinding.snapshot`；策略 2 行为不变，2/3 不交叉配对），[verify-portable.ts](<../tools/verify-portable.ts>)的载荷校验放行策略 3 候选；[evidence.test.ts](<../tools/tests/evidence.test.ts>)新增 9 个合成测试（1 通过 + 8 组反例）。实现修正了草案中“快照 stateRoot 等于 launch.stateDir”的假设：`verify-prelaunch.ts` 要求三个快照目录都在仓库外，因此门禁只绑定 `extractionRoot` 与 `workingDirectory` 的路径和 `dev/ino/birthtimeNs`，不声称快照证明了本轮 launch state 启动前为空。详见[实现记录](<EXTERNAL-COPY-BINDING.md#7-实现记录2026-12-17策略-3>)。
+
+本轮未改 R98 候选原件，未重新冻结策略 3 候选（需要干净 revision 下的新构建与完整 Bun 回归；当前是非管理员环境，symlink 夹具会 `EPERM` 而非通过），未运行产品/桥；`release` 仍为 `blocked`。
 
 ## .NET 10 宿主模板补充材料（2026-12-13）
 

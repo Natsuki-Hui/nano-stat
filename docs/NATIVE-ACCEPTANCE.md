@@ -314,7 +314,7 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 - **启动路径关联预检（不是 passed）**：[verify-launch-paths.ts](<../tools/verify-launch-paths.ts>)只读关联普通 GUI `--trace` 的新 `launch-paths` 记录与独立 payload 内容、指定 state 目录及真实 trace 文件，检查唯一启动/收尾事件顺序和 PID。路径失败如实记录 null/error，预检拒绝未知；观察模块不创建目录，但既有 trace 初始化会创建显式 trace 的父目录，故记录不能证明更早的 state 空/不存在。未来获授权的测试前须准备并独立记录全新空 state 目录。输入为最多 32 MiB 的完整 UTF-8 JSONL，成功只为 `path-binding-consistent / release: blocked`，保留 collector-stop 错误；不认证记录、进程/模块、加载字节、动作、状态隔离、时间或清理真实性。诊断模式不生成该 GUI trace。
 - **表示/身份边界**：观察模块对无损 `to_str()` 失败返回 null/error，不把 lossy display 当原始 OS 路径，合法字面 U+FFFD 不被拒绝；这不证明整个 GUI/CLI 支持任意非 Unicode 参数。两处路径绑定另以独立 `lstat({ bigint: true })` 的 dev/ino 及可用生成信号核对 image/resources，初末重复检查；新预检内部元数据快照保留精度并拒绝未知/错误值。不仅凭 ASCII 字符串宣布同一文件，但不认证 PID、模块或加载时字节；平台精度与支持有限，Windows 大小写敏感 flag 没有启用/实测，纯元数据反例不能替代本项实测。
 - **首次启动记录关联（不是 passed）**：按[关联说明](<../tools/README.md#关联首次启动快照与-gui-日志>)分别封存候选清单、启动前快照和授权运行后的完整 trace。用三份独立 SHA-256 核对原件、载荷文件数、空目录声明、时间顺序和三处目录的路径与身份。`snapshot-trace-consistent / release: blocked` 仅表示记录一致；同毫秒不能判定先后，采集或清理错误须另审，不能证明期间状态未被其他进程读写。
-- **当前绑定限制**：策略 2 的 [evidence.ts](<../tools/evidence.ts>)仍要求 `launch.image/resourceRoot` 的 canonical 路径对应仓库内 assembled。Windows 仅折叠 ASCII 大小写，非 ASCII canonical 拼写更严格匹配，不声称 NTFS 全 Unicode 等价。原绑定要求、schema/policy2 与权限不变；上述预检不能认证独立仓库外最终副本的实际启动。外部源码链接别名不等于独立副本；最终位置的完整运行绑定尚需另行审阅，不得虚改 launch 字段或以链接回接源码绕过。[仓库外副本绑定方案审查](<EXTERNAL-COPY-BINDING.md>)给出未实现的策略 3 草案与 A/B 选项，等待主人决定。
+- **当前绑定限制**：策略 2 的 [evidence.ts](<../tools/evidence.ts>)仍要求 `launch.image/resourceRoot` 的 canonical 路径对应仓库内 assembled。Windows 仅折叠 ASCII 大小写，非 ASCII canonical 拼写更严格匹配，不声称 NTFS 全 Unicode 等价。策略 2 的原绑定要求与权限不变；上述预检本身不能认证独立仓库外最终副本的实际启动。外部源码链接别名不等于独立副本；最终位置的完整运行绑定见[策略 3 实现](<EXTERNAL-COPY-BINDING.md#7-实现记录2026-12-17策略-3>)：`policyVersion: 3` 要求 `launch.copyRoot` + `copyBinding.snapshot`，只接受仓库外副本且须经本文件与合成反例验证；不得虚改 launch 字段或以链接回接源码绕过。
 - **失败/blocked**：运行需要开发运行时、回退旧源码资源、覆盖日常状态为 failed；缺包/许可/来源或无法证明实际启动副本为 blocked。源码相同不等于不同路径 payload 已测。
 - **初始**：**not_run**。
 
@@ -343,7 +343,7 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 
 | 字段 | 实际检查 |
 | --- | --- |
-| schemaVersion / policyVersion | 分别为数字 `1` / `2`；新策略强制带新字体许可及归属，拒绝旧策略报告。 |
+| schemaVersion / policyVersion | 分别为数字 `1` / `2` 或 `3`（候选与报告必须同版本，不交叉配对）。策略 2 强制带新字体许可及归属，拒绝旧策略报告；策略 3 为仓库外副本模式，见下方说明。 |
 | source.revision | 40 位小写十六进制 Git revision，实际 HEAD 必须相同。 |
 | source.clean | 必须 `true`；还会实际检查 working tree clean，不能自报覆盖检查。 |
 | source.inputs | 非空 FileIdentity[]；包含所有 tracked 源文件和下述必需输入，不只 Cargo 锁。 |
@@ -405,7 +405,7 @@ tools/PresentMon-THIRD-PARTY.txt
 
 | 字段 | 实际检查 |
 | --- | --- |
-| schemaVersion / policyVersion | 分别为数字 `1` / `2`；新策略强制带新字体许可及归属，拒绝旧策略报告。 |
+| schemaVersion / policyVersion | 分别为数字 `1` / `2` 或 `3`（候选与报告必须同版本，不交叉配对）。策略 2 强制带新字体许可及归属，拒绝旧策略报告；策略 3 为仓库外副本模式，见下方说明。 |
 | candidateSha256 | 对实际 candidate JSON 原始字节的 SHA-256，不是重新序列化对象的 hash。 |
 | runId | 正则 `^[a-zA-Z0-9][a-zA-Z0-9_-]{7,100}$`，总长 8–101；不可复用旧 run。 |
 | startedAt / completedAt | 带时区；`frozenAt <= startedAt <= completedAt`，completedAt 不得超过验证时钟 60 秒。 |
@@ -413,10 +413,12 @@ tools/PresentMon-THIRD-PARTY.txt
 | observedPayload | 非空 FileIdentity[]，数量、path/hash/bytes 与 payload 一一一致；不需要 role。 |
 | launch.pid | 正 safe integer，实际主实例 PID；重启/辅助实例另在 artifacts 记录。 |
 | launch.elevated | 必须 `true`，来自真实进程 token 核验，不能从模板自动写 true。 |
-| launch.image | 实际运行 EXE 的绝对路径，realpath 必须等于 candidate app。 |
-| launch.resourceRoot | 绝对路径，realpath 必须等于候选 app 所在 assembled 目录。 |
+| launch.image | 实际运行 EXE 的绝对路径，realpath 必须等于 candidate app（策略 2）或 `launch.copyRoot/<候选 app 文件名>`（策略 3）。 |
+| launch.resourceRoot | 绝对路径，realpath 必须等于候选 app 所在 assembled 目录（策略 2）或与 `launch.copyRoot` 相等（策略 3）。 |
+| launch.copyRoot | 仅策略 3：仓库外规范本机绝对目录，须与仓库及 trace `cwd` 互不为祖先/后代/相等、每级祖先非重定向；`launch.image/resourceRoot` 按它绑定，且由 `verifyPortable` 以候选原始字节 pin 两次核对整套载荷。策略 3 的 `launch` 与 `copyBinding` 必须精确包含约定字段，不能缺省或夹带多余字段。 |
 | launch.stateDir | 仓库相对路径，`native-prototype/.runtime/<runId>/.../state`；对应真实独占目录，含实际设置文件。run-id 目录与 assembled 载荷目录不得相同或互相包含（大小写不敏感）：冻结载荷必须先于全新 run 目录存在，状态和日志也不能写入载荷。 |
 | launch.tracePath | 必填。主实例 GUI `--trace` 原件在本 run-id 内的仓库相对路径，例如 `native-prototype/.runtime/<runId>/primary/launch-01/samples.jsonl`；`hardware-live-and-missing` 和 `shutdown-cleanup` 都必须列入该 artifact，路径逐字一致、长度及 SHA-256 相同，不能占用两份状态原件的路径。 |
+| copyBinding | 仅策略 3：精确为 `{ snapshot: { path, sha256, bytes } }`，指向本 run-id 下 ≤256 KiB 的紧凑 `prelaunch-snapshot` 原件；门禁重新核对原件字节/摘要、状态与空目录声明、`candidateSha256`、`files`、时间顺序，以及 `snapshot.extractionRoot == launch.copyRoot`、`snapshot.workingDirectory == trace cwd` 和二者 `dev/ino/birthtimeNs`。快照的 `stateRoot` 只作结构记录，不等于 `launch.stateDir`（`verify-prelaunch` 要求三个目录都在仓库外）。 |
 | environment.os / osBuild | 非空字符串，记录实际 OS/构建。 |
 | environment.sessionId | 大于等于 0 的 safe integer。 |
 | environment.gpus / games | 非空字符串数组；填写实际 GPU/游戏及必要版本，不以“fixture/unknown”充当真实覆盖。 |
@@ -438,7 +440,7 @@ cleanup 精确键：
 
 完整门禁按[原生采样时钟](<../native/app/src/hardware/mod.rs#L158-L159>)核对每条 `sample.stats`：`timestamp` 为非负安全整数（Unix 毫秒），在启动记录时间至报告结束时间的闭区间内严格递增；`run_time_seconds` 为非负安全整数，不得倒退，亚秒采样允许相同。系统校时时若记录无法满足时间顺序，保留现场，另开新 run，不改写时间。`cpu_usage`、`gpu_usage`、`memory_usage` 必须存在且为有限数值或 `null`，不将缺测转换成零。独立目录预检只检查路径和事件结构，允许零采样。
 
-该检查只核对主实例的记录一致性。`cwd` 仅检查路径观察格式与请求/规范路径一致性，不证明工作目录独立。记录不认证真实 token、进程、采样有效性、操作时间线或系统 ETW 清理。独立目录预检仍只呈现收尾错误，不替代本门禁。
+该检查只核对主实例的记录一致性。策略 2 的 `cwd` 仅检查路径观察格式与请求/规范路径一致性，不证明工作目录独立；策略 3 还要求 `cwd` 经 `resolveIndependentDirectory` 与仓库独立、与 `copyRoot` 互不包含、与快照 `workingDirectory` 及目录身份一致。记录不认证真实 token、进程、采样有效性、操作时间线或系统 ETW 清理。独立目录预检仍只呈现收尾错误，不替代本门禁。
 
 当前 schema 没有强制 `launch.logPath`、每次重启 PID 数组、截图专用字段、单项 startedAt/completedAt 或独立签名字段。把启动/日志/重启/动作时间线纳入本轮 artifact，在 notes 指明证据关系。额外自报字段不等于被验证。工作台的 not_run 不直接写入单项 `cases[].status`（不是顶层 report.status）；尚未执行而受阻时使用 blocked 和真实原因，禁止输出伪造的 passed 报告。
 

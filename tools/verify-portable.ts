@@ -40,7 +40,7 @@ function ancestorOrSame(a: string, b: string): boolean {
 function validatePayload(value: unknown): { files: Payload[]; assembled: string } {
   const candidate = object(value, "candidate");
   need(candidate.schemaVersion === 1, "unsupported schemaVersion");
-  need(candidate.policyVersion === 2, "unsupported policyVersion");
+  need(candidate.policyVersion === 2 || candidate.policyVersion === 3, "unsupported policyVersion");
   const source = object(candidate.source, "candidate.source");
   // Syntactic claims only: this check does NOT authenticate Git, inputs, builds,
   // tool versions, or the freezing timestamp. The full evidence gate remains separate.
