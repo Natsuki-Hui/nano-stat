@@ -206,7 +206,6 @@ component MemoryCard inherits FluentCard {
     SegBar { x: 18px; y: 112px; width: max(0px, parent.width - 36px); height: 10px; value: AppData.memory-load; ink: Theme.accent; }
     StatRow { x: 18px; y: 134px; width: max(0px, parent.width - 36px); label: "已使用"; value: AppData.memory-used + " GB"; load: AppData.memory-load; ink: root.usage-ink; }
     StatRow { x: 18px; y: 160px; width: max(0px, parent.width - 36px); label: "可用"; value: AppData.memory-available + " GB"; load: AppData.memory-load; ink: Theme.muted; }
-    UiText { x: 18px; y: 188px; width: max(0px, parent.width - 36px); text: AppData.memory-usage == "--" ? "内存数据加载中" : "实时使用率"; color: Theme.muted; font-size: 10px; }
 }
 
 component StorageCard inherits FluentCard {
