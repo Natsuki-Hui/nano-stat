@@ -44,12 +44,13 @@ component CardHeader inherits Rectangle {
     in property <string> icon;
     in property <string> title;
     in property <string> note;
+    in property <length> note-right-inset: 0px;
     height: 46px;
     Icon { x: 18px; y: 14px; width: 18px; height: 18px; name: root.icon; ink: Theme.secondary; }
     UiText { x: 44px; y: 0px; width: self.preferred-width; height: 46px; text: root.title; font-size: 15px; font-weight: 600; }
     UiText {
         x: 160px; y: 0px; height: 46px;
-        width: max(0px, parent.width - 178px);
+        width: max(0px, parent.width - 178px - root.note-right-inset);
         text: root.note; color: Theme.secondary; font-size: 11px;
         horizontal-alignment: right; overflow: elide;
     }
@@ -209,11 +210,37 @@ component MemoryCard inherits FluentCard {
 }
 
 component StorageCard inherits FluentCard {
-    property <int> shown: min(4, AppData.disks.length);
+    in property <bool> expanded: false;
+    callback toggle-expanded();
+    property <int> total: AppData.disks.length;
+    property <int> visible-rows: root.expanded ? root.total : min(4, root.total);
     height: 214px;
-    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "disk"; title: "存储设备"; note: AppData.disk-count + " 个磁盘"; }
+    CardHeader {
+        x: 0px; y: 0px; width: parent.width; icon: "disk"; title: "存储设备"; note: root.total + " 个磁盘";
+        note-right-inset: root.total > 4 ? 62px : 0px;
+    }
+    if root.total > 4: Rectangle {
+        x: parent.width - 18px - 52px; y: 11px; width: 52px; height: 24px;
+        border-radius: 6px; border-width: 1px; border-color: Theme.border-light;
+        background: toggle-touch.has-hover ? Theme.hover : Theme.card;
+        toggle-label := UiText {
+            x: 9px; y: 0px; height: 24px;
+            text: root.expanded ? "收起" : "展开"; color: Theme.accent; font-size: 10px; font-weight: 600;
+        }
+        Icon {
+            x: 9px + toggle-label.preferred-width + 4px; y: 7px; width: 10px; height: 10px;
+            name: "down"; ink: Theme.accent; transform-rotation: root.expanded ? 180deg : 0deg;
+        }
+        accessible-role: button;
+        accessible-label: root.expanded ? "收起磁盘列表" : "展开全部磁盘";
+        accessible-action-default => { root.toggle-expanded(); }
+        toggle-touch := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            mouse-cursor: pointer; clicked => { root.toggle-expanded(); }
+        }
+    }
     for disk[index] in AppData.disks: Rectangle {
-        visible: index < 4;
+        visible: index < root.visible-rows;
         x: 18px; y: 52px + index * 32px; width: max(0px, parent.width - 36px); height: 28px;
         property <color> tone: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent;
         UiText { x: 0px; y: 0px; width: 34px; height: 28px; text: disk.mount; font-size: 11px; font-weight: 600; overflow: elide; }
@@ -225,12 +252,14 @@ component StorageCard inherits FluentCard {
         UiText { x: parent.width - 150px; y: 0px; width: 114px; height: 28px; text: disk.used + " / " + disk.total + " GB"; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
         UiText { x: parent.width - 32px; y: 0px; width: 32px; height: 28px; text: round(disk.usage) + "%"; color: disk.usage >= 90 ? Theme.danger : disk.usage >= 80 ? Theme.warning : Theme.accent; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
     }
-    if root.shown == 0: UiText {
+    if root.total == 0: UiText {
         x: 18px; y: 84px; width: max(0px, parent.width - 36px); text: "未检测到存储设备"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
     }
-    ThinHairline { x: 18px; y: 180px; width: max(0px, parent.width - 36px); }
-    HorizontalLayout {
-        x: 18px; y: 184px; width: max(0px, parent.width - 36px); height: 22px; spacing: 0px;
+    if root.total > 0: ThinHairline {
+        x: 18px; y: 52px + root.visible-rows * 32px; width: max(0px, parent.width - 36px);
+    }
+    if root.total > 0: HorizontalLayout {
+        x: 18px; y: 56px + root.visible-rows * 32px; width: max(0px, parent.width - 36px); height: 22px; spacing: 0px;
         UiText { width: 26px; horizontal-stretch: 0; text: "读取"; color: Theme.muted; font-size: 10px; }
         UiText { horizontal-stretch: 1; text: AppData.disk-read; font-size: 10px; font-weight: 600; overflow: elide; }
         UiText { width: 26px; horizontal-stretch: 0; text: "写入"; color: Theme.muted; font-size: 10px; }
@@ -279,6 +308,9 @@ export component HardwarePage inherits Rectangle {
     property <length> pad-x: 24px;
     property <length> mem-w: max(250px, min(282px, self.width * 0.285));
     property <length> net-w: max(258px, min(302px, self.width * 0.305));
+    property <bool> disks-expanded: false;
+    property <int> disk-rows: root.disks-expanded ? AppData.disks.length : min(4, AppData.disks.length);
+    property <length> storage-height: max(214px, 86px + root.disk-rows * 32px);
     background: Theme.bg;
     clip: true;
     Timer {
@@ -392,10 +424,14 @@ export component HardwarePage inherits Rectangle {
                 }
 
                 if !root.no-overview: Rectangle {
-                    height: 214px;
-                    MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: parent.height; }
-                    StorageCard { x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: parent.height; }
-                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height; }
+                    height: root.storage-height;
+                    MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: 214px; }
+                    StorageCard {
+                        x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: root.storage-height;
+                        expanded: root.disks-expanded;
+                        toggle-expanded => { root.disks-expanded = !root.disks-expanded; }
+                    }
+                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: 214px; }
                 }
                 if root.no-overview: Rectangle {
                     height: 214px;

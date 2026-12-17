@@ -249,7 +249,6 @@ pub fn overview(ui: &MainWindow, v: &HardwareOverview) {
     d.set_disks(list(
         v.disks
             .iter()
-            .take(4)
             .map(|disk| DiskView {
                 name: if disk.name.is_empty() {
                     disk.mount_point.clone()
