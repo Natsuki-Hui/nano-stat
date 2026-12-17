@@ -44,7 +44,7 @@ export component AboutPage inherits Rectangle {
                 height: 76px; vertical-stretch: 0; spacing: 0px;
                 SectionLabel { text: "System / about"; height: 16px; horizontal-alignment: left; }
                 Text { text: "关于 NanoStat"; color: Theme.text; font-size: 26px; font-weight: 700; height: 38px; vertical-alignment: center; }
-                Text { text: "原生桌面监控 · 无 WebView2"; color: Theme.secondary; font-size: 13px; height: 22px; vertical-alignment: center; }
+                Text { text: "Rust + Slint 重构项目 · 原生桌面监控 · 无 WebView2"; color: Theme.secondary; font-size: 13px; height: 22px; vertical-alignment: center; }
             }
 
             Rectangle {
@@ -60,7 +60,7 @@ export component AboutPage inherits Rectangle {
                         }
                         VerticalLayout {
                             spacing: 3px;
-                            Text { text: "NanoStat · 原生版"; color: Theme.text; font-size: 18px; font-weight: 650; height: 26px; }
+                            Text { text: "NanoStat · Rust+Slint 重构版"; color: Theme.text; font-size: 18px; font-weight: 650; height: 26px; }
                             Text { text: AppData.about-version; color: Theme.secondary; font-family: "Consolas"; font-size: 12px; height: 18px; }
                         }
                     }
@@ -87,7 +87,7 @@ export component AboutPage inherits Rectangle {
                     }
                     Rectangle { height: 8px; }
                     Text {
-                        text: "原项目以 MIT 许可发布，本项目在其基础上重写界面层。";
+                        text: "原项目以 MIT 许可发布，本项目在其基础上使用 Rust + Slint 重构。";
                         color: Theme.muted; font-size: 11px; wrap: word-wrap; height: self.preferred-height;
                     }
                 }
@@ -101,8 +101,8 @@ export component AboutPage inherits Rectangle {
                     padding: 16px; spacing: 20px;
                     VerticalLayout {
                         vertical-stretch: 1; spacing: 6px;
-                        Text { text: "界面引擎"; color: Theme.text; font-size: 13px; font-weight: 600; height: 18px; }
-                        Text { text: "以 Slint Royalty-free 2.0 构建"; color: Theme.muted; font-size: 11px; wrap: word-wrap; height: self.preferred-height; }
+                        Text { text: "Rust + Slint 重构"; color: Theme.text; font-size: 13px; font-weight: 600; height: 18px; }
+                        Text { text: "Rust 重写核心与采集，Slint Royalty-free 2.0 构建界面"; color: Theme.muted; font-size: 11px; wrap: word-wrap; height: self.preferred-height; }
                         Rectangle { vertical-stretch: 1; }
                         Text { text: "完整许可正文见发行包 licenses/"; color: Theme.muted; font-size: 10px; wrap: word-wrap; height: self.preferred-height; }
                     }

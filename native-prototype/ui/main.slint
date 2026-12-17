@@ -44,7 +44,7 @@ component SidebarItem inherits Rectangle {
     area := TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 export component MainWindow inherits Window {
-    title: "NanoStat";
+    title: "NanoStat · Rust+Slint 重构版";
     no-frame: true;
     // 任务栏与 Alt+Tab 的图标。winit 后端会把 Window.icon 同时设为窗口图标和
     // 任务栏图标（i-slint-backend-winit 的 set_taskbar_icon），按 64×64 逻辑尺寸
@@ -131,7 +131,7 @@ export component MainWindow inherits Window {
 }
 export component NativeTray inherits SystemTrayIcon {
     icon:@image-url("../assets/icons/32x32.png");
-    tooltip:"NanoStat · 原生版";
+    tooltip:"NanoStat · Rust+Slint 重构版";
     // Windows dispatches a tray-icon left-click separately from menu activation.
     // Route it through the same main-window recovery callback as the menu item.
     clicked => { root.show-main(); }

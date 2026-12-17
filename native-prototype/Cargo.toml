@@ -4,7 +4,7 @@ version = "1.5.0"
 edition = "2021"
 publish = false
 build = "build.rs"
-description = "Independent Slint native proof-of-concept for NanoStat; no WebView2"
+description = "NanoStat rewritten in Rust + Slint; native desktop monitor without WebView2"
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "accessibility", "compat-1-2", "system-tray"] }
