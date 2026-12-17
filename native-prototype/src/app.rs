@@ -764,7 +764,8 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                 .set_size(slint::WindowSize::Logical(slint::LogicalSize::new(width, height)));
         }
     };
-    // Open centred on the primary monitor.
+    // Open centred in the primary work area so left/right and top/bottom
+    // margins are symmetrical and the window never covers the taskbar.
     //
     // `show()` returns before the backend has laid the window out, so `size()`
     // still reports the minimum size at that moment and centring on it lands the
@@ -773,7 +774,11 @@ pub(super) fn run(options: Options) -> Result<(), String> {
         let weak = ui.as_weak();
         move || {
             let Some(ui) = weak.upgrade() else { return };
-            let Some((mx, my, mw, mh)) = native_ui::primary_monitor_rect() else { return };
+            let Some((mx, my, mw, mh)) = native_ui::primary_work_area()
+                .or_else(native_ui::primary_monitor_rect)
+            else {
+                return;
+            };
             let size = ui.window().size();
             if size.width == 0 || size.height == 0 {
                 return;
