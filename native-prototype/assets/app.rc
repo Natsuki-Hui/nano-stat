@@ -1,6 +1,6 @@
 // 资源管理器、任务栏与文件属性里显示的 exe 图标和版本信息。
 // 由 build.rs 调用 Windows SDK 的 rc.exe 编译成 .res，再作为链接输入交给 link.exe。
-// 图标文件与 src-tauri/icons/icon.ico 是同一份原始资源。
+// 图标文件为第四版 Fluent 品牌图标（蓝色圆角底 + 脉搏线）。
 1 ICON "app.ico"
 
 // RT_MANIFEST(24) 编号 1：申请管理员权限 + PerMonitorV2 DPI 感知。

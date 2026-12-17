@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const EXPECTED_ICON = "5562f2b533db13d8edf737aa0d91b9613611fcdfd3f4e320cbe80e30575cdab0";
+const EXPECTED_ICON = "e75250148d3f6dec31d16b238ac236d632321dad7d42e3d857ab6df845f3aa65";
 const EXPECTED_MANIFEST = "43037548c5cb1d7603eba6067ac6869d34cd543d312f3e8ace21c09cd451ed16";
 const EXPECTED_VERSION_RESOURCE = "a1785273d2b54497d805f486231e659232d30ae8e92390289bb7796a8918be66";
 const VERSION = [1, 5, 0, 0] as const;
@@ -24,6 +24,7 @@ export interface EmbeddedResource {
 /** Verify this constrained PE build output without launching it. */
 export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTemplate: Buffer) {
   check(hash(ico) === EXPECTED_ICON, "unexpected source icon");
+  const iconCount = ico.readUInt16LE(4);
   check(hash(manifestTemplate) === EXPECTED_MANIFEST, "unexpected source manifest");
   const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.0.0"));
   check(renderedManifest.includes(Buffer.from('level="requireAdministrator" uiAccess="false"'))
@@ -59,7 +60,7 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
   const leaves = new Map<string, { offset: number; bytes: number }>();
   function walk(relative: number, path: number[]) {
     const directory = at(relative, 16), count = u16(directory + 14);
-    check(u16(directory + 12) === 0 && count > 0 && count <= 8, "resource directory count");
+    check(u16(directory + 12) === 0 && count > 0 && count <= 16, "resource directory count");
     let previous = -1;
     for (let i = 0; i < count; i++) {
       const entry = at(relative + 16 + i * 8, 8), id = u32(entry), next = u32(entry + 4);
@@ -82,9 +83,9 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
     }
   }
   walk(0, []);
-  check(entries.length === 7 && new Set(entries.map((item) => item.language)).size === 1
-    && entries[0]!.language === 1033, "expected seven resources in one English locale");
-  const expectedSet = [1, 2, 3, 4].map((id) => `3/${id}`)
+  check(entries.length === 3 + iconCount && new Set(entries.map((item) => item.language)).size === 1
+    && entries[0]!.language === 1033, "expected manifest, version, icon group and icon frames in one English locale");
+  const expectedSet = Array.from({ length: iconCount }, (_, i) => i + 1).map((id) => `3/${id}`)
     .concat(["14/1", "16/1", "24/1"]).sort();
   check(entries.map(({ type, id }) => `${type}/${id}`).sort().join(",") === expectedSet.join(","),
     "unexpected resource identifiers");
@@ -106,8 +107,8 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
       && version.readUInt32LE(start + 4) === (VERSION[2] << 16 | VERSION[3]), "embedded file/product version");
   }
 
-  const iconCount = ico.readUInt16LE(4), group = get(14, 1);
-  check(iconCount === 4 && group.length === 6 + 14 * iconCount
+  const group = get(14, 1);
+  check(iconCount === 9 && group.length === 6 + 14 * iconCount
     && group.subarray(0, 6).equals(ico.subarray(0, 6)), "icon group header");
   const ids = new Set<number>();
   const frames: Array<{ id: number; width: number; height: number; bytes: number; sha256: string }> = [];
