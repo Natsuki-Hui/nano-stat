@@ -33,7 +33,7 @@ bun run verify:assets
 
 ## 启动与资源合同
 
-主程序始终要求管理员，可能出现 UAC；不会绕过 UAC 或自动安装驱动。Femtovg 需要可用 OpenGL 驱动。真实验收及前台操作须先获得明确授权，详细步骤见 [当前验收合同](<../docs/NATIVE-ACCEPTANCE.md>)。
+主程序始终要求管理员，可能出现 UAC；不会绕过 UAC 或自动安装驱动。安装器会检测 PawnIO，未安装时在安装结束时提示需要先安装 PawnIO 才能正常读取温度与功耗，但不会自动安装。Femtovg 需要可用 OpenGL 驱动。真实验收及前台操作须先获得明确授权，详细步骤见 [当前验收合同](<../docs/NATIVE-ACCEPTANCE.md>)。
 
 - 默认配置目录仍为 `%LOCALAPPDATA%\NanoStatNativePrototype`；不导入或覆盖旧版设置。
 - 开发验收必须显式指定绝对 `--resource-dir`、独占 `--state-dir` 和日志路径。资源根与状态目录不是同一个概念。
