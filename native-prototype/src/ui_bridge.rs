@@ -401,21 +401,24 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     sync_vram(&d, v.vram_used, v.vram_total);
     // 磁盘与网络原先只在启动概览里写一次，实时样本没有回填，界面因此看起来“不动”。
     // 现在与 CPU/GPU/内存同频刷新：磁盘展示每秒读写速率，网络按接口刷新速率与累计流量。
-    d.set_disk_read(disk_speed(v.disk_read_rate).into());
-    d.set_disk_write(disk_speed(v.disk_write_rate).into());
-    sync_disks(&d, &crate::live_disks::sample());
-    let interfaces = crate::live_network::sample();
-    sync_networks(&d, &interfaces);
-    let size = ui.window().size();
-    let logical_width = size.width as f32 / ui.window().scale_factor();
-    // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
-    let tile = ((logical_width - 80.0 - 48.0 - 14.0) / 2.0).max(300.0);
-    let width = (tile - 256.0).max(40.0) as u32;
-    if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
-        d.set_cpu_chart(image);
-    }
-    if let Ok(image) = chart(&history[1], width, "#10b981") {
-        d.set_gpu_chart(image);
+    // 这些模型和 SVG 图表只属于硬件总览页：页面不可见时跳过，避免后台持续分配和重排。
+    if ui.get_page() == 0 && ui.window().is_visible() {
+        d.set_disk_read(disk_speed(v.disk_read_rate).into());
+        d.set_disk_write(disk_speed(v.disk_write_rate).into());
+        sync_disks(&d, &crate::live_disks::sample());
+        let interfaces = crate::live_network::sample();
+        sync_networks(&d, &interfaces);
+        let size = ui.window().size();
+        let logical_width = size.width as f32 / ui.window().scale_factor();
+        // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
+        let tile = ((logical_width - 80.0 - 48.0 - 14.0) / 2.0).max(300.0);
+        let width = (tile - 256.0).max(40.0) as u32;
+        if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
+            d.set_cpu_chart(image);
+        }
+        if let Ok(image) = chart(&history[1], width, "#10b981") {
+            d.set_gpu_chart(image);
+        }
     }
     // 帧采集的问题直接给具体原因；原来那行"模式 · 归因 · 采集器状态"的概括已移除。
     ui.global::<MonitorData>()

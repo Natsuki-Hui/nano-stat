@@ -18,14 +18,19 @@ pub mod types;
 use once_cell::sync::Lazy;
 use std::sync::Mutex;
 use std::time::Instant;
-use sysinfo::System;
+use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use types::*;
+
+/// 只刷新 CPU 与内存：硬件采集不读取进程列表，避免启动时枚举所有进程并长期保留。
+pub fn system_refresh_kind() -> RefreshKind {
+    RefreshKind::new()
+        .with_cpu(CpuRefreshKind::everything())
+        .with_memory(MemoryRefreshKind::everything())
+}
 
 /// 共享系统实例，连续刷新 CPU 与内存使用率。
 pub static SYSTEM: Lazy<Mutex<System>> = Lazy::new(|| {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-    Mutex::new(sys)
+    Mutex::new(System::new_with_specifics(system_refresh_kind()))
 });
 /// 从应用初始化记录单调时钟，运行时长不受调整系统时间影响。
 static RUN_STARTED: Lazy<Instant> = Lazy::new(Instant::now);
@@ -38,7 +43,7 @@ pub fn start_runtime_clock() {
 /// 获取硬件概览。
 pub fn get_hardware_overview() -> HardwareOverview {
     let mut sys = SYSTEM.lock().unwrap();
-    sys.refresh_all();
+    sys.refresh_specifics(system_refresh_kind());
     HardwareOverview {
         cpu: cpu::get_cpu_info(&sys),
         gpu: gpu::get_gpu_info(),

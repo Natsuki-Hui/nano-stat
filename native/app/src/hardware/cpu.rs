@@ -81,7 +81,9 @@ pub fn get_cpu_info(sys: &System) -> CpuInfo {
         threads,
         frequency,
         usage,
-        temperature: get_cpu_temperature(sys),
+        // 概览在桥刚启动时立刻构建；这里只读桥缓存，避免为了一个首屏温度触发 WMI COM 初始化。
+        // 桥还没产出首帧时先显示缺测，首轮实时采样（或 WMI 兜底）会很快补齐。
+        temperature: lhm::get_cpu_temp(),
         per_core_usage,
     }
 }

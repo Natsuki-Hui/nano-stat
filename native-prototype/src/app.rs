@@ -756,30 +756,32 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let osd_owner = overlay.clone();
     let editing = editor.clone();
     let failure_ui = sampler_failure.clone();
+    let date_minute = Cell::new(i64::MIN);
     timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(250),
         move || {
             if let Some(ui) = weak.upgrade() {
-                ui.set_window_maximized(ui.window().is_maximized());
-                ui.global::<AppData>().set_date_time(
-                    chrono::Local::now()
-                        .format("%Y/%m/%d %H:%M")
-                        .to_string()
-                        .into(),
-                );
+                let maximized = ui.window().is_maximized();
+                if ui.get_window_maximized() != maximized {
+                    ui.set_window_maximized(maximized);
+                }
+                let now = chrono::Local::now();
+                let minute = now.timestamp() / 60;
+                if date_minute.get() != minute {
+                    date_minute.set(minute);
+                    ui.global::<AppData>()
+                        .set_date_time(now.format("%Y/%m/%d %H:%M").to_string().into());
+                }
                 if themes.borrow().mode == 2 {
                     ui.global::<Theme>().set_dark(themes.borrow().actual_dark());
                 }
-                let current = editing.draft.borrow().clone();
+                let monitor_page = ui.get_page() == 1 && ui.window().is_visible();
+                let current = monitor_page.then(|| editing.draft.borrow().clone());
                 let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
                 let (stats, message) = publish_settings(&editing.active, None, |settings| {
-                    let stats = editing
-                        .latest
-                        .lock()
-                        .unwrap_or_else(|p| p.into_inner())
-                        .clone();
-                    let fresh = stats.as_ref().map(|stats| {
+                    let latest = editing.latest.lock().unwrap_or_else(|p| p.into_inner());
+                    let fresh = latest.as_ref().map(|stats| {
                         presentation::snapshot_is_fresh(
                             stats,
                             settings.refresh_interval,
@@ -792,6 +794,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                             .sender
                             .update(osd::OsdFrame::default(), editing.config(settings));
                     }
+                    let stats = if monitor_page { latest.clone() } else { None };
                     (stats, message)
                 });
                 // UI work is deliberately outside both publication/cache locks.
@@ -799,7 +802,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     ui_bridge::clear_stale(&ui, &message);
                     ui.global::<AppData>().set_loading(false);
                 }
-                ui_bridge::sync_preview(&ui, &current, stats.as_ref());
+                if let Some(current) = current.as_ref() {
+                    ui_bridge::sync_preview(&ui, current, stats.as_ref());
+                }
             }
         },
     );
