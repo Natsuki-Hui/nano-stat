@@ -183,15 +183,41 @@ fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface])
 /// 把实时磁盘容量写回界面。
 ///
 /// 参数：`d` 为目标全局对象，`disks` 为本次枚举到的磁盘分区列表。
-/// 副作用：原地更新已有分区行（数量变化时才换模型），并同步磁盘计数，
-/// 让存储卡片里的已用容量、占用比例与设备数量也保持每秒刷新。
+/// 副作用：按挂载点合并更新已有分区行，保留概览里已经存在的分区（例如
+/// 无介质的可移动光驱可能不会在后续枚举中出现），新挂载的分区再追加；
+/// 已用容量、占用比例与设备数量因此也能每秒刷新。
 fn sync_disks(d: &AppData, disks: &[crate::live_disks::LiveDisk]) {
     if disks.is_empty() {
         return;
     }
-    let views: Vec<DiskView> = disks
-        .iter()
-        .map(|disk| DiskView {
+    let current = d.get_disks();
+    let Some(model) = current.as_any().downcast_ref::<VecModel<DiskView>>() else {
+        return;
+    };
+    let existing: Vec<DiskView> = (0..model.row_count())
+        .filter_map(|index| model.row_data(index))
+        .collect();
+    for (index, row) in existing.iter().enumerate() {
+        if let Some(live) = disks.iter().find(|disk| disk.mount == row.mount.as_str()) {
+            model.set_row_data(
+                index,
+                DiskView {
+                    name: row.name.clone(),
+                    mount: row.mount.clone(),
+                    kind: row.kind.clone(),
+                    total: scalar(live.total).into(),
+                    used: scalar(live.used).into(),
+                    available: scalar(live.available).into(),
+                    usage: live.usage,
+                },
+            );
+        }
+    }
+    for disk in disks {
+        if existing.iter().any(|row| row.mount == disk.mount.as_str()) {
+            continue;
+        }
+        model.push(DiskView {
             name: disk.name.clone().into(),
             mount: disk.mount.clone().into(),
             kind: disk.kind.clone().into(),
@@ -199,22 +225,9 @@ fn sync_disks(d: &AppData, disks: &[crate::live_disks::LiveDisk]) {
             used: scalar(disk.used).into(),
             available: scalar(disk.available).into(),
             usage: disk.usage,
-        })
-        .collect();
-    let current = d.get_disks();
-    let existing = current
-        .as_any()
-        .downcast_ref::<VecModel<DiskView>>()
-        .filter(|model| model.row_count() == views.len());
-    match existing {
-        Some(model) => {
-            for (index, view) in views.into_iter().enumerate() {
-                model.set_row_data(index, view);
-            }
-        }
-        None => d.set_disks(list(views)),
+        });
     }
-    d.set_disk_count(disks.len() as i32);
+    d.set_disk_count(model.row_count() as i32);
 }
 
 /// 把 OSD 使用的四种颜色同步给界面，保证预览与真实浮层配色一致。
