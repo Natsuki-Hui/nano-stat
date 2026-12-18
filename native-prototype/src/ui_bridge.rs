@@ -526,10 +526,11 @@ fn chart(values: &[f32], width: u32, ink: &str) -> Result<Image, slint::LoadImag
     Image::load_from_svg_data(svg.as_bytes())
 }
 
-pub const SENSOR_META: [(&str, &str, &str); 20] = [
+pub const SENSOR_META: [(&str, &str, &str); 21] = [
     ("api", "Render API", "渲染模式"),
     ("fps", "FPS", "FPS"),
     ("fps_1pct", "Game 1% Low", "实际 1% Low"),
+    ("fps_01pct", "Game 0.1% Low", "实际 0.1% Low"),
     ("cpu_temp", "CPU Package", "CPU温度"),
     ("cpu_freq", "Core Clocks", "CPU频率"),
     ("cpu", "Total CPU Usage", "CPU占用"),
@@ -891,6 +892,12 @@ mod tests {
             toggle(&s, "cpu").unwrap().display_items.cpu,
             s.display_items.cpu
         );
+        let toggled = toggle(&s, "fps_01pct").unwrap();
+        assert_ne!(toggled.display_items.fps_01pct, s.display_items.fps_01pct);
+        assert!(SENSOR_META.iter().any(|(key, _, _)| *key == "fps_01pct"));
+        assert!(crate::presentation::ordered_keys(&s.item_order)
+            .iter()
+            .any(|key| key == "fps_01pct"));
     }
     /// 拖动排序要把目标项真正移动到目标位置，跨越多格也要准确。
     #[test]

@@ -9,11 +9,12 @@ pub const RED: [u8; 3] = [0xda, 0x4e, 0x4e];
 pub const YELLOW: [u8; 3] = [0xff, 0xd9, 0x00];
 pub const BLUE: [u8; 3] = [0x44, 0xa5, 0xfc];
 pub const WHITE: [u8; 3] = [0xff, 0xff, 0xff];
-const DEFAULT_ORDER: [&str; 21] = [
+const DEFAULT_ORDER: [&str; 22] = [
     "api",
     "fps",
     "fg_type",
     "fps_1pct",
+    "fps_01pct",
     "cpu_temp",
     "cpu_freq",
     "cpu",
@@ -134,6 +135,7 @@ pub fn frame_metric(key: &str, stats: &RealtimeStats) -> Option<f64> {
     let candidates = match key {
         "fps" => [stats.fps_display, stats.fps_raw],
         "fps_1pct" => [stats.fps_display_1pct, stats.fps_1pct],
+        "fps_01pct" => [stats.fps_display_01pct, stats.fps_01pct],
         _ => return None,
     };
     candidates
@@ -195,7 +197,7 @@ fn expansion(key: &str) -> Option<&'static [&'static str]> {
         "cpu" => Some(&["cpu", "cpu_temp", "cpu_freq", "cpu_power"]),
         "gpu" => Some(&["gpu", "gpu_temp", "gpu_freq", "gpu_power"]),
         "api" => Some(&["api", "fg_type"]),
-        "fps" => Some(&["fps", "fps_1pct"]),
+        "fps" => Some(&["fps", "fps_1pct", "fps_01pct"]),
         "memory" => Some(&["memory", "memory_cap"]),
         "vram" => Some(&["vram", "vram_cap"]),
         "network" => Some(&["network"]),
@@ -269,6 +271,7 @@ fn is_enabled(key: &str, settings: &MonitorSettings) -> bool {
         "api" => items.api,
         "fps" => items.fps,
         "fps_1pct" => items.fps_1pct,
+        "fps_01pct" => items.fps_01pct,
         "fg_type" => true,
         "current_time" => items.current_time,
         "run_time" => items.run_time,
@@ -286,7 +289,7 @@ fn item_value(key: &str, stats: &RealtimeStats) -> Option<(String, [u8; 3])> {
             .filter(|value| valid(*value))
             .map(|value| (format!("{:.0}{unit}", value.round()), color))
     };
-    if matches!(key, "fps" | "fps_1pct") {
+    if matches!(key, "fps" | "fps_1pct" | "fps_01pct") {
         return frame_metric(key, stats).map(|value| {
             let text = if value >= 1.0 {
                 format!("{:.0}", value.round())
@@ -418,6 +421,7 @@ fn label(key: &str) -> &str {
         "api" => "渲染模式",
         "fps" => "FPS",
         "fps_1pct" => "1% Low",
+        "fps_01pct" => "0.1% Low",
         "fg_type" => "帧生成类型",
         "igpu_power" => "集显功耗",
         "network" => "网络",
@@ -585,13 +589,17 @@ mod tests {
         stats.raw_frame_source = Some("pid-present".into());
         stats.fps_raw = Some(120.0);
         stats.fps_1pct = Some(90.0);
+        stats.fps_01pct = Some(70.0);
         stats.fps_display = Some(f64::NAN);
         assert_eq!(frame_metric("fps", &stats), Some(120.0));
         assert_eq!(frame_metric("fps_1pct", &stats), Some(90.0));
+        assert_eq!(frame_metric("fps_01pct", &stats), Some(70.0));
         stats.fps_display = Some(118.0);
         stats.fps_display_1pct = Some(80.0);
+        stats.fps_display_01pct = Some(65.0);
         assert_eq!(frame_metric("fps", &stats), Some(118.0));
         assert_eq!(frame_metric("fps_1pct", &stats), Some(80.0));
+        assert_eq!(frame_metric("fps_01pct", &stats), Some(65.0));
     }
 
     #[test]
