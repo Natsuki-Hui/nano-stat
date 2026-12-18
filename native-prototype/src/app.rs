@@ -129,6 +129,39 @@ fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd:
     osd::window_client_rect(pid)
 }
 
+/// 计算一次 250ms UI 刷新要显示的样本、过期提示以及是否清空过期 OSD。
+///
+/// 参数：`latest` 为采样线程发布的最近样本；`settings` 为生效设置；
+/// `failure` 为采集线程失败原因；`now_ms` 为当前时间；`monitor_page` 为监控页是否可见；
+/// `osd_visible` 与 `config`/`clear_osd` 分别为 OSD 可见性查询、配置生成与清空动作。
+/// 返回：需要同步给界面的样本（仅监控页可见时）与过期提示文案。
+/// 注意：`latest` 的快照必须在调用 `config`/`clear_osd` 前复制并释放锁；
+/// 这些回调可以再次读取同一把锁，不能要求调用方在外层继续持有它。
+fn plan_sample_tick(
+        latest: &Mutex<Option<RealtimeStats>>,
+        settings: &MonitorSettings,
+        failure: Option<&str>,
+        now_ms: i64,
+        monitor_page: bool,
+        osd_visible: impl FnOnce() -> bool,
+        config: impl FnOnce(Option<&RealtimeStats>) -> osd::OverlayConfig,
+        clear_osd: impl FnOnce(osd::OverlayConfig),
+    ) -> (Option<RealtimeStats>, Option<String>) {
+        let snapshot = latest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let fresh = snapshot.as_ref().map(|stats| {
+            presentation::snapshot_is_fresh(stats, settings.refresh_interval, now_ms)
+        });
+        let message = stale_message(fresh, failure).map(str::to_owned);
+        if message.is_some() && osd_visible() {
+            clear_osd(config(snapshot.as_ref()));
+        }
+        let stats = if monitor_page { snapshot } else { None };
+        (stats, message)
+    }
+
 struct Editor {
     store: Arc<Mutex<settings::SettingsStore>>,
     active: Arc<Mutex<MonitorSettings>>,
@@ -143,20 +176,16 @@ struct Editor {
     forced_anchor: Option<u32>,
 }
 impl Editor {
-    /// 由当前设置与最新样本合成一份 OSD 配置。
+    /// 由当前设置与给定样本合成一份 OSD 配置。
     ///
-    /// 参数：`s` 为要采用的监控设置。
+    /// 参数：`s` 为要采用的监控设置；`stats` 为调用方已经取得的样本快照。
     /// 返回：含启用状态、贴靠锚点与样式的 `OverlayConfig`。
-    /// 注意：`--show-osd` 只是临时强制开启，不写回配置。
-    fn config(&self, s: &MonitorSettings) -> osd::OverlayConfig {
+    /// 注意：`--show-osd` 只是临时强制开启，不写回配置；本函数不获取 `latest` 锁，
+    /// 允许调用方在同一作用域内使用已读取的样本，避免同线程重复加锁死锁。
+    fn config(&self, s: &MonitorSettings, stats: Option<&RealtimeStats>) -> osd::OverlayConfig {
         let mut c = presentation::overlay_config(s);
         c.enabled |= self.force_osd.load(Ordering::Acquire);
-        let stats = self
-            .latest
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
-        c.anchor = anchor_for(stats.as_ref(), self.forced_anchor);
+        c.anchor = anchor_for(stats, self.forced_anchor);
         c
     }
     /// 把草稿设置与最新样本同步到界面控件。
@@ -190,7 +219,7 @@ impl Editor {
                 .filter(|v| presentation::snapshot_is_fresh(v, current.refresh_interval, now))
                 .map(|v| presentation::osd_frame(v, current, now))
                 .unwrap_or_default();
-            self.sender.update(frame, self.config(current))
+            self.sender.update(frame, self.config(current, stats.as_ref()))
         })
     }
     /// 把草稿提交到磁盘并发布。
@@ -780,22 +809,20 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                 let current = monitor_page.then(|| editing.draft.borrow().clone());
                 let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
                 let (stats, message) = publish_settings(&editing.active, None, |settings| {
-                    let latest = editing.latest.lock().unwrap_or_else(|p| p.into_inner());
-                    let fresh = latest.as_ref().map(|stats| {
-                        presentation::snapshot_is_fresh(
-                            stats,
-                            settings.refresh_interval,
-                            chrono::Utc::now().timestamp_millis(),
-                        )
-                    });
-                    let message = stale_message(fresh, failure.as_deref()).map(str::to_owned);
-                    if message.is_some() && osd_owner.borrow().diagnostics().visible {
-                        let _ = editing
-                            .sender
-                            .update(osd::OsdFrame::default(), editing.config(settings));
-                    }
-                    let stats = if monitor_page { latest.clone() } else { None };
-                    (stats, message)
+                    plan_sample_tick(
+                        &editing.latest,
+                        settings,
+                        failure.as_deref(),
+                        chrono::Utc::now().timestamp_millis(),
+                        monitor_page,
+                        || osd_owner.borrow().diagnostics().visible,
+                        |stats| editing.config(settings, stats),
+                        |config| {
+                            let _ = editing
+                                .sender
+                                .update(osd::OsdFrame::default(), config);
+                        },
+                    )
                 });
                 // UI work is deliberately outside both publication/cache locks.
                 if let Some(message) = message {
@@ -1094,6 +1121,51 @@ mod tests {
         assert_eq!(
             stale_message(Some(true), Some("trace write failed")),
             Some("trace write failed")
+        );
+    }
+
+    /// 回归锁：样本过期且 OSD 可见时，清空 OSD 必须复用已复制的样本，
+    /// 不能在仍持有 `latest` 锁时再次读取它（旧实现会令 UI 线程自锁死）。
+    #[test]
+    fn stale_osd_clear_releases_latest_lock_before_config_and_update() {
+        let latest = Arc::new(Mutex::new(Some(presentation::fixture_stats())));
+        latest.lock().unwrap().as_mut().unwrap().timestamp = 1_000;
+        let settings = configuration(true);
+        let (done_tx, done_rx) = mpsc::channel();
+        let worker_latest = latest.clone();
+        let worker = std::thread::spawn(move || {
+            let cleared = std::cell::Cell::new(false);
+            let (stats, message) = plan_sample_tick(
+                &worker_latest,
+                &settings,
+                None,
+                10_000,
+                true,
+                || true,
+                |snapshot| {
+                    // 与 Editor::config 一样再次加锁同一把 latest；若外层仍持锁会卡死这里。
+                    let guard = worker_latest.lock().unwrap();
+                    assert!(guard.is_some());
+                    assert!(snapshot.is_some());
+                    osd::OverlayConfig::default()
+                },
+                |_config| cleared.set(true),
+            );
+            done_tx
+                .send((stats.is_some(), message, cleared.get()))
+                .unwrap();
+        });
+        let result = done_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("stale OSD path re-locked latest and deadlocked");
+        worker.join().unwrap();
+        assert_eq!(
+            result,
+            (
+                true,
+                Some("样本过期，等待采集恢复".to_string()),
+                true
+            )
         );
     }
 
