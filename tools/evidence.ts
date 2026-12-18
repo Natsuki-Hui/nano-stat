@@ -31,6 +31,18 @@ export const REQUIRED_PAYLOAD_FILES = [
   "licenses/Apache-2.0.txt", "licenses/THIRD-PARTY-RUST.md",
   "licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt",
   "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
+  "licenses/net10-dependencies/originals/BlackSharp-MPL.txt",
+  "licenses/net10-dependencies/originals/DiskInfoToolkit-NOTICES.txt",
+  "licenses/net10-dependencies/originals/DiskInfoToolkit-RAMSPDToolkit-MPL.txt",
+  "licenses/net10-dependencies/originals/dotnet-MIT.txt",
+  "licenses/net10-dependencies/originals/dotnet-NOTICES.txt",
+  "licenses/net10-dependencies/originals/Info-ZIP-UnZip-5.50-LICENSE.txt",
+  "licenses/net10-dependencies/originals/LibreHardwareMonitor-MPL.txt",
+  "licenses/net10-dependencies/originals/LibreHardwareMonitor-NOTICES.txt",
+  "licenses/net10-dependencies/originals/Mono-PATENTS-at-5.8.0.127.txt",
+  "licenses/net10-dependencies/originals/Mono-Repository-LICENSE-at-5.8.0.127.txt",
+  "licenses/net10-dependencies/originals/runtime-MIT.txt",
+  "licenses/net10-dependencies/originals/runtime-NOTICES.txt",
   "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
 ] as const;
 const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;

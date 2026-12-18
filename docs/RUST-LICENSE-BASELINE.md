@@ -372,3 +372,15 @@ $collectorArgs = @(
 - 使用同轮 build JSONL、metadata、锁、EXE，及已有 exact-ID mechanical choices 与 supplement，在新目录 [r78-rust-license-6011765](<../native-prototype/.runtime/r78-rust-license-6011765/>) 生成并再次只读 check。报告 SHA-256 `A8DA2AA474FE822DBF6822E795FE84D3D1993C4F3DEF5D6116298259D4F996A7`；bundle 685 个哈希/字节计数对象，另含 SOURCES.json，共 686 个文件，所有 payload 实测摘要与清单一致。
 - 当前构建上界仍为 322 components；收集 685 个 bundle payload references。阻塞为 **97 条 / 73 个组件**：67 `license-choice-required`、15 `external-license-review-required`、15 `external-material-applicability-attribution-review-required`。write/check 都按预期 exit 1；`distribution_status=blocked-not-a-legal-certification`。与第 13 节相比，阻塞类别/数量相同；这是新的 metadata/build/EXE 与许可输入哈希绑定，不是法律审阅进展。
 - 同轮完整 Bun 回归 **709 pass / 1 skip / 0 fail，1547 expects**；重映射构建专项 19 pass；TypeScript typecheck、79 项 Python 收集器合成测试通过。均未运行产品/桥/驱动、安装包或硬件验收。最终发布与同候选 17 项验收仍 blocked；本机路径和证据目录不应未经隐私审阅公开。
+
+## 15. 当前 5480e6e 重新构建与精简后的 Rust 许可快照（2026-12-18）
+
+本节只刷新当前提交的 Rust 构建证据与库存，不改产品源码、字体、.NET 桥、旧快照或旧 choices，也不构成发行放行。此前 15 节全部保留为历史。
+
+- 输入从 `Cargo.toml`/`Cargo.lock` 及当前 `HEAD=5480e6e077d4b8bd92fea7162f00ea7b029723f9` 的同轮 release 构建捕获；仅并行修改了文档和 `tools/` 证据脚本，不改变 Rust crate 或 EXE。工具链：`rustc 1.99.1 (58cf8f9c3 2026-10-13)`、`cargo 1.99.1 (5f94df478 2026-08-27)`。
+- 实际执行 `cargo build --release --locked --offline --message-format=json`（exit 0，`{"reason":"build-finished","success":true}`）与 `cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc`（exit 0）；构建前后 `Cargo.lock` SHA-256 均为 `157CFA09725AF12D368E24B96D4CA795DC4249E601AC22596E178164DF484D46`，未被改写。
+- 构建输入：build JSONL 486,180 bytes / SHA-256 `86BAC77B5B11D252601B392F8389F1963575C220E80149632694769AEA5812A7`；metadata 1,816,025 bytes / `EC120BEA8FD86A0BB6771A570CC9E297F8A9B6EDE4A24D7691D7D6EB44652010`；主 EXE 15,971,328 bytes / `AEAB7D2839E4705E46F3302E4AF2E18EDEB8719CCD72A8339FA48565BBF9965C`。app ID 为 `path+file:///C:/Users/16781/Documents/GitHub/nano-stat/native-prototype#nanostat-native-prototype@1.5.0`。
+- 由于 `6110cfa` 移除了 systemstat/tokio 等依赖，本次构建组件上界由 322 降为 **307**。沿用原有 exact-ID mechanical choices，但按当前构建集合精确过滤：保留 148 项、删去不再出现的 9 项（其余 15 个被移除包原本无 choice）；新 choices 文件 22,731 bytes / SHA-256 `605E5B14A2867B1C46312CAB848CC9040338D2C01511E32C162854BCC72A10E0`。这不是新增许可选择或人工审阅。
+- 输出目录 [r137-rust-license-5480e6e](<../native-prototype/.runtime/r137-rust-license-5480e6e/>)。`--write` 与随后只读 `--check` 都返回预期 exit 1：收集到 307 个组件、555 份 crate 内许可/通知文件、100 条外部审阅材料引用，bundle 内共 662 个文件。`SOURCES.json` 1,476,529 bytes / SHA-256 `00EF4D35BB539EB917FD2AED5B218F1D72871E5568286761A7C962B5D8331CA0`；收集器当前 SHA-256 `F092A1E5D6A0D725CFF7D67518DFB452A9E0EFC1A7696676C0FF4F59ACA0DE84`。
+- 阻塞仍为 **97 条 / 73 个组件**：67 `license-choice-required`、15 `external-license-review-required`、15 `external-material-applicability-attribution-review-required`；`inventory_status=blocked`、`distribution_status=blocked-not-a-legal-certification`。精简掉的 15 个包都不是阻塞组件；组件数和随包正文减少，但法律审阅项未减少，不能把本次快照称为许可进展或放行。
+- 本次只运行 release 构建、metadata 和许可 collector 的 write/check；未运行产品、桥、驱动、安装包或硬件测试，未修改旧 bundle 与既有许可证正文。

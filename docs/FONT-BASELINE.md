@@ -109,3 +109,16 @@ GDI 结果：`AddFontMemResourceEx` 成功（1 font），`GetTextFaceW` 返回 `
 后续 root 集成已完成：两份正文原样复制为 [发行许可](<../native-prototype/licenses/OFL-1.1.txt>)及 [发行归属](<../native-prototype/licenses/FONT-ATTRIBUTION.txt>)，同步 [NOTICE](<../native-prototype/NOTICE.md>)与 [SOURCES](<../native-prototype/licenses/SOURCES.json>)；[资源工具](<../tools/verify-assets.ts>)固定新 TTF SHA-256，[证据策略 2](<../tools/evidence.ts>)强制两份正文随 payload，拒绝策略 1。旧 Google-only 正文仍保留为历史而非新源替代。[OSD 注释](<../native-prototype/src/osd.rs#L1499-L1511>)已更正为 1327 glyph / 911 cmap，正式系统字体选择未改。
 
 root 最终 [14 项字体复测](<../native-prototype/.runtime/new-baselines-final-20261212-1350/font-tests.log>)及 [只读 check](<../native-prototype/.runtime/new-baselines-final-20261212-1350/font-check.json>)通过。最初遗漏 `PYTHONUTF8=1` 的 root 调用在 Windows GBK JSON 输出阶段失败，原 [错误记录](<../native-prototype/.runtime/new-tooling-final-20261212-1348/font-check.stderr.log>)保留；按第 6 节已有的 UTF-8 环境前提重跑成功，未改字体字节或伪装首轮通过。其他许可缺口、同候选 GUI 验收与发行放行不在此结论内。
+
+## 8. 候选二进制的字体字节扫描（2026-12-18）
+
+为核对“测试契约引用是否进入正式 EXE”，对两个发布二进制做了只读字节扫描（不运行程序、不修改二进制）：
+
+| 对象 | 文件字节数 | SHA-256 | 结果 |
+|---|---:|---|---|
+| R136 候选/已安装主程序 `nanostat-native-prototype.exe` | 15,973,376 | `E1844FEB94F98A6CD73075162BA7106B246E5BF9DC0932486701674DA5576518` | 未找到完整 TTF、完整前 4 KiB 或后 4 KiB 连续片段 |
+| 当前 `5480e6e` 工作树 release 构建主程序 | 15,971,328 | `AEAB7D2839E4705E46F3302E4AF2E18EDEB8719CCD72A8339FA48565BBF9965C` | 同上，均未找到 |
+
+扫描使用 `native-prototype/ui/fonts/nanostat-sans-bold.ttf` 原始字节（SHA-256 `A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07`）进行精确子串匹配。结果说明当前 release 优化构建中，仅被保留测试契约引用的 `OSD_FONT_BYTES` 已不保留在最终 EXE 内；这不改变源码里的 `include_bytes!` 测试引用，也不代表未来改代码后无需复验。
+
+发行许可材料仍继续随包保留 OFL-1.1 与 FONT-ATTRIBUTION（仓库和源码分发也包含字体资产），不能因 EXE 扫描结果而删除。此扫描只证明这两个二进制的字节内容，不替代候选冻结与新一轮构建后的复验。

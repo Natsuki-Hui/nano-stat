@@ -7,6 +7,7 @@ import { reviewPaths } from "./net10-review-fixture.ts";
 import { REQUIRED_CASES, REQUIRED_PAYLOAD_FILES, readFileSystemMetadata, sameFileSystemIdentity, sha256, validateBinding,
   verifyFileSystemIdentity, verifyIdentities, verifyPayloadClosure, verifyRunIsolation, validateTrackedInputs, verifyEvidence,
   type FileSystemMetadata, type FileSystemMetadataReader } from "../evidence.ts";
+import { NET10_NOTICES } from "../lib/net10-bridge.ts";
 
 // Synthetic structures only: these are NOT reports of UI, games, sensors, or licenses.
 const HASH = "a".repeat(64);
@@ -451,11 +452,7 @@ test("complete synthetic structure binds without implying a real acceptance run"
 const inventoryPath = "tools/lib/net10-bridge-data.json";
 const manifest = readFileSync(join(import.meta.dir, "../lib/net10-bridge-data.json"));
 const bridgeManifest: typeof import("../lib/net10-bridge-data.json") = JSON.parse(manifest.toString("utf8"));
-const noticePaths = [
-  "licenses/bridge-materials/hidsharp/2.6.4/LICENSE.txt",
-  "licenses/net10-hostpack/LICENSE.TXT",
-  "licenses/net10-hostpack/THIRD-PARTY-NOTICES.TXT",
-];
+const noticePaths = NET10_NOTICES.map(notice => notice.path);
 const net10Lock = "tools/lib/net10-bridge.lock.json";
 const bridgeBuildPaths = [net10Lock, ...["BridgeCore.cs", "LhmHardware.cs", "Program.cs", "lhm-bridge.csproj"]
   .map(name => `native/app/lhm-bridge/${name}`)];
@@ -468,13 +465,13 @@ function originalMaterial(relative: string) {
 }
 function addNet10Bridge(candidate: ReturnType<typeof fixture>["candidate"]): void {
   candidate.payload = candidate.payload.filter(file => file.role !== "bridge" && !noticePaths.some(path => file.path === `candidate/${path}`));
-  candidate.source.inputs = candidate.source.inputs.filter(file => !noticePaths.some(path => file.path === `native-prototype/${path}`));
+  candidate.source.inputs = candidate.source.inputs.filter(file => !noticePaths.some(path => file.path === `native-prototype/${path}`) && !reviewPaths.includes(file.path));
   for (const path of noticePaths) {
     const original = originalMaterial(path);
     candidate.source.inputs.push(original);
     candidate.payload.push({ ...original, path: `candidate/${path}`, role: "notice" });
   }
-  candidate.source.inputs.push(...reviewPaths.map(repositoryMaterial));
+  candidate.source.inputs.push(...reviewPaths.filter(path => !noticePaths.some(notice => `native-prototype/${notice}` === path)).map(repositoryMaterial));
   candidate.source.inputs = candidate.source.inputs.filter(file => !bridgeBuildPaths.includes(file.path));
   candidate.source.inputs.push(...bridgeBuildPaths.map(repositoryMaterial));
   for (const { relative, sha256, bytes } of bridgeManifest) {
@@ -493,7 +490,7 @@ test("complete synthetic NET10 bridge inventory binds to the same candidate", ()
   addNet10Bridge(f.candidate);
   expect(bindMatchingReport(f).runId).toBe(f.report.runId);
 });
-for (const path of reviewPaths) {
+for (const path of reviewPaths.filter(path => !noticePaths.some(notice => `native-prototype/${notice}` === path))) {
   test(`NET10 binds exact review material even with a matching report: ${path}`, () => {
     const f = fixture();
     addNet10Bridge(f.candidate);
