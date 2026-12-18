@@ -40,6 +40,32 @@ component ThinHairline inherits Rectangle {
     background: Theme.border;
 }
 
+component ExpandButton inherits Rectangle {
+    in property <bool> expanded: false;
+    callback toggled();
+    width: 52px;
+    height: 24px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.border-light;
+    background: toggle-touch.has-hover ? Theme.hover : Theme.card;
+    toggle-label := UiText {
+        x: 9px; y: 0px; height: 24px;
+        text: root.expanded ? "收起" : "展开"; color: Theme.accent; font-size: 10px; font-weight: 600;
+    }
+    Icon {
+        x: 9px + toggle-label.preferred-width + 4px; y: 7px; width: 10px; height: 10px;
+        name: "down"; ink: Theme.accent; transform-rotation: root.expanded ? 180deg : 0deg;
+    }
+    accessible-role: button;
+    accessible-label: root.expanded ? "收起列表" : "展开全部列表";
+    accessible-action-default => { root.toggled(); }
+    toggle-touch := TouchArea {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        mouse-cursor: pointer; clicked => { root.toggled(); }
+    }
+}
+
 component CardHeader inherits Rectangle {
     in property <string> icon;
     in property <string> title;
@@ -219,25 +245,10 @@ component StorageCard inherits FluentCard {
         x: 0px; y: 0px; width: parent.width; icon: "disk"; title: "存储设备"; note: root.total + " 个磁盘";
         note-right-inset: root.total > 4 ? 62px : 0px;
     }
-    if root.total > 4: Rectangle {
-        x: parent.width - 18px - 52px; y: 11px; width: 52px; height: 24px;
-        border-radius: 6px; border-width: 1px; border-color: Theme.border-light;
-        background: toggle-touch.has-hover ? Theme.hover : Theme.card;
-        toggle-label := UiText {
-            x: 9px; y: 0px; height: 24px;
-            text: root.expanded ? "收起" : "展开"; color: Theme.accent; font-size: 10px; font-weight: 600;
-        }
-        Icon {
-            x: 9px + toggle-label.preferred-width + 4px; y: 7px; width: 10px; height: 10px;
-            name: "down"; ink: Theme.accent; transform-rotation: root.expanded ? 180deg : 0deg;
-        }
-        accessible-role: button;
-        accessible-label: root.expanded ? "收起磁盘列表" : "展开全部磁盘";
-        accessible-action-default => { root.toggle-expanded(); }
-        toggle-touch := TouchArea {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            mouse-cursor: pointer; clicked => { root.toggle-expanded(); }
-        }
+    if root.total > 4: ExpandButton {
+        x: parent.width - 18px - 52px; y: 11px;
+        expanded: root.expanded;
+        toggled => { root.toggle-expanded(); }
     }
     for disk[index] in AppData.disks: Rectangle {
         visible: index < root.visible-rows;
@@ -268,9 +279,20 @@ component StorageCard inherits FluentCard {
 }
 
 component NetworkCard inherits FluentCard {
-    property <int> shown: min(4, AppData.networks.length);
+    in property <bool> expanded: false;
+    callback toggle-expanded();
+    property <int> total: AppData.networks.length;
+    property <int> visible-rows: root.expanded ? root.total : min(4, root.total);
     height: 214px;
-    CardHeader { x: 0px; y: 0px; width: parent.width; icon: "wifi"; title: "网络"; note: AppData.networks.length + " 个接口"; }
+    CardHeader {
+        x: 0px; y: 0px; width: parent.width; icon: "wifi"; title: "网络"; note: root.total + " 个接口";
+        note-right-inset: root.total > 4 ? 62px : 0px;
+    }
+    if root.total > 4: ExpandButton {
+        x: parent.width - 18px - 52px; y: 11px;
+        expanded: root.expanded;
+        toggled => { root.toggle-expanded(); }
+    }
     HorizontalLayout {
         x: 18px; y: 58px; width: max(0px, parent.width - 36px); height: 48px; spacing: 12px;
         VerticalLayout {
@@ -286,13 +308,13 @@ component NetworkCard inherits FluentCard {
         }
     }
     for net[index] in AppData.networks: Rectangle {
-        visible: index < 4;
+        visible: index < root.visible-rows;
         x: 18px; y: 114px + index * 23px; width: max(0px, parent.width - 36px); height: 22px;
         UiText { x: 0px; y: 0px; width: max(20px, parent.width - 132px); height: 22px; text: net.name; font-size: 10px; overflow: elide; }
         UiText { x: parent.width - 132px; y: 0px; width: 66px; height: 22px; text: "↓ " + net.download; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
         UiText { x: parent.width - 62px; y: 0px; width: 62px; height: 22px; text: "↑ " + net.upload; color: Theme.secondary; font-size: 10px; horizontal-alignment: right; overflow: elide; }
     }
-    if root.shown == 0: UiText {
+    if root.total == 0: UiText {
         x: 18px; y: 122px; width: max(0px, parent.width - 36px); text: "未检测到网络接口"; color: Theme.muted; font-size: 11px; horizontal-alignment: center;
     }
 }
@@ -311,6 +333,10 @@ export component HardwarePage inherits Rectangle {
     property <bool> disks-expanded: false;
     property <int> disk-rows: root.disks-expanded ? AppData.disks.length : min(4, AppData.disks.length);
     property <length> storage-height: max(214px, 86px + root.disk-rows * 32px);
+    property <bool> networks-expanded: false;
+    property <int> network-rows: root.networks-expanded ? AppData.networks.length : min(4, AppData.networks.length);
+    property <length> network-height: max(214px, 122px + root.network-rows * 23px);
+    property <length> bottom-height: max(root.storage-height, root.network-height);
     background: Theme.bg;
     clip: true;
     Timer {
@@ -424,14 +450,18 @@ export component HardwarePage inherits Rectangle {
                 }
 
                 if !root.no-overview: Rectangle {
-                    height: root.storage-height;
+                    height: root.bottom-height;
                     MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: parent.height; }
                     StorageCard {
                         x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: parent.height;
                         expanded: root.disks-expanded;
                         toggle-expanded => { root.disks-expanded = !root.disks-expanded; }
                     }
-                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height; }
+                    NetworkCard {
+                        x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height;
+                        expanded: root.networks-expanded;
+                        toggle-expanded => { root.networks-expanded = !root.networks-expanded; }
+                    }
                 }
                 if root.no-overview: Rectangle {
                     height: 214px;
