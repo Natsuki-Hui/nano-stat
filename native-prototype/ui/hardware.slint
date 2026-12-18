@@ -425,13 +425,13 @@ export component HardwarePage inherits Rectangle {
 
                 if !root.no-overview: Rectangle {
                     height: root.storage-height;
-                    MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: 214px; }
+                    MemoryCard { x: 0px; y: 0px; width: root.mem-w; height: parent.height; }
                     StorageCard {
-                        x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: root.storage-height;
+                        x: root.mem-w + 14px; y: 0px; width: max(0px, parent.width - root.mem-w - root.net-w - 28px); height: parent.height;
                         expanded: root.disks-expanded;
                         toggle-expanded => { root.disks-expanded = !root.disks-expanded; }
                     }
-                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: 214px; }
+                    NetworkCard { x: parent.width - root.net-w; y: 0px; width: root.net-w; height: parent.height; }
                 }
                 if root.no-overview: Rectangle {
                     height: 214px;
