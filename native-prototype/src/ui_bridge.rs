@@ -180,6 +180,43 @@ fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface])
     );
 }
 
+/// 把实时磁盘容量写回界面。
+///
+/// 参数：`d` 为目标全局对象，`disks` 为本次枚举到的磁盘分区列表。
+/// 副作用：原地更新已有分区行（数量变化时才换模型），并同步磁盘计数，
+/// 让存储卡片里的已用容量、占用比例与设备数量也保持每秒刷新。
+fn sync_disks(d: &AppData, disks: &[crate::live_disks::LiveDisk]) {
+    if disks.is_empty() {
+        return;
+    }
+    let views: Vec<DiskView> = disks
+        .iter()
+        .map(|disk| DiskView {
+            name: disk.name.clone().into(),
+            mount: disk.mount.clone().into(),
+            kind: disk.kind.clone().into(),
+            total: scalar(disk.total).into(),
+            used: scalar(disk.used).into(),
+            available: scalar(disk.available).into(),
+            usage: disk.usage,
+        })
+        .collect();
+    let current = d.get_disks();
+    let existing = current
+        .as_any()
+        .downcast_ref::<VecModel<DiskView>>()
+        .filter(|model| model.row_count() == views.len());
+    match existing {
+        Some(model) => {
+            for (index, view) in views.into_iter().enumerate() {
+                model.set_row_data(index, view);
+            }
+        }
+        None => d.set_disks(list(views)),
+    }
+    d.set_disk_count(disks.len() as i32);
+}
+
 /// 把 OSD 使用的四种颜色同步给界面，保证预览与真实浮层配色一致。
 ///
 /// 参数：`d` 为目标全局对象。
@@ -353,6 +390,7 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     // 现在与 CPU/GPU/内存同频刷新：磁盘展示每秒读写速率，网络按接口刷新速率与累计流量。
     d.set_disk_read(disk_speed(v.disk_read_rate).into());
     d.set_disk_write(disk_speed(v.disk_write_rate).into());
+    sync_disks(&d, &crate::live_disks::sample());
     let interfaces = crate::live_network::sample();
     sync_networks(&d, &interfaces);
     let size = ui.window().size();

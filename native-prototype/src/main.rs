@@ -5,6 +5,7 @@ mod collector;
 mod etw_reap;
 mod hardware;
 mod launch_paths;
+mod live_disks;
 mod live_network;
 mod native_ui;
 mod osd;
