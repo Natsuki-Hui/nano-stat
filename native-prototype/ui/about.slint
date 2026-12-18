@@ -1,8 +1,8 @@
 // About page — fourth ("Fluent") design. AboutSlint stays reachable from the
 // top-level navigation (Slint Royalty-free 2.0 §2(a)); links still pass through
 // the Rust-side allowlist in `native_ui::open_link`.
-import { AboutSlint, ScrollView } from "std-widgets.slint";
-import { AppData, Theme, Icon } from "common.slint";
+import { AboutSlint, ScrollView, Palette } from "std-widgets.slint";
+import { AppData, Theme, Icon, ButtonKeys } from "common.slint";
 
 component UiText inherits Text {
     font-family: Theme.ui-font;
@@ -21,19 +21,28 @@ component AboutCard inherits Rectangle {
 component CardHeader inherits Rectangle {
     in property <string> icon;
     in property <string> title;
-    height: 46px;
-    Icon { x: 18px; y: 14px; width: 18px; height: 18px; name: root.icon; ink: Theme.secondary; }
-    UiText { x: 44px; y: 0px; width: max(0px, parent.width - 62px); height: 46px; text: root.title; font-size: 15px; font-weight: 600; }
-    Rectangle { x: 18px; y: 45px; width: max(0px, parent.width - 36px); height: 1px; background: Theme.border; }
+    height: 54px;
+    Rectangle {
+        x: 20px; y: 14px; width: 26px; height: 26px; border-radius: 8px; background: Theme.soft;
+        Icon {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            width: 15px; height: 15px; name: root.icon; ink: Theme.accent;
+        }
+    }
+    UiText {
+        x: 58px; y: 10px; width: max(0px, parent.width - 78px); height: 34px;
+        text: root.title; font-size: 15px; font-weight: 600;
+    }
+    Rectangle { x: 20px; y: 53px; width: max(0px, parent.width - 40px); height: 1px; background: Theme.border; }
 }
 
 component InfoRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
     height: 40px;
-    UiText { x: 18px; y: 0px; width: 86px; height: 40px; text: root.label; color: Theme.secondary; font-size: 12px; }
-    UiText { x: 106px; y: 0px; width: max(0px, parent.width - 124px); height: 40px; text: root.value; font-size: 12px; overflow: elide; }
-    Rectangle { x: 18px; y: 39px; width: max(0px, parent.width - 36px); height: 1px; background: Theme.border; }
+    UiText { x: 20px; y: 0px; width: 88px; height: 40px; text: root.label; color: Theme.secondary; font-size: 12px; }
+    UiText { x: 108px; y: 0px; width: max(0px, parent.width - 128px); height: 40px; text: root.value; font-size: 12px; font-weight: 500; overflow: elide; }
+    Rectangle { x: 20px; y: 39px; width: max(0px, parent.width - 40px); height: 1px; background: Theme.border; }
 }
 
 component AboutText inherits StyledText {
@@ -47,8 +56,37 @@ component AboutText inherits StyledText {
     link-clicked(url) => { AppData.open-link(url); }
 }
 
+component GitHubButton inherits Rectangle {
+    callback clicked();
+    width: 136px; height: 34px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: hover.has-hover ? Theme.accent : Theme.border-light;
+    background: hover.has-hover ? Theme.hover : Theme.card;
+    forward-focus: key-input;
+    key-input := ButtonKeys { triggered => { root.clicked(); } }
+    accessible-role: button; accessible-label: "打开 GitHub 仓库";
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 12px; padding-right: 12px; spacing: 7px;
+        alignment: center; cross-axis-alignment: center;
+        Icon { width: 14px; height: 14px; name: "github"; ink: hover.has-hover ? Theme.accent : Theme.text; horizontal-stretch: 0; }
+        Text {
+            text: "GitHub 仓库"; font-family: Theme.ui-font; font-size: 12px; font-weight: 600;
+            color: hover.has-hover ? Theme.accent : Theme.text; vertical-alignment: center; horizontal-stretch: 0;
+        }
+    }
+    hover := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
 export component AboutPage inherits Rectangle {
     background: Theme.bg;
+    // Slint 的内置组件默认跟随系统配色；关于页使用应用自身的主题令牌，
+    // 这里同步内置配色，避免深色主题下 AboutSlint 文字看不清。
+    property <bool> dark-mode: Theme.dark;
+    init => { Palette.color-scheme = root.dark-mode ? ColorScheme.dark : ColorScheme.light; }
+    changed dark-mode => { Palette.color-scheme = root.dark-mode ? ColorScheme.dark : ColorScheme.light; }
     in property <length> page-padding-x: 24px;
     page-scroll := ScrollView {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -64,64 +102,99 @@ export component AboutPage inherits Rectangle {
             VerticalLayout {
                 height: 55px; vertical-stretch: 0; spacing: 1px;
                 UiText { text: "关于"; font-size: 25px; font-weight: 600; height: 34px; }
-                UiText { text: "项目信息、构建方式与许可"; color: Theme.secondary; font-size: 12px; height: 18px; }
+                UiText { text: "版本信息、项目署名与开源许可"; color: Theme.secondary; font-size: 12px; height: 18px; }
             }
 
-            // Brand card
+            // Brand hero card
             Rectangle {
-                height: 122px; vertical-stretch: 0;
-                background: @linear-gradient(115deg, Theme.card 0%, Theme.dark ? #1a2026 : #ffffff 100%);
+                height: 156px; vertical-stretch: 0;
+                background: @linear-gradient(120deg, Theme.dark ? #1d2b36 : #e9f3fc 0%, Theme.card 72%);
                 border-width: 1px; border-color: Theme.border; border-radius: 10px; clip: true;
+                Rectangle { x: parent.width - 250px; y: -90px; width: 280px; height: 280px; border-radius: 140px; background: Theme.accent.with-alpha(0.05); }
+                Rectangle { x: parent.width - 152px; y: 26px; width: 104px; height: 104px; border-radius: 52px; border-width: 1px; border-color: Theme.accent.with-alpha(0.10); }
                 Rectangle {
-                    x: 22px; y: 29px; width: 64px; height: 64px; border-radius: 15px; background: Theme.accent;
-                    Icon { x: 14px; y: 14px; width: 36px; height: 36px; name: "activity"; ink: Theme.accent-ink; }
+                    x: 28px; y: 44px; width: 68px; height: 68px; border-radius: 17px;
+                    background: Theme.accent;
+                    Icon { x: 16px; y: 16px; width: 36px; height: 36px; name: "activity"; ink: Theme.accent-ink; }
                 }
-                UiText { x: 104px; y: 24px; width: max(0px, parent.width - 124px); text: "NanoStat"; font-size: 27px; font-weight: 600; height: 36px; }
-                UiText { x: 104px; y: 61px; width: max(0px, parent.width - 124px); text: "版本 " + AppData.about-version-number + " · MIT 许可"; color: Theme.secondary; font-size: 12px; height: 18px; }
-                UiText { x: 104px; y: 81px; width: max(0px, parent.width - 124px); text: "Rust + Slint 重构项目 · 原生桌面监控 · 无 WebView2"; color: Theme.muted; font-size: 11px; height: 18px; overflow: elide; }
+                UiText { x: 116px; y: 27px; width: max(0px, parent.width - 320px); text: "NanoStat"; font-size: 30px; font-weight: 600; height: 40px; }
+                UiText { x: 116px; y: 68px; width: max(0px, parent.width - 320px); text: "原生 Windows 硬件监控 · 无 WebView2"; color: Theme.secondary; font-size: 12px; height: 20px; overflow: elide; }
+                version-pill := Rectangle {
+                    x: 116px; y: 98px; width: version-text.preferred-width + 20px; height: 24px; border-radius: 12px;
+                    background: Theme.soft; border-width: 1px; border-color: Theme.accent.with-alpha(0.18);
+                    version-text := UiText {
+                        x: 10px; y: 0px; height: 22px; width: self.preferred-width;
+                        text: "版本 " + AppData.about-version-number; color: Theme.accent; font-size: 11px; font-weight: 600;
+                    }
+                }
+                Rectangle {
+                    x: 116px + version-pill.width + 8px; y: 98px; width: license-text.preferred-width + 20px; height: 24px; border-radius: 12px;
+                    background: Theme.input; border-width: 1px; border-color: Theme.border;
+                    license-text := UiText {
+                        x: 10px; y: 0px; height: 22px; width: self.preferred-width;
+                        text: "MIT 许可证"; color: Theme.secondary; font-size: 11px; font-weight: 500;
+                    }
+                }
+                GitHubButton {
+                    x: parent.width - 164px; y: 48px;
+                    clicked => { AppData.open-link("https://github.com/Natsuki-Hui/nano-stat"); }
+                }
+                UiText {
+                    x: parent.width - 164px; y: 87px; width: 136px; height: 16px;
+                    text: "Natsuki-Hui/nano-stat"; color: Theme.muted; font-size: 10px; horizontal-alignment: center;
+                }
             }
 
             // Project info + build/licence cards
             Rectangle {
-                height: 258px; vertical-stretch: 0;
+                height: 276px; vertical-stretch: 0;
                 left := AboutCard {
                     x: 0px; y: 0px; width: (parent.width - 14px) / 2; height: parent.height;
                     CardHeader { x: 0px; y: 0px; width: parent.width; icon: "package"; title: "项目信息"; }
-                    InfoRow { x: 0px; y: 50px; width: parent.width; label: "原作者"; value: "Evan Lau（Chunyu33）"; }
-                    InfoRow { x: 0px; y: 90px; width: parent.width; label: "本项目"; value: "Hui（Natsuki-Hui）"; }
+                    InfoRow { x: 0px; y: 60px; width: parent.width; label: "原作者"; value: "Evan Lau（Chunyu33）"; }
+                    InfoRow { x: 0px; y: 100px; width: parent.width; label: "本项目"; value: "Hui（Natsuki-Hui）"; }
                     Rectangle {
-                        x: 0px; y: 130px; width: parent.width; height: 40px;
-                        UiText { x: 18px; y: 0px; width: 86px; height: 40px; text: "项目地址"; color: Theme.secondary; font-size: 12px; }
+                        x: 0px; y: 140px; width: parent.width; height: 40px;
+                        UiText { x: 20px; y: 0px; width: 88px; height: 40px; text: "项目地址"; color: Theme.secondary; font-size: 12px; }
                         AboutText {
-                            x: 106px; y: 6px; width: max(0px, parent.width - 124px); height: 28px;
+                            x: 108px; y: 7px; width: max(0px, parent.width - 128px); height: 26px;
                             color: Theme.accent; font-size: 11px;
                             text: @markdown("github.com/[Natsuki-Hui/nano-stat](https://github.com/Natsuki-Hui/nano-stat)");
                         }
-                        Rectangle { x: 18px; y: 39px; width: max(0px, parent.width - 36px); height: 1px; background: Theme.border; }
+                        Rectangle { x: 20px; y: 39px; width: max(0px, parent.width - 40px); height: 1px; background: Theme.border; }
                     }
-                    InfoRow { x: 0px; y: 170px; width: parent.width; label: "许可"; value: "MIT"; }
-                    UiText { x: 18px; y: 222px; width: max(0px, parent.width - 36px); height: 22px; text: "原项目以 MIT 许可发布，本项目在其基础上使用 Rust + Slint 重构。"; color: Theme.muted; font-size: 10px; overflow: elide; }
+                    InfoRow { x: 0px; y: 180px; width: parent.width; label: "许可证"; value: "MIT"; }
+                    UiText {
+                        x: 20px; y: 228px; width: max(0px, parent.width - 40px); height: 34px;
+                        text: "原项目以 MIT 许可发布，本项目在其基础上使用 Rust + Slint 重构。";
+                        color: Theme.muted; font-size: 10px; wrap: word-wrap; vertical-alignment: top;
+                    }
                 }
                 right := AboutCard {
                     x: (parent.width + 14px) / 2; y: 0px; width: (parent.width - 14px) / 2; height: parent.height;
                     CardHeader { x: 0px; y: 0px; width: parent.width; icon: "settings"; title: "构建与许可"; }
                     UiText {
-                        x: 18px; y: 56px; width: max(0px, parent.width - 36px); height: 18px;
-                        text: "Rust 重写核心与采集，Slint Royalty-free 2.0 构建界面。"; color: Theme.secondary; font-size: 11px; overflow: elide;
+                        x: 20px; y: 62px; width: max(0px, parent.width - 40px); height: 36px;
+                        text: "核心采集使用 Rust，界面使用 Slint 构建；原生运行，不依赖 WebView2。";
+                        color: Theme.secondary; font-size: 12px; wrap: word-wrap; vertical-alignment: top;
                     }
-                    Rectangle {
-                        x: 18px; y: 84px; width: max(0px, parent.width - 36px); height: 110px;
-                        background: Theme.input; border-width: 1px; border-color: Theme.border; border-radius: 6px;
-                        HorizontalLayout {
-                            x: 0px; y: 0px; width: parent.width; height: parent.height;
-                            alignment: center;
-                            AboutSlint { }
-                        }
+                    Rectangle { x: 20px; y: 112px; width: max(0px, parent.width - 40px); height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        x: 20px; y: 118px; width: max(0px, parent.width - 40px); height: 22px;
+                        spacing: 5px; alignment: start; cross-axis-alignment: center;
+                        UiText { text: "界面框架"; color: Theme.muted; font-size: 10px; height: 16px; horizontal-stretch: 0; }
+                        Rectangle { width: 1px; height: 11px; background: Theme.border; horizontal-stretch: 0; }
+                        UiText { text: "Slint Royalty-free 2.0"; font-size: 12px; font-weight: 600; height: 18px; horizontal-stretch: 0; }
+                        Rectangle { horizontal-stretch: 1; }
+                        UiText { text: "许可见发行包 licenses/"; color: Theme.muted; font-size: 10px; height: 16px; horizontal-stretch: 0; }
                     }
-                    UiText { x: 18px; y: 210px; width: max(0px, parent.width - 36px); height: 26px; text: "完整许可正文见发行包 licenses/"; color: Theme.muted; font-size: 10px; }
+                    HorizontalLayout {
+                        x: 20px; y: 148px; width: max(0px, parent.width - 40px); height: 108px;
+                        alignment: center; cross-axis-alignment: center;
+                        AboutSlint { }
+                    }
                 }
             }
         }
     }
 }
-
