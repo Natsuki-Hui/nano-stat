@@ -74,6 +74,11 @@ pub fn get_realtime_stats() -> RealtimeStats {
     } else {
         None
     };
+    let fg_signal = if is_game_active {
+        api_detect::fg_signal(foreground_pid)
+    } else {
+        None
+    };
     let fps_raw = if is_game_active {
         fps::get_fps_raw()
     } else {
@@ -151,10 +156,13 @@ pub fn get_realtime_stats() -> RealtimeStats {
             None
         },
         fg_enabled,
-        fg_type: displayed
-            .generated_type
-            .filter(|_| is_game_active && foreground_pid.is_some_and(|pid| displayed.pid == Some(pid)))
-            .map(String::from),
+        fg_type: api_detect::select_fg_type(
+            displayed.generated_type.filter(|_| {
+                is_game_active
+                    && foreground_pid.is_some_and(|pid| displayed.pid == Some(pid))
+            }),
+            fg_signal,
+        ),
         run_time_seconds: RUN_STARTED.elapsed().as_secs(),
         timestamp: chrono::Utc::now().timestamp_millis(),
     };

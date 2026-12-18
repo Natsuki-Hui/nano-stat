@@ -250,6 +250,21 @@ pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
     evidence.map(|(module, source)| (module.label(), source))
 }
 
+/// PresentMon 的逐帧标记优先；DLSS/FSR 等没有逐帧标签时，只接受明确开启的
+/// 已知配置（如绝区零的 dlssg_sm86.ini），不凭已加载 DLL 猜测，避免误报。
+pub fn select_fg_type(
+    displayed: Option<&str>,
+    signal: Option<(&str, FgEvidence)>,
+) -> Option<String> {
+    if let Some(label) = displayed {
+        return Some(label.to_string());
+    }
+    match signal {
+        Some((label, FgEvidence::Config)) => Some(label.to_string()),
+        _ => None,
+    }
+}
+
 /// 配置里写明的技术名映射回模块枚举，供证据来源统一。
 fn module_from_label(label: &'static str) -> Option<FgModule> {
     match label {
@@ -841,6 +856,38 @@ mod tests {
             assert_eq!(cfg.enabled, Some(true));
             assert_eq!(cfg.enabled_type(), None);
         }
+    }
+
+    #[test]
+    fn fg_type_prefers_explicit_displayed_marker() {
+        assert_eq!(
+            select_fg_type(
+                Some("AMD AFMF"),
+                Some(("XeSS FG", FgEvidence::Config))
+            ),
+            Some("AMD AFMF".into())
+        );
+    }
+
+    #[test]
+    fn fg_type_uses_enabled_config_when_displayed_marker_missing() {
+        assert_eq!(
+            select_fg_type(None, Some(("XeSS FG", FgEvidence::Config))),
+            Some("XeSS FG".into())
+        );
+        assert_eq!(
+            select_fg_type(None, Some(("DLSS FG", FgEvidence::Config))),
+            Some("DLSS FG".into())
+        );
+    }
+
+    #[test]
+    fn fg_type_does_not_guess_from_preloaded_modules() {
+        assert_eq!(
+            select_fg_type(None, Some(("DLSS FG", FgEvidence::Module))),
+            None
+        );
+        assert_eq!(select_fg_type(None, None), None);
     }
 
     #[test]
