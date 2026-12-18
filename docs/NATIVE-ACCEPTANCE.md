@@ -277,9 +277,9 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 
 - **输入**：可验证的 FG 开/关/未知与近期明确生成帧正例、实际 PresentMon 2.6.0 数据、当前游戏 PID；记录 GPU/驱动/游戏/渲染 API。
 - **操作**：本人授权后切换游戏 FG 配置并保留原设置；对照配置证据、进程模块线索、PID Present、显示通道及明确 FrameType。检查开、关、无标记、冲突、停止标记和切目标；完成后恢复原游戏设置。
-- **可观察通过标准**：`fps_raw` 只叫目标 PID Present，不能声称所有 FG 的生成前引擎帧；常规 FPS/1% Low 优先有效显示指标，缺测时可按当前展示逻辑回退 Present，但原始 `fps_display*` 缺测仍为 null，不能伪填。`fg_enabled` 是明确配置层线索，不等于生效；DLL/安装目录/倍数差不证明插帧。真实 fg_type 只取同 PID 近期已显示生成帧的明确标记；当前解码器识别 `Intel XeSS-FG`、`AMD AFMF`，不是通用 DLSS/FSR 检测。无/未知/冲突/过期不显示类型；明确类型约 2 s 过期，独立于显示 FPS 的 5 s。预览的 DLSS FG 不参与判断。
+- **可观察通过标准**：`fps_raw` 只叫目标 PID Present，不能声称所有 FG 的生成前引擎帧；常规 FPS/1% Low 优先有效显示指标，缺测时可按当前展示逻辑回退 Present，但原始 `fps_display*` 缺测仍为 null，不能伪填。`fg_enabled` 是明确配置层线索，不等于生效；DLL/安装目录/倍数差不证明插帧。真实 fg_type 优先取同 PID 近期已显示生成帧的明确标记；当前解码器识别 `Intel XeSS-FG`、`AMD AFMF`，不是通用 DLSS/FSR 检测。没有逐帧标记时，仅采用明确开启且技术已识别的模组配置（如 `dlssg_sm86.ini` 的 `Enabled=1` 与 `Engine`）显示对应类型，不凭仅加载的 DLL 猜；关闭、未知或过期不显示类型，明确逐帧标记约 2 s 过期，独立于显示 FPS 的 5 s。预览的 DLSS FG 不参与判断。
 - **证据**：真实游戏设置前后/恢复、原始 CSV/采样及 PID/FrameType/QPC 关联、通道空值和源字段、真实 OSD；隐私路径可脱敏但保留可审计对应。
-- **失败/blocked**：按配置/DLL/帧率倍数推断 FG，或将 preview 标签当实测为 failed；缺少实际 FG 正例、必要设备或操作授权为 blocked，不能仅做“未知不显示”就通过全项。
+- **失败/blocked**：按未明确开启或未知配置、仅加载的 DLL 或帧率倍数推断 FG，或将 preview 标签当实测为 failed；缺少实际 FG 正例、必要设备或操作授权为 blocked，不能仅做“未知不显示”就通过全项。
 - **初始**：**not_run**。
 
 ### 14 `dpi-scaling`

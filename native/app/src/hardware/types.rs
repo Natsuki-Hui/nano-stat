@@ -209,7 +209,7 @@ pub struct RealtimeStats {
     pub igpu_power: Option<f32>,
     /// 图形接口（DX9/DX11/DX12/Vulkan/OpenGL；仅游戏前台且检测成功时非 None）
     pub graphics_api: Option<String>,
-    /// PresentMon 对当前游戏进程近期已显示生成帧的明确类型；无可靠证据时为 None。
+    /// PresentMon 逐帧标记或明确开启的模组配置给出的帧生成类型；无可靠证据时为 None。
     pub fg_type: Option<String>,
     /// 时间戳
     pub timestamp: i64,
