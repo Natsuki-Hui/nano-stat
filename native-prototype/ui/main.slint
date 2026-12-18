@@ -89,9 +89,15 @@ export component MainWindow inherits Window {
         Rectangle {
             x: 0px; y: 0px; width: 80px; height: parent.height; background: Theme.sidebar;
             Rectangle { x: parent.width - 1px; y: 0px; width: 1px; height: parent.height; background: Theme.border; }
+            // Brand mark above the navigation entries.
+            Rectangle {
+                x: (parent.width - self.width) / 2; y: 12px; width: 40px; height: 40px; border-radius: 11px;
+                background: @linear-gradient(145deg, Theme.dark ? #64b5ee : #2b8bdd 0%, Theme.accent 100%);
+                Icon { x: 9px; y: 9px; width: 22px; height: 22px; name: "activity"; ink: Theme.accent-ink; }
+            }
             VerticalLayout {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                padding-top: 12px; padding-bottom: 10px; padding-left: 6px; padding-right: 6px;
+                x: 0px; y: 64px; width: parent.width; height: parent.height - 64px;
+                padding-top: 0px; padding-bottom: 10px; padding-left: 6px; padding-right: 6px;
                 spacing: 6px; alignment: start;
                 RailItem {
                     action-label: "硬件总览"; label: "硬件总览"; icon: "cpu";
