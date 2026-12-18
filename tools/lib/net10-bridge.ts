@@ -121,6 +121,10 @@ export const NET10_NOTICES = [
     sha256: "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310" },
   { path: "licenses/net10-dependencies/originals/runtime-NOTICES.txt", bytes: 76623,
     sha256: "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54" },
+  { path: "licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt", bytes: 2536,
+    sha256: "665e51d014dc12432828a7cc73bb4c6c9fc825cbdbfd8f39d2b4901a35f9c3ae" },
+  { path: "licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json", bytes: 14932,
+    sha256: "26e5447fcd886dc53947a731898d52c2cad1b8f03ea40ccd7365543d73bae6ce" },
 ] as const;
 
 export function readInventory() {

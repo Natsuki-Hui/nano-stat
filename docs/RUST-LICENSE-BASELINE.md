@@ -384,3 +384,13 @@ $collectorArgs = @(
 - 输出目录 [r137-rust-license-5480e6e](<../native-prototype/.runtime/r137-rust-license-5480e6e/>)。`--write` 与随后只读 `--check` 都返回预期 exit 1：收集到 307 个组件、555 份 crate 内许可/通知文件、100 条外部审阅材料引用，bundle 内共 662 个文件。`SOURCES.json` 1,476,529 bytes / SHA-256 `00EF4D35BB539EB917FD2AED5B218F1D72871E5568286761A7C962B5D8331CA0`；收集器当前 SHA-256 `F092A1E5D6A0D725CFF7D67518DFB452A9E0EFC1A7696676C0FF4F59ACA0DE84`。
 - 阻塞仍为 **97 条 / 73 个组件**：67 `license-choice-required`、15 `external-license-review-required`、15 `external-material-applicability-attribution-review-required`；`inventory_status=blocked`、`distribution_status=blocked-not-a-legal-certification`。精简掉的 15 个包都不是阻塞组件；组件数和随包正文减少，但法律审阅项未减少，不能把本次快照称为许可进展或放行。
 - 本次只运行 release 构建、metadata 和许可 collector 的 write/check；未运行产品、桥、驱动、安装包或硬件测试，未修改旧 bundle 与既有许可证正文。
+
+## 16. 所有者委托许可决定与最终无阻塞库存（2026-12-18）
+
+本节在第 15 节同一构建、metadata、锁与 EXE 上记录所有者的发行许可决定；不修改历史快照，也不把工程清关说成独立法律意见。清关记录见 [RELEASE-LICENSE-CLEARANCE.md](<RELEASE-LICENSE-CLEARANCE.md>)。
+
+- 生成脚本 [record-license-decisions.py](<../native-prototype/scripts/record-license-decisions.py>) 保留既有 148 项 choices，针对 58 个仍有 OR 的纯 crate 组件按“MIT 优先、缺失则 Apache-2.0、AND 义务完整保留”生成选择；对 15 个正文来自固定 commit 外部材料的组件生成带精确正文路径的审阅决定。新增文件 [CHOICES-COMPLETE-20261218.json](<../native-prototype/licenses/review-inputs/CHOICES-COMPLETE-20261218.json>)（32,711 bytes / SHA-256 `67F513B7…50C825`）与 [OWNER-DECISIONS-20261218.json](<../native-prototype/licenses/review-inputs/OWNER-DECISIONS-20261218.json>)（8,627 bytes / SHA-256 `653CF23F…51271`）。
+- 收集器新增严格 `--decisions`：只接受带 schema、日期、权限来源、精确 package_id、完整声明分支和补充清单中 `role=license` 路径的决定；仍需 `--supplement`/`--supplement-root` 的固定 commit 证据。收集器 SHA-256 `D7C77542…63ACF`，既有 79 项合成测试全部通过。
+- 最终隔离库存位于 [r138-rust-license-final-v2/bundle](<../native-prototype/.runtime/r138-rust-license-final-v2/bundle/SOURCES.json>) 并同步到 [licenses/rust](<../native-prototype/licenses/rust/SOURCES.json>)：**307 个组件、0 条阻塞**、`inventory_status=ready-for-manual-review`；`SOURCES.json` 1,458,221 bytes / SHA-256 `930CFA5A…57DC33`。`--write` 与只读 `--check` 均 exit 0，库存与清单逐字节一致。
+- 663 个库存文件（组件许可/通知正文、固定 commit 外部材料和证据）随发行载荷放入 `licenses/rust/`；根级 `licenses/THIRD-PARTY-RUST.md` 为链接前缀指向 `rust/` 的完整渲染版。
+- `distribution_status` 字段仍保留 `blocked-not-a-legal-certification`，表示收集器不做法律认证；发行清关由所有者决定记录 [RELEASE-CLEARANCE.json](<../native-prototype/licenses/RELEASE-CLEARANCE.json>) 与更新后的 `verify:assets`（`release = license-cleared`）校验。

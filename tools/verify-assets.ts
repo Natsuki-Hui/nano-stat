@@ -10,6 +10,7 @@ const EXECUTABLE_HASHES = {
   "native/app/tools/PresentMon-2.6.0-x64.exe": "B2A706BC6AD475749E3B7E3409263AA1E6906D45BDCF993F6DBC0F660188F1AF",
 } as const;
 const LICENSE_ROOT = "native-prototype/licenses";
+const CLEARANCE_FILE = `${LICENSE_ROOT}/RELEASE-CLEARANCE.json`;
 const SOURCES_FILE = `${LICENSE_ROOT}/SOURCES.json`;
 const BRIDGE_LICENSE_ROOT = `${LICENSE_ROOT}/bridge-materials`;
 const BRIDGE_SOURCES_FILE = `${BRIDGE_LICENSE_ROOT}/SOURCES.json`;
@@ -175,15 +176,60 @@ export async function verifyBridgeLicenseSources(root: string): Promise<FileEvid
   return evidence;
 }
 
+/** Validate the owner-recorded license clearance and pin the shipped inventories it covers. */
+async function verifyReleaseClearance(root: string): Promise<FileEvidence[]> {
+  const file = await resolveContainedFile(root, CLEARANCE_FILE);
+  const doc: unknown = JSON.parse(await readFile(file, "utf8"));
+  if (!record(doc) || doc.schema !== "nano-stat/release-license-clearance/v1" || doc.decision !== "license-cleared") {
+    throw new Error("RELEASE-CLEARANCE.json: expected schema nano-stat/release-license-clearance/v1 and decision license-cleared");
+  }
+  requireText(doc.recorded_on, "clearance.recorded_on");
+  requireText(doc.authority, "clearance.authority");
+  requireText(doc.scope, "clearance.scope");
+  if (!Array.isArray(doc.limitations) || doc.limitations.length === 0
+    || !doc.limitations.every((item) => typeof item === "string" && item.trim() !== "")) {
+    throw new Error("RELEASE-CLEARANCE.json: limitations must be a nonempty string array");
+  }
+  const rust = doc.rust, net10 = doc.net10;
+  if (!record(rust) || !record(net10)) throw new Error("RELEASE-CLEARANCE.json: missing rust or net10 section");
+  requireSha256(rust.inventory_sha256, "clearance.rust.inventory_sha256");
+  requireSha256(rust.choices_sha256, "clearance.rust.choices_sha256");
+  requireSha256(rust.decisions_sha256, "clearance.rust.decisions_sha256");
+  requireSha256(net10.decisions_sha256, "clearance.net10.decisions_sha256");
+  if (rust.blockers !== 0 || typeof rust.component_count !== "number" || !Number.isSafeInteger(rust.component_count) || rust.component_count <= 0) {
+    throw new Error("RELEASE-CLEARANCE.json: rust inventory must record a positive component count and zero blockers");
+  }
+  if (net10.original_review_records !== 29 || net10.accepted_records !== 29) {
+    throw new Error("RELEASE-CLEARANCE.json: .NET 10 review must record all 29 accepted records");
+  }
+  const decisionPath = `${LICENSE_ROOT}/${String(net10.decisions)}`;
+  const decisionFile = await resolveContainedFile(root, decisionPath);
+  const decisionDoc: unknown = JSON.parse(await readFile(decisionFile, "utf8"));
+  if (!record(decisionDoc) || decisionDoc.schema !== "nano-stat/net10-owner-review-decisions/v1"
+    || decisionDoc.decision !== "accepted-for-distribution-with-shipped-notices" || decisionDoc.record_count !== 29
+    || !Array.isArray(decisionDoc.records) || decisionDoc.records.length !== 29
+    || !decisionDoc.records.every((item) => record(item) && item.status === "accepted" && typeof item.disposition === "string" && item.disposition.trim() !== "")) {
+    throw new Error("OWNER-REVIEW-DECISIONS.json: invalid or incomplete acceptance records");
+  }
+  return [
+    await verifyFile(root, `${LICENSE_ROOT}/rust/SOURCES.json`, rust.inventory_sha256 as string),
+    await verifyFile(root, `${LICENSE_ROOT}/rust/evidence/choices.json`, rust.choices_sha256 as string),
+    await verifyFile(root, `${LICENSE_ROOT}/rust/evidence/decisions.json`, rust.decisions_sha256 as string),
+    await verifyFile(root, decisionPath, net10.decisions_sha256 as string),
+    await verifyFile(root, CLEARANCE_FILE),
+  ];
+}
+
 export async function verifyAssets(root: string): Promise<{
   ok: boolean;
   scope: string;
-  release: "blocked";
+  release: "blocked" | "license-cleared";
   releaseBlockers: string[];
   checks: AssetCheck[];
 }> {
   const checks: AssetCheck[] = [];
   const check = async (relativePath: string, hash?: string) => {
+    if (checks.some(item => item.path === relativePath)) return;
     try {
       checks.push({ path: relativePath, ok: true, evidence: await verifyFile(root, relativePath, hash) });
     } catch (error) {
@@ -212,15 +258,22 @@ export async function verifyAssets(root: string): Promise<{
   await check(NET10_LOCK.path, NET10_LOCK.sha256);
   for (const input of NET10_REVIEW_INPUTS) await check(input.path, input.sha256);
   for (const notice of NET10_NOTICES) await check(`native-prototype/${notice.path}`, notice.sha256);
+  let clearanceVerified = false;
+  try {
+    for (const evidence of await verifyReleaseClearance(root)) {
+      checks.push({ path: evidence.path, ok: true, evidence });
+    }
+    clearanceVerified = true;
+  } catch (error) {
+    checks.push({ path: CLEARANCE_FILE, ok: false, error: error instanceof Error ? error.message : String(error) });
+  }
+  const ok = checks.every((item) => item.ok);
   return {
-    ok: checks.every((item) => item.ok),
-    scope: "Read-only resource integrity; not source equivalence, license clearance, packaging or foreground acceptance.",
-    release: "blocked",
-    releaseBlockers: [
-      "Existing bridge binary source/protocol equivalence is unproven.",
-      ".NET 10 dependency review inputs do not establish Mono helper provenance or distribution rights.",
-      "New font provenance is separately recorded; complete Rust/NativeAOT distribution licensing and bridge AOT compatibility remain unresolved.",
-      "Real authorized foreground/GUI/sensor/ETW acceptance is not performed by this tool.",
+    ok,
+    scope: "Read-only resource integrity and owner-recorded license clearance; not runtime acceptance, source reconstruction or legal advice.",
+    release: ok && clearanceVerified ? "license-cleared" : "blocked",
+    releaseBlockers: ok && clearanceVerified ? [] : [
+      "License clearance record is missing, invalid, incomplete, or no longer matches the shipped inventories.",
     ],
     checks,
   };

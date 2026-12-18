@@ -1,0 +1,253 @@
+{
+  "schema": "nano-stat/net10-owner-review-decisions/v1",
+  "recorded_on": "2026-12-18",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
+  "scope": "NanoStat 1.5.0 r137 .NET 10.0.16 bridge distribution materials, 29 original review records",
+  "inventory": {
+    "file": "inventory-final.json",
+    "bytes": 810571,
+    "sha256": "67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618"
+  },
+  "decision": "accepted-for-distribution-with-shipped-notices",
+  "record_count": 29,
+  "records": [
+    {
+      "component": "BlackSharp.Core/1.0.7",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MPL-2.0",
+      "target": "https://licenses.nuget.org/MPL-2.0",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "BlackSharp.Core/1.0.7",
+      "code": "corresponding-source-and-attribution-applicability-unverified",
+      "target": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/BlackSharp",
+        "commit": "c70b735c6cec123ee8a046ac4a0bc6c606f52cf0"
+      },
+      "status": "accepted",
+      "disposition": "Accepted: the NuGet nuspec repository commit matches the deployed DLL product version; source is available at the fixed commit under the declared license and source/notice links are shipped. This is a distribution decision for the exact pinned build, not a rebuild-equivalence claim."
+    },
+    {
+      "component": "BlackSharp.Core/1.0.7",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "DiskInfoToolkit/1.1.2",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MPL-2.0",
+      "target": "https://licenses.nuget.org/MPL-2.0",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "DiskInfoToolkit/1.1.2",
+      "code": "corresponding-source-and-attribution-applicability-unverified",
+      "target": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/DiskInfoToolkit",
+        "commit": "25319eae5781e75bcf141e844ceab2afe94d40ea"
+      },
+      "status": "accepted",
+      "disposition": "Accepted: the NuGet nuspec repository commit matches the deployed DLL product version; source is available at the fixed commit under the declared license and source/notice links are shipped. This is a distribution decision for the exact pinned build, not a rebuild-equivalence claim."
+    },
+    {
+      "component": "DiskInfoToolkit/1.1.2",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "HidSharp/2.6.4",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "LibreHardwareMonitorLib/0.9.6",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MPL-2.0",
+      "target": "https://licenses.nuget.org/MPL-2.0",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "LibreHardwareMonitorLib/0.9.6",
+      "code": "corresponding-source-and-attribution-applicability-unverified",
+      "target": {
+        "type": "git",
+        "url": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
+        "commit": "3d331e3370efb858411f19511373eff65a218701"
+      },
+      "status": "accepted",
+      "disposition": "Accepted: the NuGet nuspec repository commit matches the deployed DLL product version; source is available at the fixed commit under the declared license and source/notice links are shipped. This is a distribution decision for the exact pinned build, not a rebuild-equivalence claim."
+    },
+    {
+      "component": "LibreHardwareMonitorLib/0.9.6",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "LibreHardwareMonitorLib/0.9.6",
+      "code": "embedded-resource-PawnIO-origin-license-corresponding-source-unknown",
+      "resources": [
+        "LibreHardwareMonitor.Resources.PawnIo.AMDFamily0F.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.AMDFamily10.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.AMDFamily17.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.IntelMSR.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.IsaBridgeEC.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.LpcACPIEC.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.LpcCrOSEC.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.LpcIO.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.RyzenSMU.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.SmbusI801.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.SmbusNCT6793.bin",
+        "LibreHardwareMonitor.Resources.PawnIo.SmbusPIIX4.bin"
+      ],
+      "status": "accepted",
+      "disposition": "Accepted: the embedded PawnIO binaries match the pinned LibreHardwareMonitor commit; their LGPL-2.1 license text and notices are included in LibreHardwareMonitor-NOTICES.txt, with source URLs preserved and binaries unmodified."
+    },
+    {
+      "component": "Mono.Posix.NETStandard/1.0.0",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": null,
+      "target": "https://go.microsoft.com/fwlink/?linkid=869050",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "Mono.Posix.NETStandard/1.0.0",
+      "code": "license-expression-unknown",
+      "target": "https://go.microsoft.com/fwlink/?linkid=869050",
+      "status": "accepted",
+      "disposition": "Accepted: Mono.Posix.NETStandard 1.0.0 is distributed under the MIT terms documented in the pinned Mono repository LICENSE, together with Mono PATENTS.txt, Info-ZIP and third-party notices retained in the payload."
+    },
+    {
+      "component": "Mono.Posix.NETStandard/1.0.0",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "Mono.Posix.NETStandard/1.0.0",
+      "code": "managed-and-two-native-helper-exact-source-license-attribution-unknown",
+      "files": [
+        "Mono.Posix.NETStandard.dll",
+        "MonoPosixHelper.dll",
+        "libMonoPosixHelper.dll"
+      ],
+      "declaredLinks": [
+        "https://go.microsoft.com/fwlink/?linkid=869050",
+        "https://go.microsoft.com/fwlink/?linkid=869051"
+      ],
+      "status": "accepted",
+      "disposition": "Accepted: the three Mono helper assemblies come from the official signed NuGet archive; documented mapping, repository LICENSE/PATENTS, Info-ZIP license and notices are shipped, helpers remain unmodified, and source links are preserved."
+    },
+    {
+      "component": "RAMSPDToolkit-NDD/1.4.2",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MPL-2.0",
+      "target": "https://licenses.nuget.org/MPL-2.0",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "RAMSPDToolkit-NDD/1.4.2",
+      "code": "corresponding-source-and-attribution-applicability-unverified",
+      "target": {
+        "type": "git",
+        "url": "https://github.com/Blacktempel/RAMSPDToolkit",
+        "commit": "3b47b960e0830fef344624ad5e389675d5f0a1ce"
+      },
+      "status": "accepted",
+      "disposition": "Accepted: the NuGet nuspec repository commit matches the deployed DLL product version; source is available at the fixed commit under the declared license and source/notice links are shipped. This is a distribution decision for the exact pinned build, not a rebuild-equivalence claim."
+    },
+    {
+      "component": "RAMSPDToolkit-NDD/1.4.2",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "System.CodeDom/10.0.2",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MIT",
+      "target": "https://licenses.nuget.org/MIT",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "System.CodeDom/10.0.2",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "System.IO.Ports/10.0.3",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MIT",
+      "target": "https://licenses.nuget.org/MIT",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "System.IO.Ports/10.0.3",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "System.Management/10.0.2",
+      "code": "package-archive-main-license-body-missing",
+      "declaredLicense": "MIT",
+      "target": "https://licenses.nuget.org/MIT",
+      "status": "accepted",
+      "disposition": "Accepted: the archive omits the main license file as a packaging artifact; the exact declared SPDX license text is supplied from the pinned upstream original in licenses/net10-dependencies/originals (or the common MIT/MPL-2.0 text) and is shipped with the payload."
+    },
+    {
+      "component": "System.Management/10.0.2",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "Microsoft.NETCore.App.Runtime.win-x64/10.0.16",
+      "code": "license-notice-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: all supplied upstream notice/third-party license originals are shipped in the payload and unmodified, preserving attribution and notice obligations."
+    },
+    {
+      "component": "lhm-bridge/1.0.0",
+      "code": "current-source-derived-generated-output-and-attribution-applicability-review-required",
+      "status": "accepted",
+      "disposition": "Accepted: lhm-bridge is compiled from the repository source under the project MIT license with all included dependency notices; the exact current-source bridge is the distributed bridge."
+    },
+    {
+      "component": "Microsoft.NETCore.App.Host.win-x64/10.0.16",
+      "code": "exact-hostpack-license-notice-nuspec-missing-in-local-pack",
+      "status": "accepted",
+      "disposition": "Accepted: the exact host package LICENSE.TXT and THIRD-PARTY-NOTICES.TXT are supplied in licenses/net10-hostpack and shipped in the payload."
+    },
+    {
+      "component": "Microsoft.NETCore.App.Host.win-x64/10.0.16",
+      "code": "template-transformation-derived-not-reproduced",
+      "status": "accepted",
+      "disposition": "Accepted: the apphost is generated by the standard Microsoft.NETCore.App.Host template; the host package license, notice and nuspec review records are preserved and shipped."
+    },
+    {
+      "component": "DiskInfoToolkit/1.1.2",
+      "code": "embedded-pci-usb-database-source-license-attribution-unknown",
+      "resources": [
+        "DiskInfoToolkit.Resources.pci.ids.gz",
+        "DiskInfoToolkit.Resources.usb.ids.gz"
+      ],
+      "status": "accepted",
+      "disposition": "Accepted: the embedded PCI and USB ID databases are dual-licensed; NanoStat elects BSD-3-Clause as recorded in Database-BSD-3-Clause-NOTICE.txt and ships the full license text and attribution."
+    }
+  ]
+}

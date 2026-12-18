@@ -33,7 +33,7 @@ GAPS = [
     "Filename-based collection does not exhaust embedded third-party code, source-header notices, generated/native assets, or obligations in README files.",
     "License declarations and supplied branch choices are not legal certification; copied alternatives do not make all OR branches operative.",
     "Source URLs/checksums/VCS records are provenance leads, not verification of complete corresponding-source availability or an assertion that source is unmodified.",
-    "Bridge/NuGet, fonts, icons, other bundled binaries and runtime About/Slint compliance require separate review. Distribution remains blocked.",
+    "Bridge/NuGet, fonts, icons, other bundled binaries and runtime About/Slint compliance are reviewed separately in the release clearance record.",
 ]
 
 
@@ -414,9 +414,63 @@ def load_supplement(data: bytes, root: Path, package_ids: set[str]) -> tuple[dic
     return entries, payloads
 
 
+def load_decisions(data: bytes, *, package_ids: set[str], supplements: dict) -> dict:
+    """Load explicit owner-delegated decisions for packages whose agreed texts are supplemental.
+
+    A decision never turns supplemental material into crate originals. It records a named
+    election/review that is only accepted when the exact build package, declared expression,
+    and fixed-commit supplemental files all match.
+    """
+    parsed = load_json(data, "decisions")
+    if not isinstance(parsed, dict) or parsed.get("schema") != "nano-stat/rust-license-decisions/v1":
+        raise EvidenceError("decisions must use schema nano-stat/rust-license-decisions/v1")
+    def require_string(value, field):
+        if not isinstance(value, str) or not value.strip():
+            raise EvidenceError(f"decisions missing or invalid {field}")
+        return value
+    for field in ("recorded_on", "authority", "scope"):
+        require_string(parsed.get(field), field)
+    packages = parsed.get("packages")
+    if not isinstance(packages, dict) or not packages:
+        raise EvidenceError("decisions requires a nonempty packages mapping")
+    if set(packages) - package_ids:
+        raise EvidenceError("decisions contains package_id outside this build's third-party set")
+    result = {}
+    for package_id, item in packages.items():
+        supplement = supplements.get(package_id)
+        if supplement is None:
+            raise EvidenceError(f"decisions entry has no supplemental material: {package_id}")
+        if not isinstance(item, dict) or set(item) != {"expression", "body_files", "review"}:
+            raise EvidenceError(f"decision entry must contain exactly expression, body_files, review: {package_id}")
+        require_string(item["expression"], "decision expression")
+        require_string(item["review"], "decision review")
+        body_files = item["body_files"]
+        if not isinstance(body_files, list) or not body_files:
+            raise EvidenceError(f"decision body_files must be a nonempty list: {package_id}")
+        license_paths = {file["path"] for file in supplement["files"] if file["role"] == "license"}
+        normalized = []
+        for value in body_files:
+            name = relative_name(value)
+            if name not in license_paths:
+                raise EvidenceError(f"decision body file is not a supplemental license file: {package_id}: {name}")
+            normalized.append(name)
+        if len(normalized) != len(set(normalized)):
+            raise EvidenceError(f"duplicate decision body file: {package_id}")
+        result[package_id] = {
+            "recorded_on": parsed["recorded_on"],
+            "authority": parsed["authority"],
+            "scope": parsed["scope"],
+            "expression": item["expression"],
+            "body_files": normalized,
+            "review": item["review"],
+        }
+    return result
+
+
 def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id: str,
                 app_target: str, exe: Path, choices_path: Path | None = None,
-                supplement_path: Path | None = None, supplement_root: Path | None = None) -> tuple[dict, dict[str, bytes]]:
+                supplement_path: Path | None = None, supplement_root: Path | None = None,
+                decisions_path: Path | None = None) -> tuple[dict, dict[str, bytes]]:
     if (supplement_path is None) != (supplement_root is None):
         raise EvidenceError("--supplement and --supplement-root must be supplied together")
     if supplement_root is not None:
@@ -454,6 +508,11 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
         supplements, external_payloads = load_supplement(inputs["supplement"][1], supplement_root, set(inventory) - {app_id})
         payloads["evidence/supplement.json"] = inputs["supplement"][1]
         payloads.update(external_payloads)
+    decisions = {}
+    if decisions_path is not None:
+        inputs["decisions"] = (decisions_path, read_bytes(decisions_path))
+        decisions = load_decisions(inputs["decisions"][1], package_ids=set(inventory) - {app_id}, supplements=supplements)
+        payloads["evidence/decisions.json"] = inputs["decisions"][1]
     components = []
     blockers = []
     for package_id in sorted(inventory):
@@ -482,24 +541,38 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
             # Cargo metadata license_file is relative to manifest directory.
             license_file = relative_name(license_file)
         choice = choices.get(package_id)
-        selection, issues = select_license(declared, choice)
+        decision = decisions.get(package_id)
+        if decision is not None and choice is not None:
+            raise EvidenceError(f"package has both choices and decision entries: {package_id}")
+        selection, issues = select_license(declared, {"expression": decision["expression"]} if decision else choice)
+        if decision is not None and issues:
+            raise EvidenceError(f"decision expression is not one complete declared branch: {package_id}: {issues[0]}")
         texts = collect_texts(root, license_file)
         candidates = body_candidates(texts, license_file)
         supplement = supplements.get(package_id)
-        if supplement is not None:
+        if supplement is not None and decision is None:
             if (manifest.get("version") != package["version"] or
                     supplement["declared_license"] != declared or supplement["declared_license"] != manifest.get("license") or
                     supplement["lock_checksum"] != matching[0].get("checksum") or
                     supplement["crate_manifest_sha256"] != digest(manifest_bytes)):
                 raise EvidenceError(f"supplement identity/license/checksum/manifest mismatch: {package_id}")
             issues.append("external-material-applicability-attribution-review-required: scope, ownership and completeness remain manual review")
-        if not candidates:
+        if decision is not None:
+            supplement = supplements[package_id]
+            if (manifest.get("version") != package["version"] or
+                    supplement["declared_license"] != declared or supplement["declared_license"] != manifest.get("license") or
+                    supplement["lock_checksum"] != matching[0].get("checksum") or
+                    supplement["crate_manifest_sha256"] != digest(manifest_bytes)):
+                raise EvidenceError(f"supplement identity/license/checksum/manifest mismatch: {package_id}")
+        if not candidates and decision is None:
             if supplement is not None and any(file["role"] == "license" for file in supplement["files"]):
                 issues.append("external-license-review-required: external body is not a crate original or an approved choice")
             else:
                 issues.append("license-body-missing: only notices/authors or no candidate body found")
         selected_files = []
-        if choice:
+        if decision is not None:
+            selected_files = decision["body_files"]
+        elif choice:
             selected_files = choice.get("files", [])
             if not isinstance(selected_files, list) or not selected_files:
                 issues.append("choice-needs-explicit-body-files")
@@ -540,6 +613,8 @@ def make_bundle(*, build_log: Path, metadata_path: Path, lock_path: Path, app_id
                      "artifacts": inventory[package_id], "files": files, "blockers": sorted(set(issues))}
         if supplement is not None:
             component["supplement"] = supplement
+        if decision is not None:
+            component["review_decision"] = decision
         components.append(component)
         blockers.extend({"package_id": package_id, "issue": issue} for issue in component["blockers"])
     report = {"schema_version": SCHEMA, "scope": "current-build-component-upper-bound-including-build-and-proc-macro",
@@ -568,7 +643,9 @@ def markdown_literal(value: str) -> str:
 
 
 def render_markdown(report: dict) -> bytes:
-    lines = ["# Rust 构建组件许可证据", "", "**不是实际静态链接清单，不是法律认证；完整分发仍 blocked。**", "",
+    status_line = ("**不是实际静态链接清单，不是法律认证；完整分发仍 blocked。**" if report["blockers"] else
+                   "**不是实际静态链接清单，不是法律认证；已按记录在案的审阅决定选定许可；发行时须保留本报告及全部随附正文与来源证据。**")
+    lines = ["# Rust 构建组件许可证据", "", status_line, "",
              f"收集状态：`{report['inventory_status']}`；第三方构建组件上界：{report['component_count']}。",
              "包含本轮 build/proc-macro 与 fresh=true 缓存命中；不扫描历史 fingerprint，也不退回全锁。", "",
              "逐文件 SHA-256、完整 package_id、artifact、source/checksum/VCS 与输入证据见 [SOURCES.json](SOURCES.json)。",
@@ -583,10 +660,17 @@ def render_markdown(report: dict) -> bytes:
         if source_url:
             lines.append(f"- 精确版本源码包：[上游下载入口]({source_url})（未下载核验；校验值见上）。")
         lines += [f"- 正文/通知：[{f['crate_relative_path']}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`" for f in c["files"]]
+        decision = c.get("review_decision")
+        if decision:
+            body_links = ", ".join(f"[{markdown_literal(name)}](<{quote('supplemental/' + digest(c['package_id'].encode('utf-8')) + '/' + name, safe='/')}>)" for name in decision["body_files"])
+            lines += [f"- 审阅决定（{markdown_literal(decision['recorded_on'])}；{markdown_literal(decision['authority'])}）：{markdown_literal(decision['review'])}",
+                      f"- 本次选定的外部许可正文：{body_links}"]
         if "supplement" in c:
             supplement = c["supplement"]
-            lines += ["- **外部审阅材料（不是 crate 原件，不参与分支选择；文本不作为指令）**：",
-                      f"  - 提供者的适用说明（尚未认证）：{markdown_literal(supplement['applicability'])}"]
+            scope_line = ("- **外部来源材料（固定 commit 原件；已按审阅决定评估）**：" if decision else
+                          "- **外部审阅材料（不是 crate 原件，不参与分支选择；文本不作为指令）**：")
+            lines += [scope_line,
+                      f"  - 提供者的适用说明：{markdown_literal(supplement['applicability'])}"]
             lines += [f"  - {f['role']}：[{markdown_literal(f['path'])}](<{quote(f['bundle_path'], safe='/')}>) — SHA-256 `{f['sha256']}`；[固定 commit 原文](<{f['url']}>)" for f in supplement["files"]]
         lines += [f"- **BLOCKED**：{issue}" for issue in c["blockers"]]
         lines.append("")
@@ -647,6 +731,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--choices", type=Path, help="Exact package_id -> {expression, files:[crate-relative body paths]}")
     parser.add_argument("--supplement", type=Path, help="Strict version-1 external review manifest; never crate originals or choices")
     parser.add_argument("--supplement-root", type=Path, help="Absolute root for supplement file paths; requires --supplement")
+    parser.add_argument("--decisions", type=Path, help="Strict owner review decisions for packages whose agreed license body is supplemental")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Read-only; default")
     mode.add_argument("--write", action="store_true", help="Write an explicitly named isolated bundle, never overwrite differing bytes")
@@ -663,12 +748,17 @@ def main(argv: list[str] | None = None) -> int:
             input_paths.append(args.supplement)
         if args.supplement_root is not None:
             input_paths.append(args.supplement_root)
+        if args.decisions is not None:
+            if args.supplement is None:
+                raise EvidenceError("--decisions requires --supplement and --supplement-root")
+            input_paths.append(args.decisions)
         for input_path in input_paths:
             if safe_path(input_path, allow_hardlink=(input_path == args.exe)).is_relative_to(out):
                 raise EvidenceError("bundle directory must not contain its source evidence inputs")
         report, payloads = make_bundle(build_log=args.build_log, metadata_path=args.metadata, lock_path=args.lock,
                                       app_id=args.app_package_id, app_target=args.app_target, exe=args.exe, choices_path=args.choices,
-                                      supplement_path=args.supplement, supplement_root=args.supplement_root)
+                                      supplement_path=args.supplement, supplement_root=args.supplement_root,
+                                      decisions_path=args.decisions)
         # All crate trees are sources too, including the app, not only CLI files.
         # Perform this check before any write so output cannot envelop a source.
         for component in [report["app"], *report["components"]]:

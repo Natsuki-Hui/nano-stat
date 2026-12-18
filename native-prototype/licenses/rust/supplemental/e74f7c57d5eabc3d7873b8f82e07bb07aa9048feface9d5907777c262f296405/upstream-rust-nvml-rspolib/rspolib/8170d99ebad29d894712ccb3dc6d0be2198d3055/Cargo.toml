@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "rust",
+    "rust/testing",
+    "python",
+]
+resolver = "2"

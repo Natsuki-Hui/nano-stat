@@ -43,6 +43,8 @@ export const REQUIRED_PAYLOAD_FILES = [
   "licenses/net10-dependencies/originals/Mono-Repository-LICENSE-at-5.8.0.127.txt",
   "licenses/net10-dependencies/originals/runtime-MIT.txt",
   "licenses/net10-dependencies/originals/runtime-NOTICES.txt",
+  "licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt",
+  "licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json",
   "tools/PresentMon-LICENSE.txt", "tools/PresentMon-THIRD-PARTY.txt",
 ] as const;
 const TOOL_KEYS = ["rustc", "cargo", "bun", "dotnet", "powershell", "windowsSdk"] as const;

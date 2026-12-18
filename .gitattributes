@@ -20,3 +20,10 @@
 /native/app/lhm-bridge/lhm-bridge.csproj text eol=lf
 # Cached bridge license/source records are verified against exact byte hashes.
 /native-prototype/licenses/bridge-materials/** -text
+# Rust license bundle, clearance records and review decisions are pinned byte-for-byte.
+/native-prototype/licenses/rust/** -text
+/native-prototype/licenses/RELEASE-CLEARANCE.json text eol=lf
+/native-prototype/licenses/THIRD-PARTY-RUST.md text eol=lf
+/native-prototype/licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt text eol=lf
+/native-prototype/licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json -text
+/native-prototype/licenses/review-inputs/*.json -text

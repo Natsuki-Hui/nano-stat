@@ -1,0 +1,51 @@
+{
+  "schema": "nano-stat/release-license-clearance/v1",
+  "recorded_on": "2026-12-18",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
+  "scope": "Release-license closure for NanoStat 1.5.0 r137 x86_64-pc-windows-msvc, commit 5480e6e and current rebuilt executable",
+  "decision": "license-cleared",
+  "limitations": [
+    "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
+    "It does not waive or replace any third-party license; every shipped license/notice text and source link remains operative.",
+    "Runtime hardware, ETW and foreground GUI acceptance is outside this record; the About page retains the AboutSlint widget and the Slint Royalty-free 2.0 notice."
+  ],
+  "rust": {
+    "inventory": "rust/SOURCES.json",
+    "inventory_bytes": 1458221,
+    "inventory_sha256": "930CFA5ABE1B860257F162D2D847908B68F1D2CE0ACA5BF7269B0967C357DC33",
+    "component_count": 307,
+    "blockers": 0,
+    "choices": "rust/evidence/choices.json",
+    "choices_sha256": "67F513B7A2347A6C6EB020DBF1C32A459204B1381664EF983E460262C350C825",
+    "decisions": "rust/evidence/decisions.json",
+    "decisions_sha256": "653CF23FCD189566D12834CFBD568809808E77301773E2B028E648E95ED51271",
+    "collector": "build-third-party-licenses.py",
+    "collector_sha256": "D7C7754225CAFC90BF1D24A445FFBC24A7165E9F04C42AE08E1D45B6ED363ACF",
+    "policy": "Prefer MIT; use Apache-2.0 where MIT is unavailable; preserve all AND obligations; preserve all upstream notices and fixed-commit source links."
+  },
+  "net10": {
+    "inventory_sha256": "67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618",
+    "decisions": "net10-dependencies/OWNER-REVIEW-DECISIONS.json",
+    "decisions_sha256": "26E5447FCD886DC53947A731898D52C2CAD1B8F03EA40CCD7365543D73BAE6CE",
+    "original_review_records": 29,
+    "accepted_records": 29,
+    "license_elections": {
+      "DiskInfoToolkit PCI/USB databases": "BSD-3-Clause, notice in licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt",
+      "Mono.Posix.NETStandard and helper assemblies": "MIT terms plus Mono PATENTS, repository LICENSE, Info-ZIP and third-party notices",
+      "PawnIO embedded modules": "LGPL-2.1 text and notices included in LibreHardwareMonitor-NOTICES.txt; binaries unmodified; source links preserved",
+      "remaining .NET 10 bridge packages": "Declared MIT/MPL-2.0 terms with pinned upstream originals and notices shipped"
+    }
+  },
+  "fonts_icons": {
+    "icon_source": "Lucide 0.563.0; see ../../docs/ICON-PROVENANCE.md and Lucide-LICENSE.txt",
+    "font_source": "NanoStat Sans Bold baseline; see ../../docs/FONT-BASELINE.md and FONT-ATTRIBUTION.txt / OFL-1.1.txt"
+  },
+  "slint": {
+    "license": "Slint Royalty-free 2.0",
+    "notice": "Slint-Royalty-free-2.0.md",
+    "about_slint": "included in the About page source"
+  },
+  "legacy_artifacts": {
+    "native/app/lhm-bridge.exe": "Historical local artifact, not included in the installer payload; the shipped bridge is built from the current .NET 10 bridge source tree with its notices."
+  }
+}

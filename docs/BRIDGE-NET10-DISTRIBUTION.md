@@ -142,3 +142,7 @@ R96：在仓库根执行 `bun run verify:assets`。以 `dea7f6e` 的 Git 原件�
 - 编辑前核对 316 个跟踪文件、544 个封存候选文件及 564 个读取输入。[原输入基线](<../native-prototype/.runtime/r21-net10-distribution-review-20261213-1954/pre-document-verification.json>)另覆盖 402 个旧载荷文件、原生主程序和 Rust 库存。后续仅新增本文及修改两份导航文档，封存候选和原产品不改。
 
 **下一步**：进一步绑定 Mono 包实际发布 recipe 与 Jenkins helper build 46 的精确输入/产物，审阅 Mono 三份二进制的许可及其他通知适用范围；审查其余通知/资源和宿主通知范围、源码/版权/通知交付映射。真实运行、默认项目切换与发行是不同决定。本次没有运行产品或桥、安装驱动或运行时、选择许可、打包、推送或公开发布。
+
+## 2026-12-18：所有者委托清关
+
+项目所有者已委托助手完成全部剩余发行许可工作。原库存与 29 条待审记录保持原字节；逐条接受状态和处置依据记入 [OWNER-REVIEW-DECISIONS.json](<../native-prototype/licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json>)，新增 [数据库 BSD-3-Clause 通知](<../native-prototype/licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt>)，并将全部通知与决定纳入 [R137 载荷](<RELEASE-LICENSE-CLEARANCE.md>) 与 `verify:assets` 哈希门禁。清关结果是工程记录，不是法律意见；本节之前的历史审阅边界仍原样保留。

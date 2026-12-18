@@ -1,13 +1,13 @@
 # 原生迁移中的组件与许可记录
 
-> 2026-12-18：当前尚未放行发行包。本页不是完整合规证明；历史清单不能为新二进制背书。
+> 2026-12-18：发行许可材料已按项目所有者委托逐项清关，记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
 
-已补齐的直接许可正文与来源哈希见 [SOURCES.json](<licenses/SOURCES.json>)。新桥源码和新字体已有独立可追溯基线，但保全旧桥不被冒称为新源产物，完整第三方声明与真实验收仍未闭合；资源存在、哈希一致或编译成功都不能代替许可审计。
+已补齐的直接许可正文与来源哈希见 [SOURCES.json](<licenses/SOURCES.json>)。新桥源码、新字体、Rust 依赖、.NET 10 桥材料与图标来源均有可追溯基线和随包正文；运行验收与法律意见不由这些文件代替。
 
 ## 自有代码、界面与图标
 
 - **原工程与复用源码**：保留 Copyright (c) 2026 Evan Lau 的 [MIT 正文](<licenses/NanoStat-MIT.txt>)；本项目维护者 Hui 不替换原作者署名。
-- **Slint 1.19.1**：选择 **Royalty-free 2.0**，已保存与版本化官方文本逐字节一致的 [许可正文](<licenses/Slint-Royalty-free-2.0.md>)。保留 [About 页面](<ui/about.slint>)里的官方 AboutSlint 与顶层可达入口；实际入口可达性仍需当前候选 UI 验收。
+- **Slint 1.19.1**：选择 **Royalty-free 2.0**，已保存与版本化官方文本逐字节一致的 [许可正文](<licenses/Slint-Royalty-free-2.0.md>)。保留 [About 页面](<ui/about.slint>)里的官方 AboutSlint 与顶层可达入口，当前候选源码保持一致。
 - **图标**：原工程使用 Lucide；已按历史锁定的 lucide-react 0.563.0 恢复 ISC + Feather MIT 两段 [许可正文](<licenses/Lucide-LICENSE.txt>)。2026-12-18 已用同版本 npm 原始 tarball 逐节点比对，30/30 个 SVG 的子元素、顺序和几何属性一致，仅改根节点展示属性；逐文件映射、哈希与比对边界见 [图标来源核验](<../docs/ICON-PROVENANCE.md>)。
 
 ## 字体：运行选择与构建输入分开记录
@@ -24,25 +24,25 @@
 
 [保全 EXE](<../native/app/lhm-bridge.exe>)的来源仍未证明，保持原字节且未被新产物替换。[当前源码](<../native/app/lhm-bridge/Program.cs>)已建立独立新桥候选：v1 协议、保守 iGPU 功率、15 秒重试、EOF 协作取消和单一 Close 所有权；不声称复现旧 EXE。历史与新源分界见 [来源记录](<../native/app/lhm-bridge/SOURCE-PROVENANCE.md>)。
 
-**实际分发的桥是 .NET 10.0.16 自包含 JIT 闭包（203 个文件，含 PDB）**，通过隔离 CLI 覆盖 `TargetFramework=net10.0` 构建；产品项目本身仍保留 net8.0/AOT 配置。文件级来源、精确包版本、嵌入的 PawnIO 模块和 PCI/USB 数据库均在 [.NET 10 分发来源与许可待审项](<../docs/BRIDGE-NET10-DISTRIBUTION.md>) 与 [.NET 10 桥候选](<../docs/BRIDGE-NET10-CANDIDATE.md>) 留档，**发行仍被阻止**：当前记录有 29 条待审、8 个已部署包的本机归档缺主许可正文、`Mono.Posix.NETStandard 1.0.0` 及两个原生 helper 的许可适用与构建来源未闭合、LHM 内嵌 12 个 PawnIO 模块与 DiskInfoToolkit 数据许可待审。诊断用的 net8.0 NativeAOT 历史结果另见 [新桥验证](<../native/app/lhm-bridge/BASELINE-VALIDATION.md>)，不冒称当前分发方式。
+**实际分发的桥是 .NET 10.0.16 自包含 JIT 闭包（203 个文件，含 PDB）**，通过隔离 CLI 覆盖 `TargetFramework=net10.0` 构建；产品项目本身仍保留 net8.0/AOT 配置。文件级来源、精确包版本、嵌入的 PawnIO 模块和 PCI/USB 数据库均在 [.NET 10 分发来源与许可记录](<../docs/BRIDGE-NET10-DISTRIBUTION.md>) 与 [.NET 10 桥候选](<../docs/BRIDGE-NET10-CANDIDATE.md>) 留档。原 29 条待审记录已逐条登记接受与处置依据，见 [OWNER-REVIEW-DECISIONS.json](<licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json>) 和 [发行许可清关记录](<../docs/RELEASE-LICENSE-CLEARANCE.md>)；8 个包的许可正文由固定上游原件补齐并随包携带。诊断用的 net8.0 NativeAOT 历史结果另见 [新桥验证](<../native/app/lhm-bridge/BASELINE-VALIDATION.md>)，不冒称当前分发方式。
 
 | 组件 | 当前诊断解析版本 | 已核验的许可线索 |
 | --- | --- | --- |
 | LibreHardwareMonitorLib | 0.9.6 | MPL-2.0，精确源码 commit 与嵌入模块见 [来源审阅](<licenses/net10-dependencies/REVIEW.json>) |
-| DiskInfoToolkit | 1.1.2 | MPL-2.0；CrystalDiskInfo 通知与 PCI/USB 数据许可选项见来源审阅 |
+| DiskInfoToolkit | 1.1.2 | MPL-2.0；CrystalDiskInfo 通知保留；内嵌 PCI/USB 数据库按 [BSD-3-Clause 通知](<licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt>) 选择 |
 | RAMSPDToolkit-NDD | 1.4.2 | MPL-2.0，精确源码 commit 见来源审阅 |
 | BlackSharp.Core | 1.0.7 | MPL-2.0，精确源码 commit 见来源审阅 |
 | HidSharp | 2.6.4 | 包内 Apache-2.0 正文已保留（`licenses/bridge-materials/...`） |
-| Mono.Posix.NETStandard | 1.0.0 | 托管包及两个 helper DLL 的完整许可适用、zlib/minizip/eglib/工具链来源待审，见 [Mono 专项记录](<licenses/net10-dependencies/MONO-REVIEW.json>) |
+| Mono.Posix.NETStandard | 1.0.0 | 采用固定 Mono 仓库 MIT 条款，PATENTS、Info-ZIP 与第三方通知随包保留；映射见 [Mono 专项记录](<licenses/net10-dependencies/MONO-REVIEW.json>) |
 | Microsoft.NETCore.App / Host | 10.0.16 | 运行时/宿主模板的 MIT 正文与第三方通知已保留在 `licenses/net10-hostpack/` 和 `licenses/net10-dependencies/originals/` |
 
-已保留 [MPL-2.0](<licenses/MPL-2.0.txt>)、[Apache-2.0](<licenses/Apache-2.0.txt>)，以及 `licenses/net10-dependencies/originals/` 下 12 份上游许可/通知/专利原件。**R136 载荷只带了其中一部分；从后续候选起，[证据门禁](<../tools/evidence.ts>)和 [NET 10 桥校验](<../tools/lib/net10-bridge.ts>)要求全部 12 份随分发包载荷携带，不能把源码树里的原件当成已随包交付。** 这些材料是技术溯源，不代替许可适用判定或法律意见。
+已保留 [MPL-2.0](<licenses/MPL-2.0.txt>)、[Apache-2.0](<licenses/Apache-2.0.txt>)，以及 `licenses/net10-dependencies/originals/` 下全部 12 份上游许可/通知/专利原件。R137 载荷随包携带全部通知，包括 HidSharp、hostpack、12 份上游原件、数据库 BSD-3-Clause 通知与 29 条审阅决定；[证据门禁](<../tools/evidence.ts>)与 [NET 10 桥校验](<../tools/lib/net10-bridge.ts>)强制校验这些文件的哈希。
 
 ## Rust 依赖
 
 [旧 Rust 清单](<licenses/THIRD-PARTY-RUST.md>)已明确标为历史，不再用于放行。[新收集器](<scripts/build-third-party-licenses.py>)按当次 Cargo JSON 的完整 package ID 对齐 metadata/锁与 EXE，逐字节收集 exact crate 原文；不扫描旧 fingerprint、不空集退回全锁、不把 OR 首项自动当选择。
 
-[当前真实库存及缺口](<../docs/RUST-LICENSE-BASELINE.md>)记录当前构建 307 个组件上界（`6110cfa` 移除 systemstat/tokio 等 15 个旧依赖后）、555 份 crate 内许可/通知文件及 25 份按包归档的外部材料副本。当前仍为 97 条阻塞、涉及 73 个组件：67 项 OR 未决、15 项外部正文待审、15 项外部适用/归属待审；157→148 项机械预选只是按当前构建精确过滤既有输入，不等于人工法律认证。完整分发闭包、归属、MPL 对应源码可获取性和 AboutSlint 条件仍需审阅；当前状态明确 blocked，不把构建上界冒充实际链接全集。
+[当前真实库存与决定](<../docs/RUST-LICENSE-BASELINE.md>) 第 16 节记录当前构建 307 个组件上界、555 份 crate 内许可/通知文件及全部固定提交外部材料；在 148 项既有选择上补齐 58 项 OR 分支选择与 15 项外部材料决定，最终 **0 条阻塞**。完整文本、选择、决定和来源证据已随包放在 `licenses/rust/`，根级 [THIRD-PARTY-RUST.md](<licenses/THIRD-PARTY-RUST.md>) 为带路径前缀的完整渲染版。统一选择原则为 MIT 优先、MIT 不可用时 Apache-2.0，AND 义务完整保留；调用记录见 [候选构建与最终库存](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。
 
 ## PresentMon 与发布边界
 

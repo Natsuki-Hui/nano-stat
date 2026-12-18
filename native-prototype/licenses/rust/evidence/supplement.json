@@ -1,0 +1,855 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit@0.25.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+      "crate_manifest_sha256": "817d785419c84b99c1b8a09f015aa9420bdd22d2fcb03fd4c1c55cbc1c2203c9",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml",
+          "sha256": "2e73c86d320ac6a3e8555f69154c6fff34726326f43ad06e817a967a60e4f9b6",
+          "bytes": 955,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "bytes": 1559,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs",
+          "sha256": "3014e8b9d23833a52dfb9ef8a69b8f4aebeb8ae431d7571b351e682aa73080ea",
+          "bytes": 129395,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs",
+          "sha256": "2f2c37da6a856f1463c593bd2c01d07f237951556c3f72594cb05a2561afa7ed",
+          "bytes": 22258,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/geometry.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_consumer@0.39.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3",
+      "crate_manifest_sha256": "7a8297611aab122de16bdd8973c0136500cb8d60712dcea99848a1f8e66fb622",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml",
+          "sha256": "2fb18bc8ba2c6edb3a710c9ce43b6e5d2e12bb5fa5de6a4932adbf3981f89fd2",
+          "bytes": 436,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs",
+          "sha256": "3791dbc253d60a2c5dc7020b6f49e483d3ea3f7d8ff4244966e1bd9c08270581",
+          "bytes": 7373,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit_consumer/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_windows@0.35.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc",
+      "crate_manifest_sha256": "9df48670f86b447e03d6864e8058c64a1ec002bf8c94b8552e0135b2502896c8",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "workspace-license-inheritance-and-explicit-header-file-references. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml",
+          "sha256": "685a7ac3cc66cece284777f2fd18b3b56c77e1fb1e04a24f293f837968318fe7",
+          "bytes": 1204,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "bytes": 1023,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs",
+          "sha256": "8a6f20ed5354c9834d88a59091c764f65aa31359f81c57386fe06e9d806e9396",
+          "bytes": 501,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/windows/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#accesskit_winit@0.34.2",
+      "declared_license": "Apache-2.0",
+      "lock_checksum": "cd4ab4437b520ff03088fbe48676a11e7d44a929535e64b31432c1073e48dbcc",
+      "crate_manifest_sha256": "7d7be511303e5fb315580dacc1722996726b0721fd2be3b43bbdc2ecc82f7b68",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "applicability": "direct-Apache-only-declaration-and-explicit-header-file-reference. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml",
+          "sha256": "9c7bc570fe076f2ac35e3f6aec93556537135b9d39bfa9ed957a4e71b611ddaa",
+          "bytes": 1908,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml",
+          "sha256": "3e8dd1ed693686952b9a392d9e42534b07c9bc9c64f9158e6823aff899a7fb6b",
+          "bytes": 741,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs",
+          "sha256": "46f5c0812702f09043537dd4e51a19f2d47c385b58d684c91e585df7a21cac88",
+          "bytes": 9684,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#clipboard-win@5.4.3",
+      "declared_license": "BSL-1.0",
+      "lock_checksum": "052af7878466feccda12ba7a6a67d019d712f296809559b47c12c8cc196d3a9a",
+      "crate_manifest_sha256": "ef88587744dfd8b37d2ec1e7112b70ccb7d3a3504e18264dfb2384b8fce10ce0",
+      "upstream_commit": "ed27008ae5d1f10cfbb266de039f0fb35fd05a56",
+      "applicability": "crate-at-repository-root-direct-declaration-no-parent-inheritance. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml",
+          "sha256": "e805923f16aa563f35e0d9999527d20224cbb5dceb82dd0bc8f0401771e512e4",
+          "bytes": 904,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE",
+          "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+          "bytes": 1338,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#taffy@0.15.1",
+      "declared_license": "MIT",
+      "lock_checksum": "31f7bd2d97198df05186f93a3a3c306845f40e8b3c22bf9279cdd7e5cf5fea7d",
+      "crate_manifest_sha256": "c91cd472afe6bc2f93e99bd51cc461b59af11e1b7a618e6c401a3eafe4955747",
+      "upstream_commit": "0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a",
+      "applicability": "crate-at-repository-root-direct-declaration-no-parent-inheritance. Fixed-commit candidate only; preserve original headers and embedded notices; full scope/attribution/distribution review remains required. No OR choice is made.",
+      "files": [
+        {
+          "path": "upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml",
+          "sha256": "25c5112cdcd103b40b44a622edb12335991d5b110056be2f8a6d5680f66a3455",
+          "bytes": 4192,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE",
+          "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+          "bytes": 1100,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
+      "declared_license": "Apache-2.0",
+      "lock_checksum": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
+      "crate_manifest_sha256": "f586015aa2816b3c34d89f5e6a6539172efcd7f3ed055a0fab433ea83e2a0f0f",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "applicability": "Fixed root Apache-2.0 text and exact manifest/source/README/generator evidence only. README's floating root-license badge is association evidence, not entire-crate authorization. Apache appendix placeholders are not actual attribution. XML/ANGLE/WebGL and generated-output copyright/license scope is not approved; this bundle omits different-commit submodule material and the Git tree API response, retained separately in RUST-GL-LYON-MATERIALS.md. Actual generation/link inclusion and full attribution remain unknown. No OR choice or distribution approval.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "bytes": 11358,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
+          "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
+          "bytes": 333,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
+          "sha256": "4daaaac088657de6c5b6223ca9f890b8b5621f073068c65c0d759b0625d36280",
+          "bytes": 732,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
+          "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db",
+          "bytes": 2432,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
+          "sha256": "52d8fee4681c879f2c964fd30e3faf0c907e8bf676eab7b44beab5c5bbd5c284",
+          "bytes": 5200,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
+          "sha256": "84eed5c113b322e5267b2b130987e6bb726b4e7c38ce50292cd6cc57b8e06994",
+          "bytes": 5280,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
+          "sha256": "100a1da965bf11eaa9fad48a06c7856b60f48363a4a707e34ba97938bedae0b8",
+          "bytes": 3754,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
+      "declared_license": "Apache-2.0",
+      "lock_checksum": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
+      "crate_manifest_sha256": "490cb629224597d30ed4f13789d4cfd0d94ffd84ac95472fa308e724245a54af",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "applicability": "Fixed root Apache-2.0 candidate and exact manifest/lib/build/README/gitmodule evidence only. Root text does not replace embedded XML/IDL, ANGLE BSD or WebGL extension notices. Apache appendix placeholders are not actual attribution. Ten submodule originals are omitted because their commits differ from this package's upstream_commit. The Git tree response refers to the same package commit, but its GitHub API URL with query is outside version 1's fixed raw-URL allowlist. All eleven originals remain in the separate source-material archive and RUST-GL-LYON-MATERIALS.md. Their omission is not an exemption. No full embedded/generated scope, legal or distribution approval.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "bytes": 11358,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
+          "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
+          "bytes": 333,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
+          "sha256": "4a1ac66b226935a2ce69cca4c1c56be36cea83a5da382514db5ea967568e3ca9",
+          "bytes": 944,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
+          "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673",
+          "bytes": 2635,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
+          "sha256": "45772358ebfb8a7554056ce7faab27c3dc73d881ba4be66891d39e4830657877",
+          "bytes": 1374,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs",
+          "sha256": "88b55daa5f6f0c90e1ab906c08b74834671316bdadc88d7cc25adfa19fc57e62",
+          "bytes": 2596,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules",
+          "sha256": "6024f0df9ac9609199b69ec9bbaf3e37a73f93f306336b6ab832f63a1df4288b",
+          "bytes": 455,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "f3a6b9d4e8b48acd531fbf1241ad9b270df6e60b6b92bdea1469f4f40899d805",
+      "crate_manifest_sha256": "a3ee89366065fbd929e155f98420210f3ef8abb4e8c690a21c0718afc7c6b3c0",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "applicability": "Fixed workspace MIT candidate, short Apache notice and exact manifest/source/root README evidence only. LICENSE-APACHE is a short notice, not the complete Apache body; classified as notice. Root README mentions MPL but that does not add a branch to this exact crate's MIT OR Apache-2.0 declaration. Entire-crate applicability, attribution and embedded/ported-code obligations require review; no OR branch is chosen and no distribution is approved.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "bytes": 1080,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "bytes": 554,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+          "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+          "bytes": 4459,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+          "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+          "bytes": 457,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/Cargo.toml",
+          "sha256": "9d1b1e0fc515c1e53a1d604252c6a45f62666ba769c87485b90b22a27ce8ce1d",
+          "bytes": 845,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs",
+          "sha256": "752ee316c0b45a3ccd0fd4d839ee01705b77d4a5ba229390e610513f798dd9c1",
+          "bytes": 701,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "d82dd26aa4dc0b5b70b9115de59824842bcb43cf4a28e1b1e6d0ad148c93f93e",
+      "crate_manifest_sha256": "c4ad1fab0b0e6a64cad01ee392a2ca41bf1bc89e6895ef12b79d8452ed9f2522",
+      "upstream_commit": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "applicability": "Fixed workspace MIT candidate, short Apache notice and exact manifest/source/root README evidence only. LICENSE-APACHE is a short notice, not the complete Apache body; classified as notice. Root README mentions MPL but that does not add a branch to this exact crate's MIT OR Apache-2.0 declaration. Entire-crate applicability, attribution and embedded/ported-code obligations require review; no OR branch is chosen and no distribution is approved. Three retained source files identify Numerical Recipes/caffeineowl/Raph Levien, Paper.js and kurbo port/derivation leads. External authorship, permissions and full source equivalence remain unknown; these files are evidence, not extra license bodies or infringement findings.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "bytes": 1080,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "bytes": 554,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md",
+          "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+          "bytes": 4459,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml",
+          "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+          "bytes": 457,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/Cargo.toml",
+          "sha256": "7312cd6146fe6a06dbbb854078e5899fd0ed543f119727faf658057d65cc89b5",
+          "bytes": 883,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs",
+          "sha256": "864bb699e6c303724518c79d9054ac74b137a7dbf698b052662f802c6d9b83f5",
+          "bytes": 13894,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier.rs",
+          "sha256": "f50bdc8cea3ffc124d471d3a75bdf20b0e0ab134ecc9ce870831927fcb643749",
+          "bytes": 69305,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier_intersections.rs",
+          "sha256": "5a983d44253e92489c5e092e3ca2e66a23ed7127aab296d5cd78d534be2368ba",
+          "bytes": 45781,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/cubic_bezier_intersections.rs"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/quadratic_bezier.rs",
+          "sha256": "c85ccfba60a45c1456642d0621c4b74f02c199528e53087853fb6bddfaa1a073",
+          "bytes": 48525,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom/src/quadratic_bezier.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "7755f08423275157ad1680aaecc9ccb7e0cc633da3240fea2d1522935cc15c72",
+      "crate_manifest_sha256": "3f7713f574c135a2db772e123a84afb0003f69b802e0427d88289ea6a9491562",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "applicability": "Fixed workspace MIT candidate, short Apache notice and exact manifest/source/root README evidence only. LICENSE-APACHE is a short notice, not the complete Apache body; classified as notice. Root README mentions MPL but that does not add a branch to this exact crate's MIT OR Apache-2.0 declaration. Entire-crate applicability, attribution and embedded/ported-code obligations require review; no OR branch is chosen and no distribution is approved.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "bytes": 1080,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "bytes": 554,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+          "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+          "bytes": 4459,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+          "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+          "bytes": 457,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/Cargo.toml",
+          "sha256": "39f0b6da7dc1c9ca5e133a470c3bc4a21971527812b34a94c3e76a22879d1ec2",
+          "bytes": 612,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs",
+          "sha256": "1ad771f9a8ca2a6f269df64ff769df1319cca59d1aa04bdba4cf71d8f1e3a382",
+          "bytes": 424,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e",
+      "crate_manifest_sha256": "f37569f37541593a26986d3fa5fa6d62a0a2ceb9793607bd88ec0a909bbc17ec",
+      "upstream_commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "applicability": "Fixed workspace MIT candidate, short Apache notice and exact manifest/source/root README evidence only. LICENSE-APACHE is a short notice, not the complete Apache body; classified as notice. Root README mentions MPL but that does not add a branch to this exact crate's MIT OR Apache-2.0 declaration. Entire-crate applicability, attribution and embedded/ported-code obligations require review; no OR branch is chosen and no distribution is approved.",
+      "files": [
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "bytes": 1080,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "bytes": 554,
+          "role": "notice",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md",
+          "sha256": "5b9b16b870382cb86343fda1338c91fb8cf150ee7cae0cf0872b6ff816b11d06",
+          "bytes": 4459,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/README.md"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml",
+          "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106",
+          "bytes": 457,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/Cargo.toml",
+          "sha256": "f32c18792650c570d5751f9a7b4748931aafa96b88c08565a9a5c23fa3bd73c5",
+          "bytes": 766,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs",
+          "sha256": "82b7348e3343de1a6cddd4b0f1f4e96cfaa118d77146921e6d6589abd790d02e",
+          "bytes": 14663,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper@0.10.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "0c9bff0aa1d48904a1385ea2a8b97576fbdcbc9a3cfccd0d31fe978e1c4038c5",
+      "crate_manifest_sha256": "6ccca9b59876d0b9ceb06783ef1af87e9e99bda245ba9a8ea504789a720324eb",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "applicability": "Exact direct MIT OR Apache-2.0 manifest and packaged root README bind candidate root bodies. NVIDIA documentation is explicitly copied in wrapper lib.rs. No OR choice; complete attribution, header/documentation obligations and distribution review remain required.",
+      "files": [
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT",
+          "sha256": "877160c91906b0f08812fb90ed34b77f2810f262ce66c745c0be3590e36f6953",
+          "bytes": 1067,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE",
+          "sha256": "e70785c8a3c78593f88a142d254d17dcbf00ded0a7c67e17dc5d9d0fe4d49f7a",
+          "bytes": 11355,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml",
+          "sha256": "278dbc1bd868be83e381da034eddaf59df180e0239351fdb96bf1673d91f649f",
+          "bytes": 74,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/README.md",
+          "sha256": "0e95a7e57235669c34c36b6227db1f6768763b1244ea24ccf468c05d9199d7ad",
+          "bytes": 4476,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/README.md"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml",
+          "sha256": "6611a6ab0b9e2dd8bb5b1e00c16cb9ae234af6f2ee138af917a5af8fc56ce471",
+          "bytes": 987,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs",
+          "sha256": "a140c87e6ac585d0736e2b68a52336ac81ea7076c3580e5e5f12a8dfe41a2fa1",
+          "bytes": 39114,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml",
+          "sha256": "f99ac2fcaf9309f0c7bf356943bd427f17307859ca9bfa4726275772e0a571b5",
+          "bytes": 577,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md",
+          "sha256": "95fb94487a26c2f5cda10b68d8f7991ea674e947d677f3b4dbc09501b4bd1fb1",
+          "bytes": 3250,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs",
+          "sha256": "4dafe10ddd05000e00c0128a3417da9197cd48ccf271e7cda91877b30e6c4683",
+          "bytes": 2843,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs",
+          "sha256": "375198efbce4c2caaeacd19dc69d2dd8bb7fcf1917cba3c68bdb1830b9c917ee",
+          "bytes": 332853,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh",
+          "sha256": "e3be407206337407679561532132d5cb5c70d44b843a1306615f5a432cd9db14",
+          "bytes": 2538,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h",
+          "sha256": "6e912f0a3c01a72b339b4f572f61b1af43c32d4feb58f4667892c91857e81710",
+          "bytes": 540550,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+          "sha256": "0af08b2c21e74cfdd304a225f3f0236efc1f6e0479137caf52f8234c2545d769",
+          "bytes": 3242,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper-sys@0.8.0",
+      "declared_license": "MIT OR Apache-2.0",
+      "lock_checksum": "698d45156f28781a4e79652b6ebe2eaa0589057d588d3aec1333f6466f13fcb5",
+      "crate_manifest_sha256": "004ede8e0309626228be2c7cd934f87249aef9d74dc82ff439313d2394fb340e",
+      "upstream_commit": "940354559b6131b23734a97050c929483c9b4ad0",
+      "applicability": "Exact direct MIT OR Apache-2.0 manifest and same-commit root body candidates; sys README relative license links do not establish complete root scope. NVML header is excluded from crate but generated bindings/changelog/script retain provenance evidence. No OR choice; NVIDIA and complete attribution obligations remain required.",
+      "files": [
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT",
+          "sha256": "877160c91906b0f08812fb90ed34b77f2810f262ce66c745c0be3590e36f6953",
+          "bytes": 1067,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE",
+          "sha256": "e70785c8a3c78593f88a142d254d17dcbf00ded0a7c67e17dc5d9d0fe4d49f7a",
+          "bytes": 11355,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-APACHE"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml",
+          "sha256": "278dbc1bd868be83e381da034eddaf59df180e0239351fdb96bf1673d91f649f",
+          "bytes": 74,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/README.md",
+          "sha256": "0e95a7e57235669c34c36b6227db1f6768763b1244ea24ccf468c05d9199d7ad",
+          "bytes": 4476,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/README.md"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml",
+          "sha256": "6611a6ab0b9e2dd8bb5b1e00c16cb9ae234af6f2ee138af917a5af8fc56ce471",
+          "bytes": 987,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs",
+          "sha256": "a140c87e6ac585d0736e2b68a52336ac81ea7076c3580e5e5f12a8dfe41a2fa1",
+          "bytes": 39114,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml",
+          "sha256": "f99ac2fcaf9309f0c7bf356943bd427f17307859ca9bfa4726275772e0a571b5",
+          "bytes": 577,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md",
+          "sha256": "95fb94487a26c2f5cda10b68d8f7991ea674e947d677f3b4dbc09501b4bd1fb1",
+          "bytes": 3250,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/README.md"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs",
+          "sha256": "4dafe10ddd05000e00c0128a3417da9197cd48ccf271e7cda91877b30e6c4683",
+          "bytes": 2843,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs",
+          "sha256": "375198efbce4c2caaeacd19dc69d2dd8bb7fcf1917cba3c68bdb1830b9c917ee",
+          "bytes": 332853,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/src/bindings.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh",
+          "sha256": "e3be407206337407679561532132d5cb5c70d44b843a1306615f5a432cd9db14",
+          "bytes": 2538,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/gen_bindings.sh"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h",
+          "sha256": "6e912f0a3c01a72b339b4f572f61b1af43c32d4feb58f4667892c91857e81710",
+          "bytes": 540550,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/nvml.h"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md",
+          "sha256": "0af08b2c21e74cfdd304a225f3f0236efc1f6e0479137caf52f8234c2545d769",
+          "bytes": 3242,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/rust-nvml/nvml-wrapper/940354559b6131b23734a97050c929483c9b4ad0/nvml-wrapper-sys/CHANGELOG.md"
+        }
+      ]
+    },
+    {
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rspolib@0.1.2",
+      "declared_license": "MIT",
+      "lock_checksum": "4fda9a7796aff63a7b1b39ccc93fffaaf65e20042984b4843041a49ca4677535",
+      "crate_manifest_sha256": "d88570bb2dc60c92c68eb7ac5987f52a60d613bad9ec1c2c67010b5b492b34d7",
+      "upstream_commit": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "applicability": "Exact package VCS commit/path, direct MIT manifest and same-commit unrestricted root MIT body are strongly associated; absence of workspace inheritance fields does not defeat a direct license declaration. Polib port and Django-marked test data require separate source/attribution review. No legal or distribution certification.",
+      "files": [
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE",
+          "sha256": "4fe9b5fce8fd028261959d039d19ef66182be088ab48ffa97dbeaef7b35e39c3",
+          "bytes": 1085,
+          "role": "license",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/Cargo.toml",
+          "sha256": "530e461673d2a8331d1f28d09a81d38906700ac301a8e54b932eb39191ba8cd0",
+          "bytes": 87,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/README.md",
+          "sha256": "9c28a9247a919984f63ba97f68ded3089943d5495f3dc6277778f0b4cd3ed624",
+          "bytes": 1357,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/README.md"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/Cargo.toml",
+          "sha256": "1b100c18b4b00dcc70b0db703a5ce1f9e4789c4b4da5e5068ed2da62bca241ba",
+          "bytes": 596,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/Cargo.toml"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/lib.rs",
+          "sha256": "2338772b1438481eb051a1f242f9d12599074373584a118308867d3d0f73d32b",
+          "bytes": 3442,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/lib.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/poparser.rs",
+          "sha256": "37c894c2a6adc773ac35bcd065122fadc2bd12af45ca6101210403eac5a93abc",
+          "bytes": 60220,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/poparser.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs",
+          "sha256": "951b65e20eaef3648606e6ed4d91afa84d7615f1796590853616822db77742b6",
+          "bytes": 20045,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/src/file/mofile.rs"
+        },
+        {
+          "path": "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po",
+          "sha256": "90db458a476a8a281db32c5580454408bbc55541dd3811ce20fa819a766aba9b",
+          "bytes": 2394,
+          "role": "evidence",
+          "url": "https://raw.githubusercontent.com/mondeja/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust/tests-data/all.po"
+        }
+      ]
+    }
+  ]
+}
