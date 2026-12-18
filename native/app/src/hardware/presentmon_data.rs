@@ -98,8 +98,10 @@ impl CsvHeader {
         }
         let source = optional_u32(&fields, self.source)?;
         let layer = optional_u32(&fields, self.layer)?;
-        let present_id = optional_u64(&fields, self.present_id)?;
-        let key = tracking_key(swap_chain, source, layer, present_id)?;
+        // PresentId 只校验格式：Vulkan 经 GPU GDI 合成路径会出现 SwapChainAddress=0 且 PresentId=0，
+        // 此时显示面仍由明确的 VidPnSourceId/LayerIndex 确定。
+        let _present_id = optional_u64(&fields, self.present_id)?;
+        let key = tracking_key(swap_chain, source, layer)?;
         if let Some(column) = self.dropped {
             // 默认协议无 Dropped 列；如扩展协议提供，必须明确是未丢帧。
             if field(column).trim() != "0" {
@@ -124,7 +126,6 @@ impl CsvHeader {
         Some(DisplaySample {
             pid,
             key,
-            present_id,
             swap_chain,
             present_qpc,
             display_qpc,
@@ -147,7 +148,6 @@ pub(super) enum TrackingKey {
 pub(super) struct DisplaySample {
     pub(super) pid: u32,
     pub(super) key: TrackingKey,
-    pub(super) present_id: Option<u64>,
     pub(super) swap_chain: u64,
     pub(super) present_qpc: u64,
     pub(super) display_qpc: u64,
@@ -161,7 +161,8 @@ pub(super) struct DisplaySample {
 pub(super) struct DisplaySnapshot {
     pub(super) pid: u32,
     pub(super) swap_chain: Option<u64>,
-    /// 零交换链地址仅有 source/layer/PresentId 时降级为 surface，不声称主交换链。
+    /// 零交换链地址仅有 source/layer 时降级为显示面（Vulkan 的 GPU GDI 合成路径没有 PresentId），
+    /// 不声称主交换链。
     pub(super) display_surface: Option<(u32, u32)>,
     pub(super) metrics: FrameMetrics,
     pub(super) generated_type: Option<&'static str>,
@@ -252,12 +253,7 @@ impl DisplayTracker {
     pub(super) fn ingest(&mut self, sample: DisplaySample, now_qpc: u64) -> bool {
         if self.pid == 0
             || sample.pid != self.pid
-            || tracking_key(
-                sample.swap_chain,
-                sample.source,
-                sample.layer,
-                sample.present_id,
-            ) != Some(sample.key)
+            || tracking_key(sample.swap_chain, sample.source, sample.layer) != Some(sample.key)
             || sample.present_qpc == 0
             || sample.present_qpc > sample.display_qpc
             || !sample.display_time_abs_ms.is_finite()
@@ -416,23 +412,16 @@ impl DisplayTracker {
     }
 }
 
-fn tracking_key(
-    swap_chain: u64,
-    source: Option<u32>,
-    layer: Option<u32>,
-    present_id: Option<u64>,
-) -> Option<TrackingKey> {
+fn tracking_key(swap_chain: u64, source: Option<u32>, layer: Option<u32>) -> Option<TrackingKey> {
     if swap_chain != 0 {
         return Some(TrackingKey::SwapChain(swap_chain));
     }
-    // 不用零地址兜底全局桶：每行必须同时具有明确显示 source/layer 和非零 present ID。
-    if present_id.is_some_and(|value| value != 0) {
-        return Some(TrackingKey::Surface {
-            source: source?,
-            layer: layer?,
-        });
-    }
-    None
+    // 不用零地址兜底全局桶：无交换链地址时必须由明确的 VidPnSourceId/LayerIndex 定位显示面。
+    // Vulkan 的 Composed: Copy with GPU GDI 路径通常是 SwapChainAddress=0、PresentId=0。
+    Some(TrackingKey::Surface {
+        source: source?,
+        layer: layer?,
+    })
 }
 
 fn optional_u64(fields: &[impl AsRef<str>], column: Option<usize>) -> Option<Option<u64>> {
@@ -533,7 +522,6 @@ mod tests {
         DisplaySample {
             pid: PID,
             key: TrackingKey::SwapChain(chain),
-            present_id: None,
             swap_chain: chain,
             present_qpc: qpc - 1_000,
             display_qpc: qpc,
@@ -1041,15 +1029,22 @@ mod tests {
     }
 
     #[test]
-    fn zero_chain_requires_explicit_surface_and_nonzero_present_id() {
+    fn zero_chain_requires_explicit_surface_and_valid_present_id_format() {
         let header = CsvHeader::parse(&format!(
             "{SIMPLE_HEADER},VidPnSourceId,LayerIndex,PresentId"
         ))
         .unwrap();
-        for suffix in ["0,1,0", "NA,1,9", "0,NA,9", "0,1,NA", "0,1,wrong"] {
+        for suffix in ["NA,1,9", "0,NA,9", "NA,NA,9", "0,1,wrong"] {
             assert!(header
                 .parse_row(&format!("a,42,0,1000000,1,100,Application,{suffix}"), FREQ)
                 .is_none());
+        }
+        for suffix in ["0,1,9", "0,1,0", "0,1,NA", "0,0,0"] {
+            let result = header
+                .parse_row(&format!("a,42,0,1000000,1,100,Application,{suffix}"), FREQ)
+                .unwrap();
+            assert!(matches!(result.key, TrackingKey::Surface { .. }));
+            assert_eq!(result.swap_chain, 0);
         }
         let result = header
             .parse_row("a,42,0,1000000,1,100,Application,0,1,9", FREQ)
@@ -1061,8 +1056,6 @@ mod tests {
                 layer: 1
             }
         );
-        assert_eq!(result.swap_chain, 0);
-        assert_eq!(result.present_id, Some(9));
         let mut forged = result;
         forged.key = TrackingKey::SwapChain(1);
         assert!(!DisplayTracker::new(PID, FREQ).ingest(forged, result.display_qpc));
@@ -1134,7 +1127,6 @@ mod tests {
             display_qpc: previous.display_qpc + 1_000_000,
             present_qpc: previous.display_qpc,
             display_time_abs_ms: previous.display_time_abs_ms + 100.0,
-            present_id: Some(2410),
             ..previous
         };
         assert!(tracker.ingest(extra, extra.display_qpc + 1_000_000));
@@ -1142,6 +1134,43 @@ mod tests {
         assert_eq!(snapshot.swap_chain, None);
         assert_eq!(snapshot.display_surface, Some((0, 2)));
         assert!(snapshot.metrics.fps.is_some());
+    }
+
+    #[test]
+    /// 真实 Longshot（Vulkan，经 RTX Encore）抓包：SwapChainAddress=0、PresentId=0，
+    /// 只由 VidPnSourceId/LayerIndex 明确给出显示面；这类行此前被全部丢弃导致没有 FPS。
+    fn actual_longshot_vulkan_gpu_gdi_rows_track_surface_without_present_id() {
+        let header = CsvHeader::parse(
+            "Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,VidPnSourceId,LayerIndex,AllowsTearing,PresentMode,FrameType,TimeInQPC,MsBetweenSimulationStart,MsBetweenPresents,MsBetweenDisplayChange,MsInPresentAPI,MsRenderPresentLatency,MsUntilDisplayed,CPUStartQPC,MsBetweenAppStart,MsCPUBusy,MsCPUWait,MsAnimationError,AnimationTime,MsFlipDelay,MsInstrumentedLatency,DisplayTimeAbs,FrameId,PresentId,AppFrameId",
+        )
+        .unwrap();
+        let captured = "longshot-game.exe,19324,0x0,Other,-1,0,0,0,0,Composed: Copy with GPU GDI,Application,676690220634,NA,10.81330000000000,13.89060000000000,0.00000000000000,0.35360000000000,12.9276,676690112501,10.8133,10.8133,0.0000,NA,13.6565,NA,NA,37.3974,5,0,0";
+        const QPC_FREQ: u64 = 10_000_000;
+        let parsed = header.parse_row(captured, QPC_FREQ).unwrap();
+        assert_eq!(parsed.key, TrackingKey::Surface { source: 0, layer: 0 });
+        assert_eq!(parsed.swap_chain, 0);
+        assert_eq!(parsed.display_qpc, 676690220634 + 129_276);
+
+        // 连续显示面行必须能组成 FPS；零地址但缺 source/layer 的行仍被拒绝。
+        let mut tracker = DisplayTracker::new(19324, QPC_FREQ);
+        let row = |step: u64| {
+            format!(
+                "longshot-game.exe,19324,0x0,Other,-1,0,0,0,0,Composed: Copy with GPU GDI,Application,{},NA,10.0,10.0,0.0,0.5,5.0,0,10.0,10.0,0.0,NA,10.0,NA,NA,{:.4},1,0,0",
+                1_000_000 + step * 100_000,
+                100.0 + step as f64 * 10.0
+            )
+        };
+        for step in 0..8 {
+            let sample = header.parse_row(&row(step), QPC_FREQ).unwrap();
+            let display = sample.display_qpc;
+            assert!(tracker.ingest(sample, display));
+        }
+        let snapshot = tracker.snapshot(1_000_000 + 8 * 100_000);
+        assert_eq!(snapshot.swap_chain, None);
+        assert_eq!(snapshot.display_surface, Some((0, 0)));
+        close(snapshot.metrics.fps, 100.0);
+        close(snapshot.metrics.frame_time_ms, 10.0);
+        assert!(!snapshot.ambiguous);
     }
 
     #[test]

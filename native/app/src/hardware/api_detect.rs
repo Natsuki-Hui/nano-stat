@@ -12,22 +12,28 @@ use once_cell::sync::Lazy;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use windows_sys::Win32::Foundation::{
-    CloseHandle, GetLastError, ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE,
+    CloseHandle, GetLastError, ERROR_NO_MORE_FILES, FILETIME, HANDLE, INVALID_HANDLE_VALUE,
 };
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, MODULEENTRY32W, TH32CS_SNAPMODULE,
     TH32CS_SNAPMODULE32,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 use super::fps;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(3);
 const MAX_CONFIG_BYTES: u64 = 64 * 1024;
+const MAX_STATUS_BYTES: u64 = 128 * 1024;
+/// 仅在拿不到进程启动时间时用文件年龄兜底；模组只在状态变化时写文件，不能按年龄过期。
+const RTX_STATUS_MAX_AGE: Duration = Duration::from_secs(120);
+const RTX_STATUS_START_SLOP: Duration = Duration::from_secs(5);
+const RTX_STATUS_RELATIVE: &str = "rtx-encore-logs/rtx-encore-status.json";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct FgConfig {
@@ -52,6 +58,8 @@ struct InstallEvidence {
     deployment_candidates: Vec<&'static str>,
     config: FgConfig,
     config_source: Option<&'static str>,
+    /// 已知模组状态文件明确报告的当前活动 FG（如 Longshot 的 RTX Encore 模组）。
+    runtime_fg: Option<FgModule>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -87,6 +95,8 @@ impl FgModule {
 pub enum FgEvidence {
     /// 第三方模组配置明确写出的开关：只说明配置，不代表运行时已插帧。
     Config,
+    /// 已知模组状态文件明确报告当前活动的 FG（进程号匹配且状态新鲜）。
+    Runtime,
     /// 进程内已加载对应 FG 运行库：运行时证据。
     Module,
 }
@@ -207,13 +217,11 @@ fn ensure_full(
         }
         cache.snapshot.clone()
     };
-    let config = snapshot.install.map(|e| e.config).unwrap_or_default();
-    // 配置明确开启时以配置为准；仅有模块命中时给出更弱的运行时证据。
-    let evidence = match (config.enabled_type(), snapshot.fg_module) {
-        (Some(name), _) => module_from_label(name).map(|module| (module, FgEvidence::Config)),
-        (None, Some(module)) => Some((module, FgEvidence::Module)),
-        (None, None) => None,
-    };
+    let install = snapshot.install.as_ref();
+    let config = install.map(|e| e.config).unwrap_or_default();
+    let runtime_fg = install.and_then(|e| e.runtime_fg);
+    // 活动中的模组状态优先于游戏开关（模组可能接管原生 FG）；没有状态时再按配置/模块。
+    let evidence = choose_fg_evidence(runtime_fg, config, snapshot.fg_module);
     (
         select_api_with_renderer(runtime_hits(), snapshot.module_api, snapshot.renderer_api),
         config,
@@ -237,15 +245,21 @@ pub fn fg_enabled(pid: Option<u32>) -> Option<bool> {
 /// 返回 None 表示既无可读配置、也不在进程模块里见到任何 FG 运行库。
 pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
     let (_, config, evidence) = ensure_full(pid);
+    let (module, source) = evidence?;
     // 显式配置为关时不下沉到模块证据：用户关的就是关的。
-    if config.enabled == Some(false) && config.enabled_type().is_none() {
+    // 但已知模组状态明确报告活动中的 FG 时，实际接管优先于游戏原生开关。
+    if source != FgEvidence::Runtime
+        && config.enabled == Some(false)
+        && config.enabled_type().is_none()
+    {
         return None;
     }
-    evidence.map(|(module, source)| (module.label(), source))
+    Some((module.label(), source))
 }
 
-/// PresentMon 的逐帧标记优先；DLSS/FSR 等没有逐帧标签时，只接受明确开启的
-/// 已知配置（如绝区零的 dlssg_sm86.ini），不凭已加载 DLL 猜测，避免误报。
+/// PresentMon 的逐帧标记优先；没有逐帧标签时，接受明确开启的已知配置
+/// （如绝区零的 dlssg_sm86.ini）或进程号匹配且新鲜的活动模组状态，
+/// 仍不凭已加载 DLL 猜测，避免把预加载模块误报成正在使用的 FG。
 pub fn select_fg_type(
     displayed: Option<&str>,
     signal: Option<(&str, FgEvidence)>,
@@ -254,8 +268,24 @@ pub fn select_fg_type(
         return Some(label.to_string());
     }
     match signal {
-        Some((label, FgEvidence::Config)) => Some(label.to_string()),
+        Some((label, FgEvidence::Config | FgEvidence::Runtime)) => Some(label.to_string()),
         _ => None,
+    }
+}
+
+/// 依次选择运行时模组状态、明确开启配置、最后才是弱模块线索。
+fn choose_fg_evidence(
+    runtime_fg: Option<FgModule>,
+    config: FgConfig,
+    fg_module: Option<FgModule>,
+) -> Option<(FgModule, FgEvidence)> {
+    if let Some(module) = runtime_fg {
+        return Some((module, FgEvidence::Runtime));
+    }
+    match (config.enabled_type(), fg_module) {
+        (Some(name), _) => module_from_label(name).map(|module| (module, FgEvidence::Config)),
+        (None, Some(module)) => Some((module, FgEvidence::Module)),
+        (None, None) => None,
     }
 }
 
@@ -278,9 +308,10 @@ pub fn diag_channels(pid: u32) -> String {
     let hits = runtime_hits();
     let signal = fg_signal(Some(pid));
     format!(
-        "modules={:?} renderer_api={:?} fg_module={:?} fg_signal={:?} install_dir={:?} fg_config_source={:?} fg_config={:?} d3d12_hit={} d3d11_hit={} d3d9_hit={} present_hit={} api={:?} fg_semantics=configured_or_module_not_perframe",
+        "modules={:?} renderer_api={:?} fg_module={:?} fg_signal={:?} install_dir={:?} fg_config_source={:?} fg_config={:?} fg_runtime={:?} d3d12_hit={} d3d11_hit={} d3d9_hit={} present_hit={} api={:?} fg_semantics=displayed_or_runtime_or_config_not_preloaded",
         modules, renderer_api, fg_module, signal, dir.as_ref().map(|e| &e.deployment_candidates),
         dir.as_ref().and_then(|e| e.config_source), dir.as_ref().map(|e| e.config),
+        dir.as_ref().and_then(|e| e.runtime_fg),
         hits.d3d12, hits.d3d11, hits.d3d9, hits.present,
         select_api_with_renderer(hits, modules, renderer_api),
     )
@@ -396,17 +427,59 @@ fn scan_install_dir(pid: u32) -> Option<InstallEvidence> {
         let mut buf = [0u16; 1024];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+        let started = process_start_time(h);
         let _ = CloseHandle(h);
         if ok == 0 || len == 0 {
             return None;
         }
         let exe = String::from_utf16_lossy(&buf[..len as usize]);
-        Some(scan_dir_evidence(Path::new(&exe).parent()?))
+        Some(scan_dir_evidence(Path::new(&exe).parent()?, pid, started))
     }
 }
 
+/// 读取目标进程创建时间，用来拒绝上一次进程遗留的同 PID 状态文件。
+fn process_start_time(handle: HANDLE) -> Option<SystemTime> {
+    let mut creation = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let mut exit = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let mut kernel = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let mut user = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let ok = unsafe {
+        GetProcessTimes(
+            handle,
+            &mut creation,
+            &mut exit,
+            &mut kernel,
+            &mut user,
+        )
+    };
+    if ok == 0 {
+        return None;
+    }
+    let ticks = (u64::from(creation.dwHighDateTime) << 32) | u64::from(creation.dwLowDateTime);
+    // FILETIME 以 1601-01-01 起的 100ns 计数；换算为 SystemTime 时保留亚秒精度。
+    const EPOCH_DIFF_TICKS: u64 = 11_644_473_600 * 10_000_000;
+    let unix_ticks = ticks.checked_sub(EPOCH_DIFF_TICKS)?;
+    Some(
+        UNIX_EPOCH
+            + Duration::from_secs(unix_ticks / 10_000_000)
+            + Duration::from_nanos((unix_ticks % 10_000_000) * 100),
+    )
+}
+
 /// 分别收集部署候选及已知配置，不让文件枚举失败抹掉可读配置。
-fn scan_dir_evidence(dir: &Path) -> InstallEvidence {
+fn scan_dir_evidence(dir: &Path, pid: u32, started: Option<SystemTime>) -> InstallEvidence {
     let mut names = HashSet::new();
     // 目录枚举是独立的部署通道；枚举失败不能挡住已知配置路径的读取。
     if let Ok(entries) = std::fs::read_dir(dir) {
@@ -415,7 +488,9 @@ fn scan_dir_evidence(dir: &Path) -> InstallEvidence {
             names.insert(entry.file_name().to_string_lossy().to_lowercase());
         }
     }
-    install_evidence(&names, scan_parent_fg_config(dir))
+    let mut evidence = install_evidence(&names, scan_parent_fg_config(dir));
+    evidence.runtime_fg = read_rtx_encore_status(dir, pid, started, SystemTime::now());
+    evidence
 }
 
 /// 部署候选与配置互不补全；无配置保持未知，明确的 0 不会被 SDK 存在覆盖。
@@ -428,6 +503,66 @@ fn install_evidence(
         deployment_candidates: classify_install_dir(names),
         config,
         config_source: source,
+        runtime_fg: None,
+    }
+}
+
+/// 读取已知模组状态文件（仅目标 exe 目录下的固定小文件），校验 PID、活动状态与新鲜度。
+/// 模组只在状态变化时写文件，所以有进程启动时间时只要求文件不早于本次进程启动。
+fn read_rtx_encore_status(
+    dir: &Path,
+    pid: u32,
+    process_started: Option<SystemTime>,
+    now: SystemTime,
+) -> Option<FgModule> {
+    let path = dir.join(RTX_STATUS_RELATIVE);
+    let metadata = std::fs::metadata(&path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_STATUS_BYTES {
+        return None;
+    }
+    let modified = metadata.modified().ok()?;
+    match process_started {
+        Some(started) => {
+            if let Ok(older_than_start) = started.duration_since(modified) {
+                if older_than_start > RTX_STATUS_START_SLOP {
+                    return None;
+                }
+            }
+        }
+        None => {
+            let age = now.duration_since(modified).ok()?;
+            if age > RTX_STATUS_MAX_AGE {
+                return None;
+            }
+        }
+    }
+    let text = std::fs::read_to_string(&path).ok()?;
+    parse_rtx_encore_status(&text, pid)
+}
+
+/// 解析状态 JSON：只认当前 PID 且 `frameGeneration.state=active` 的明确 provider。
+/// waiting/off/其他 PID/未知 provider 均保持未知，不把等待中的原生 DLL 当实际 FG。
+fn parse_rtx_encore_status(text: &str, pid: u32) -> Option<FgModule> {
+    let json: serde_json::Value = serde_json::from_str(text).ok()?;
+    if json.get("state")?.as_str()? != "running" {
+        return None;
+    }
+    if json.pointer("/process/id")?.as_u64()? != u64::from(pid) {
+        return None;
+    }
+    let fg = json.get("frameGeneration")?;
+    if !fg
+        .get("state")?
+        .as_str()?
+        .eq_ignore_ascii_case("active")
+    {
+        return None;
+    }
+    match fg.get("provider")?.as_str()?.to_ascii_lowercase().as_str() {
+        "xefg" | "xess" | "xess-fg" => Some(FgModule::Xess),
+        "dlssg" | "dlss" => Some(FgModule::Dlss),
+        "fsr" | "fsrfg" | "fsr3" => Some(FgModule::Fsr),
+        _ => None,
     }
 }
 
@@ -872,6 +1007,108 @@ mod tests {
         assert_eq!(
             select_fg_type(None, Some(("DLSS FG", FgEvidence::Config))),
             Some("DLSS FG".into())
+        );
+        assert_eq!(
+            select_fg_type(None, Some(("XeSS FG", FgEvidence::Runtime))),
+            Some("XeSS FG".into())
+        );
+    }
+
+    #[test]
+    fn runtime_status_requires_matching_pid_running_and_active_provider() {
+        let active = r#"{"state":"running","process":{"id":42},"frameGeneration":{"state":"active","provider":"xefg"}}"#;
+        assert_eq!(parse_rtx_encore_status(active, 42), Some(FgModule::Xess));
+        assert_eq!(parse_rtx_encore_status(active, 43), None);
+        let waiting = active.replace("active", "waiting");
+        assert_eq!(parse_rtx_encore_status(&waiting, 42), None);
+        let not_running = active.replace("running", "stopped");
+        assert_eq!(parse_rtx_encore_status(&not_running, 42), None);
+        let unknown = active.replace("xefg", "future-fg");
+        assert_eq!(parse_rtx_encore_status(&unknown, 42), None);
+        assert_eq!(parse_rtx_encore_status("not json", 42), None);
+    }
+
+    #[test]
+    fn runtime_status_is_scoped_to_exe_dir_pid_and_freshness() {
+        let dir = std::env::temp_dir().join(format!(
+            "nanostat-rtx-status-{}",
+            std::process::id()
+        ));
+        let logs = dir.join("rtx-encore-logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let status = logs.join("rtx-encore-status.json");
+        std::fs::write(
+            &status,
+            r#"{"state":"running","process":{"id":77},"frameGeneration":{"state":"active","provider":"xefg"}}"#,
+        )
+        .unwrap();
+        let now = SystemTime::now();
+        let started = now - Duration::from_secs(1);
+        assert_eq!(
+            read_rtx_encore_status(&dir, 77, Some(started), now),
+            Some(FgModule::Xess)
+        );
+        assert_eq!(read_rtx_encore_status(&dir, 78, Some(started), now), None);
+        // 文件早于本次进程启动：是旧进程遗留的同 PID 状态，不能沿用。
+        assert_eq!(
+            read_rtx_encore_status(&dir, 77, Some(now + Duration::from_secs(10)), now),
+            None
+        );
+        // 旧状态即使同名同 PID 也必须有进程启动时间兜底；单独按年龄兜底时过期即拒绝。
+        assert_eq!(read_rtx_encore_status(&dir, 77, None, now), Some(FgModule::Xess));
+        assert_eq!(
+            read_rtx_encore_status(&dir, 77, None, now + RTX_STATUS_MAX_AGE + Duration::from_secs(1)),
+            None
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn process_start_time_and_exe_dir_scan_use_the_same_clock() {
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, std::process::id()) };
+        assert!(!handle.is_null() && handle != INVALID_HANDLE_VALUE);
+        let started = process_start_time(handle).expect("current process start time");
+        let _ = unsafe { CloseHandle(handle) };
+        let age = SystemTime::now()
+            .duration_since(started)
+            .expect("process start must not be in the future");
+        assert!(age < Duration::from_secs(120), "unexpected start age {age:?}");
+
+        let dir = std::env::temp_dir().join(format!(
+            "nanostat-rtx-scan-{}",
+            std::process::id()
+        ));
+        let logs = dir.join("rtx-encore-logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(
+            logs.join("rtx-encore-status.json"),
+            format!(
+                r#"{{"state":"running","process":{{"id":{}}},"frameGeneration":{{"state":"active","provider":"xefg"}}}}"#,
+                std::process::id()
+            ),
+        )
+        .unwrap();
+        let evidence = scan_dir_evidence(&dir, std::process::id(), Some(started));
+        assert_eq!(evidence.runtime_fg, Some(FgModule::Xess));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn active_runtime_status_overrides_game_off_and_conflicting_modules() {
+        let off = parse_longshot_config("frame_generation=0\nframe_generation_by=0");
+        assert_eq!(
+            choose_fg_evidence(Some(FgModule::Xess), off, Some(FgModule::Dlss)),
+            Some((FgModule::Xess, FgEvidence::Runtime))
+        );
+        // 没有活动状态时仍保持原规则：配置关闭不报运行库，配置开启优先于模块。
+        let config_on = parse_longshot_config("frame_generation=2\nframe_generation_by=1");
+        assert_eq!(
+            choose_fg_evidence(None, config_on, Some(FgModule::Xess)),
+            Some((FgModule::Fsr, FgEvidence::Config))
+        );
+        assert_eq!(
+            choose_fg_evidence(None, FgConfig::default(), Some(FgModule::Xess)),
+            Some((FgModule::Xess, FgEvidence::Module))
         );
     }
 
