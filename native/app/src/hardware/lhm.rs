@@ -130,7 +130,6 @@ fn apply_bridge_message(state: &mut LhmState, message: BridgeMessage, now: Insta
             if has_value {
                 state.last_update = now;
                 state.driver_missing = false;
-                state.last_bridge_error = None;
             }
             // All-null is communication, not sensor health; replace old values with null immediately.
             state.snapshot = Some(snapshot);
@@ -139,7 +138,6 @@ fn apply_bridge_message(state: &mut LhmState, message: BridgeMessage, now: Insta
         BridgeMessage::Retrying(error) => {
             if error == "PAWNIO_NOT_INSTALLED" { state.driver_missing = true; }
             state.snapshot = None;
-            state.last_bridge_error = Some(error);
         }
     }
 }
@@ -158,7 +156,7 @@ fn reset_bridge_stream(state: &mut LhmState, now: Instant) {
     state.last_message = now;
     state.snapshot = None;
     // Restart/probe is not evidence that the missing driver recovered.
-    // Preserve last_update and the last bridge error until real consumer data arrives.
+    // Preserve last_update until real consumer data arrives.
 }
 
 fn bridge_communication_expired(state: &LhmState, now: Instant) -> bool {
@@ -177,8 +175,6 @@ struct LhmState {
     last_update: Instant,
     /// 最近已识别协议消息时间，与遥测新鲜度分离。
     last_message: Instant,
-    /// 来自桥协议的可解释故障，不把 stderr 诊断当成遥测。
-    last_bridge_error: Option<String>,
     /// PawnIO 驱动是否未安装（决定上层是否回退 WMI）
     driver_missing: bool,
     /// 缓存的 bridge 可执行文件路径（运行期自动重启用）
@@ -196,7 +192,6 @@ impl LhmState {
             // 启动宽限由 last_message 控制；无 snapshot 时不会输出任何旧值。
             last_update: Instant::now(),
             last_message: Instant::now(),
-            last_bridge_error: None,
             driver_missing: false,
             bridge_path: None,
             last_start: None,

@@ -3,7 +3,6 @@ pub mod api_detect;
 pub mod cpu;
 pub mod disk;
 pub mod display;
-pub mod etw_sessions;
 pub mod fps;
 mod frame_stats;
 pub mod game;

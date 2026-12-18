@@ -277,7 +277,6 @@ export component MonitorPage inherits Rectangle {
             // Display items card
             items-card := FluentCard {
                 height: 46px + chips.height + 36px;
-                padding-bottom: 0px;
                 CardHeader {
                     x: 0px; y: 0px; width: parent.width; icon: "eye"; title: "显示项";
                     note: "单击切换显示，拖动调整 OSD 字段顺序 · " + round(selected-probe.preferred-height / 1px) + " / " + MonitorData.sensors.length;

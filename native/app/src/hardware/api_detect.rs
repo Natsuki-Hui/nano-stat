@@ -233,12 +233,6 @@ pub fn fg_enabled(pid: Option<u32>) -> Option<bool> {
     ensure(pid).1.enabled
 }
 
-/// 仅配置明确开启、且明确选择已识别技术时返回类型；不由 DLL 名称补全。
-/// 开关为关、selector 未知或无法读取配置时返回 None，不承诺实际产出生成帧。
-pub fn fg_type(pid: Option<u32>) -> Option<&'static str> {
-    ensure(pid).1.enabled_type()
-}
-
 /// 帧生成的证据结论；原生 FG（无模组配置文件）只能落到 Module 这一档。
 /// 返回 None 表示既无可读配置、也不在进程模块里见到任何 FG 运行库。
 pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
@@ -769,7 +763,7 @@ mod tests {
         for pid in [None, Some(0), Some(std::process::id())] {
             assert_eq!(detect(pid), None);
             assert_eq!(fg_enabled(pid), None);
-            assert_eq!(fg_type(pid), None);
+            assert!(fg_signal(pid).is_none());
         }
     }
 

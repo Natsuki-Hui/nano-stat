@@ -320,11 +320,6 @@ fn raw_metrics() -> FrameMetrics {
     state.raw_metrics(*QPC_FREQ, qpc_now())
 }
 
-/// 常规 FPS 保留 raw 意义；调用方根据明确的 FG 状态选择通道。
-pub fn get_fps() -> Option<f64> {
-    get_fps_raw()
-}
-
 /// 目标 PID Present 速率；不保证是 FG 前渲染速率。
 pub fn get_fps_raw() -> Option<f64> {
     raw_metrics().fps
@@ -343,26 +338,6 @@ pub fn get_fps_01pct() -> Option<f64> {
 /// raw 通道保留历史的平均帧间隔（ms），不是 GPU 渲染耗时。
 pub fn get_frame_time() -> Option<f64> {
     raw_metrics().frame_time_ms
-}
-
-/// 读取 PresentMon 归因的目标显示速率，缺测/丢失不回退原始通道。
-pub fn get_display_fps() -> Option<f64> {
-    super::presentmon::snapshot().fps
-}
-
-/// 归因显示通道 p99 帧间隔倒数，不回退 raw。
-pub fn get_display_fps_1pct() -> Option<f64> {
-    super::presentmon::snapshot().fps_1pct
-}
-
-/// 归因显示通道 p99.9 帧间隔倒数，不回退 raw。
-pub fn get_display_fps_01pct() -> Option<f64> {
-    super::presentmon::snapshot().fps_01pct
-}
-
-/// 归因显示通道平均帧间隔（ms），不回退 raw。
-pub fn get_display_frame_time() -> Option<f64> {
-    super::presentmon::snapshot().frame_time
 }
 
 /// 目标 PID 最近三秒是否出现 D3D9 Present 活动；不是主渲染链路证明。

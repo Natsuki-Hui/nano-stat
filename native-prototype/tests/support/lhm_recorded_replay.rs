@@ -7,7 +7,6 @@ fn recorded_jit_samples_round_trip_into_native_consumer() {
     let mut state = LhmState::new();
     state.h_process = 1; // In-memory sentinel, never passed to any OS function.
     state.driver_missing = true;
-    state.last_bridge_error = Some("PAWNIO_NOT_INSTALLED".into());
     let start = state.last_update;
     let lines: Vec<_> = RECORDED_JIT.lines().collect();
     assert_eq!(lines.len(), 22);
@@ -36,7 +35,6 @@ fn recorded_jit_samples_round_trip_into_native_consumer() {
         assert_eq!(state.last_update, now);
         assert_eq!(state.last_message, now);
         assert!(!state.driver_missing);
-        assert!(state.last_bridge_error.is_none());
         samples += 1;
     }
     assert_eq!(samples, 21);

@@ -1502,12 +1502,11 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
     /// `AddFontMemResourceEx` 会返回空句柄且 `GetLastError()` 仍报成功，所以该表是
     /// 字体资产契约的一部分，不是装饰。
     ///
-    /// 注意：当前运行路径只通过测试 `bundled_face_available` 使用它，正式 OSD 走系统
-    /// 字体；保留是为了字体资产契约与将来可能的重新启用（待确认）。
+    /// 注意：正式 OSD 走系统字体；该常量只用于测试锁定字体资产契约，不参与运行时绘制。
+    #[allow(dead_code)]
     const OSD_FONT_BYTES: &[u8] = include_bytes!("../ui/fonts/nanostat-sans-bold.ttf");
-    /// 内嵌 OSD 字体族名。**当前运行路径并不使用**：`Font::new` 只请求系统族，
-    /// 该常量仅被测试 `bundled_osd_face_is_registered_for_the_whole_process` 引用，
-    /// 用于锁定字体资产契约。是否删除待确认，故保留。
+    /// 内嵌 OSD 字体族名，仅用于测试锁定字体资产契约；正式 OSD 不使用该族。
+    #[allow(dead_code)]
     const OSD_FONT_FAMILY: &str = "NanoStat Sans Native";
     /// 整条 OSD 只请求一个系统粗体；不要做语言专用字号或单独抬基线。
     const OSD_FONT_WEIGHT: i32 = FW_BOLD.0 as i32;
@@ -1519,6 +1518,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
     /// 注意：`AddFontMemResourceEx` 失败时返回 NULL 句柄，而 `GetLastError()` 可能
     /// 仍报 `ERROR_SUCCESS`，唯一可靠的判据就是句柄本身与写入的字形计数。
     /// 当前仅测试使用本函数，正式 OSD 走系统字体。
+    #[allow(dead_code)]
     fn bundled_face_available() -> bool {
         static AVAILABLE: OnceLock<bool> = OnceLock::new();
         *AVAILABLE.get_or_init(|| {
@@ -1540,8 +1540,8 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         ///
         /// 参数：`pixels` 为字符单元高度（内部转成负值）。
         /// 返回：族名固定为 `OSD_FONT_FAMILY`、粗体、ClearType 质量的描述。
-        /// 注意：正式 OSD 不使用本函数，删除需同步调整
-        /// `bundled_osd_face_is_registered_for_the_whole_process`（待确认）。
+        /// 注意：正式 OSD 不使用本函数。
+        #[allow(dead_code)]
         fn bundled_font_description(pixels: i32) -> LOGFONTW {
         let mut description = LOGFONTW::default();
         description.lfHeight = -pixels.max(1);
@@ -1647,26 +1647,6 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
             name.eq_ignore_ascii_case("Microsoft YaHei UI") || name == "微软雅黑 UI"
         };
         (is_yahei(left) && is_yahei(right)) || (is_yahei_ui(left) && is_yahei_ui(right))
-    }
-
-    /// Ask GDI which family it actually mapped `font` to.
-    ///
-    /// `CreateFontIndirectW` never fails for a missing family; the only way to learn
-    /// what was painted is to select the HFONT into a DC and read `GetTextFaceW`.
-    fn created_face_is(font: HFONT, family: &str) -> Result<bool, String> {
-        let dc = MemoryDc::new()?;
-        let previous = unsafe { SelectObject(dc.0, HGDIOBJ(font.0)) };
-        if previous.0.is_null() {
-            return Err(api_error("SelectObject(font probe)"));
-        }
-        let mut face = [0u16; 64];
-        let copied = unsafe { GetTextFaceW(dc.0, Some(&mut face)) };
-        let _ = unsafe { SelectObject(dc.0, previous) };
-        if copied <= 0 {
-            return Ok(false);
-        }
-        let end = face.iter().position(|unit| *unit == 0).unwrap_or(face.len());
-        Ok(font_faces_equivalent(&String::from_utf16_lossy(&face[..end]), family))
     }
 
     struct Font(HFONT, String);
@@ -2473,36 +2453,6 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
             assert_eq!(description.lfQuality, CLEARTYPE_QUALITY);
         }
 
-
-        #[test]
-        /// GDI 对不存在的族不会报错，探针必须报告“被替换”而不是回显请求值。
-        fn created_face_probe_rejects_substituted_families() {
-            // GDI never fails CreateFontIndirectW for an unknown family. The probe is
-            // only useful if it reports the substitution instead of echoing the request,
-            // so ask for a name no installed face can have.
-            let mut description = LOGFONTW::default();
-            description.lfHeight = -15;
-            description.lfWeight = OSD_FONT_WEIGHT;
-            let missing = "NanoStat No Such Face 7f3a9c";
-            for (slot, unit) in description
-                .lfFaceName
-                .iter_mut()
-                .zip(missing.encode_utf16())
-            {
-                *slot = unit;
-            }
-            let font = unsafe { CreateFontIndirectW(&description) };
-            assert!(!font.is_invalid(), "GDI must hand back a substituted HFONT");
-            assert!(
-                !created_face_is(font, missing).unwrap_or(true),
-                "a missing family must be reported as substituted, never as honored"
-            );
-            let _ = unsafe { DeleteObject(HGDIOBJ(font.0)) };
-
-            // Positive control: the bundled face, once selected, must survive the probe.
-            let bundled = Font::new(15).expect("bundled face");
-            assert!(!bundled.1.is_empty());
-        }
 
         #[test]
         /// 系统字体派生只改字高/字重，族名与字符集保持不变。

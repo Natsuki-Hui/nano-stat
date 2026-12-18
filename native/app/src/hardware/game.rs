@@ -107,11 +107,6 @@ impl ForegroundSnapshot {
     }
 }
 
-/// 对照身份，未知目标不被误当成稳定游戏目标。
-fn same_target(window: usize, pid: Option<u32>, current_window: usize, current_pid: u32) -> bool {
-    window != 0 && window == current_window && pid == Some(current_pid) && current_pid != 0
-}
-
 /// 读取进程名；不可读时不把未知进程强行判定成游戏。
 fn process_name(pid: u32) -> Option<String> {
     unsafe {
@@ -166,11 +161,6 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
     }
 }
 
-/// 两次快照是否仍指向同一个前台窗口（同一 HWND 且同一 PID）。
-pub fn same_window(a: &ForegroundSnapshot, b: &ForegroundSnapshot) -> bool {
-    a.hwnd == b.hwnd && !a.hwnd.is_null() && a.pid.is_some() && a.pid == b.pid
-}
-
 /// 按窗口自身属性判断是否算游戏，不再要求"读完仍是前台"。
 ///
 /// 覆盖率以该窗口覆盖的**显示器**为分母（而不是主屏）：副屏全屏游戏等于覆盖，
@@ -217,15 +207,6 @@ pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
     unsafe { GetForegroundWindow() as usize == last.hwnd as usize }
 }
 
-/// 兼容诊断调用：获取有效前台 PID，排除自身窗口。
-pub fn get_foreground_pid() -> Option<u32> {
-    foreground_snapshot().pid
-}
-/// 兼容诊断调用：当前窗口是否符合游戏启发式筛选。
-pub fn is_game_active() -> bool {
-    foreground_snapshot().is_game_active
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,14 +228,6 @@ mod tests {
         for name in ["ZenlessZoneZero", "longshot", "Game"] {
             assert!(!is_non_game_name(name));
         }
-    }
-    /// HWND 或 PID 在采样间隙变化时拒绝跨目标组合。
-    #[test]
-    fn foreground_switch_never_matches_old_game_snapshot() {
-        assert!(same_target(10, Some(100), 10, 100));
-        assert!(!same_target(10, Some(100), 20, 200));
-        assert!(!same_target(10, Some(100), 10, 200));
-        assert!(!same_target(0, None, 0, 0));
     }
     /// 渲染模式不消失的覆盖率语义：分母与窗口矩形同源（同为 DPI 逻辑坐标）。
     /// 125% 缩放下全屏独占游戏窗口矩形为逻辑值（1536×864 对逻辑桌面 1536×864），

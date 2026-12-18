@@ -9,7 +9,6 @@ const MODULES: &[(&str, &str)] = &[
     ("pub", "cpu"),
     ("pub", "disk"),
     ("pub", "display"),
-    ("pub", "etw_sessions"),
     ("pub", "fps"),
     ("", "frame_stats"),
     ("pub", "game"),
@@ -312,12 +311,10 @@ pub fn configure_with_path(path: &Path) -> Result<(), String> {
         }
         state.bridge_path = Some(path.clone());
         state.last_start = Some(Instant::now());
-        state.last_error = None;
     }
     let result = spawn_bridge(path);
-    if let Err(error) = &result {
+    if result.is_err() {
         let mut state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
-        state.last_error = Some(error.clone());
         state.bridge_path = None;
     }
     result
@@ -360,9 +357,8 @@ const NATIVE_ENSURE_ALIVE: &str = r#"pub fn ensure_alive() {
         ))
     };
     if should_retire {
-        if let Err(error) = release_owned_bridge() {
+        if release_owned_bridge().is_err() {
             let mut state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
-            state.last_error = Some(error);
             state.bridge_path = None; // fail closed: never overlap an unconfirmed old child
             return;
         }
@@ -378,9 +374,7 @@ const NATIVE_ENSURE_ALIVE: &str = r#"pub fn ensure_alive() {
     st.last_start = Some(Instant::now());
     let path = st.bridge_path.clone().unwrap();
     drop(st);
-    if let Err(error) = spawn_bridge(path) {
-        LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner()).last_error = Some(error);
-    }
+    let _ = spawn_bridge(path);
 }
 "#;
 
@@ -428,8 +422,8 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
         NATIVE_ENSURE_ALIVE,
         "lhm.rs restart lifecycle",
     )?;
-    replace_exact(&mut text, "    last_start: Option<Instant>,\n", "    last_start: Option<Instant>,\n    generation: u64,\n    shutdown: bool,\n    reader_finished: bool,\n    reader: Option<std::thread::JoinHandle<()>>,\n    h_job: isize,\n    last_error: Option<String>,\n", "lhm.rs owned lifecycle state")?;
-    replace_exact(&mut text, "            last_start: None,\n", "            last_start: None,\n            generation: 0,\n            shutdown: false,\n            reader_finished: false,\n            reader: None,\n            h_job: 0,\n            last_error: None,\n", "lhm.rs lifecycle defaults")?;
+    replace_exact(&mut text, "    last_start: Option<Instant>,\n", "    last_start: Option<Instant>,\n    generation: u64,\n    shutdown: bool,\n    reader_finished: bool,\n    reader: Option<std::thread::JoinHandle<()>>,\n    h_job: isize,\n", "lhm.rs owned lifecycle state")?;
+    replace_exact(&mut text, "            last_start: None,\n", "            last_start: None,\n            generation: 0,\n            shutdown: false,\n            reader_finished: false,\n            reader: None,\n            h_job: 0,\n", "lhm.rs lifecycle defaults")?;
     replace_exact(
         &mut text,
         "fn spawn_bridge(path: PathBuf) {",
@@ -761,11 +755,6 @@ pub fn shutdown() -> Result<(), String> {
     release_owned_bridge()
 }
 
-pub fn last_error() -> Option<String> {
-    let state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
-    state.last_error.clone().or_else(|| state.last_bridge_error.clone())
-}
-
 #[cfg(test)]
 mod native_lifecycle_tests {
     use super::*;
@@ -830,24 +819,23 @@ mod native_lifecycle_tests {
     }
     #[test]
     fn every_retry_reason_is_control_only_and_once_zero_is_supported() {
-        let mut state = LhmState::new();
-        let then = state.last_update;
         for error in RETRY_ERRORS {
+            let mut state = LhmState::new();
+            let then = state.last_update;
             apply_bridge_message(&mut state, retry(error), then + Duration::from_secs(15));
-            assert_eq!(state.last_bridge_error.as_deref(), Some(error));
+            assert_eq!(state.driver_missing, error == "PAWNIO_NOT_INSTALLED");
             assert!(state.snapshot.is_none());
             assert_eq!(state.last_update, then);
         }
         assert!(parse_bridge_message(r##"{"protocol_version":1,"status":"retrying","error":"INITIALIZATION_FAILED","retry_after_ms":0}"##).is_some());
     }
     #[test]
-    fn restarting_stream_preserves_missing_driver_and_error_until_valid_sample() {
+    fn restarting_stream_preserves_missing_driver_until_valid_sample() {
         let mut state = LhmState::new();
         let start = state.last_update;
         apply_bridge_message(&mut state, retry("PAWNIO_NOT_INSTALLED"), start);
         reset_bridge_stream(&mut state, start + Duration::from_secs(61));
         assert!(state.driver_missing);
-        assert_eq!(state.last_bridge_error.as_deref(), Some("PAWNIO_NOT_INSTALLED"));
         assert_eq!(state.last_update, start);
         assert_eq!(state.last_message, start + Duration::from_secs(61));
         assert!(state.snapshot.is_none());
@@ -856,7 +844,6 @@ mod native_lifecycle_tests {
         assert!(state.driver_missing);
         apply_bridge_message(&mut state, sample("50", "null", "null"), start + Duration::from_secs(64));
         assert!(!state.driver_missing);
-        assert!(state.last_bridge_error.is_none());
     }
     #[test]
     fn retry_after_fifteen_seconds_does_not_expire_sixty_second_watchdog() {
@@ -893,7 +880,6 @@ mod native_lifecycle_tests {
         assert!(state.driver_missing);
         apply_bridge_message(&mut state, sample("null", "25", "0"), start + Duration::from_secs(16));
         assert!(!state.driver_missing);
-        assert!(state.last_bridge_error.is_none());
         assert_eq!(state.last_update, start + Duration::from_secs(16));
         assert_eq!(state.snapshot.as_ref().unwrap().igpu_power, Some(0.0));
     }
@@ -994,6 +980,12 @@ fn adapt_presentmon(source: &str) -> Result<String, String> {
     )?;
     replace_exact(
         &mut text,
+        "const TOOL_NAME: &str = \"PresentMon-2.6.0-x64.exe\";",
+        "#[cfg(test)]\nconst TOOL_NAME: &str = \"PresentMon-2.6.0-x64.exe\";",
+        "presentmon.rs test-only tool name after locator removal",
+    )?;
+    replace_exact(
+        &mut text,
         ORIGINAL_PM_CONFIGURE,
         "",
         "presentmon.rs resource locator",
@@ -1048,7 +1040,6 @@ mod tests {
         ("cpu.rs", include_str!("../native/app/src/hardware/cpu.rs")),
         ("disk.rs", include_str!("../native/app/src/hardware/disk.rs")),
         ("display.rs", include_str!("../native/app/src/hardware/display.rs")),
-        ("etw_sessions.rs", include_str!("../native/app/src/hardware/etw_sessions.rs")),
         ("fps.rs", include_str!("../native/app/src/hardware/fps.rs")),
         ("frame_stats.rs", include_str!("../native/app/src/hardware/frame_stats.rs")),
         ("game.rs", include_str!("../native/app/src/hardware/game.rs")),
@@ -1191,6 +1182,8 @@ mod tests {
         assert!(spawn.contains("reset_bridge_stream(&mut st, Instant::now());"));
         assert!(!spawn.contains("driver_missing = false"));
         assert!(!spawn.contains("last_bridge_error = None"));
+        assert!(!lhm.contains("last_bridge_error"));
+        assert!(!lhm.contains("pub fn last_error"));
         assert!(lhm.contains("bridge_communication_expired(&state, Instant::now())"));
         assert!(lhm.contains("if !snapshot_belongs_to(&state, generation) { break; }\n                    apply_bridge_message"));
         let getters = lhm.split_once("pub fn get_cpu_temp()").unwrap().1
