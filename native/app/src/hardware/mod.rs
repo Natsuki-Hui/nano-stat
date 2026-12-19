@@ -61,29 +61,39 @@ pub fn get_realtime_stats() -> RealtimeStats {
     sys.refresh_cpu_usage();
     sys.refresh_memory();
     let foreground = game::foreground_snapshot();
-    let is_game_active = foreground.is_game_active;
     let foreground_pid = foreground.pid;
+    let mut is_game_active = foreground.is_game_active;
     // 仍为前台应用设置目标，诊断可观察应用渲染；非游戏数据不进入 OSD 契约。
     fps::set_target_pid(foreground_pid);
     fps::settle_fps();
-    // 只为游戏目标启动外部显示采集，切到桌面即取消并清空旧代际。
-    presentmon::set_target_pid(if is_game_active { foreground_pid } else { None });
-    let displayed = presentmon::snapshot();
-    lhm::ensure_alive();
-    let gpu_realtime = gpu::get_realtime();
-    let gpu_temp = lhm::get_gpu_temp().or(gpu_realtime.temperature);
-    let disk_rates = disk::get_disk_rates();
-    let memory_info = memory::get_memory_info(&sys);
-    let fg_probe = if is_game_active {
+    let fg_probe = if foreground_pid.is_some() && (is_game_active || foreground.api_candidate) {
         Some(api_detect::probe(foreground_pid))
     } else {
         None
     };
+    // 窗口化游戏不满足全屏覆盖率时：只要 ETW 观察到该前台进程真实的渲染/Present
+    // 活动，并识别出 D3D9/D3D11/D3D12/Vulkan/DXGI 等渲染模式，就按游戏场景激活，
+    // 让 OSD 跟随其窗口而不是只在全屏时出现。
+    if !is_game_active {
+        if let Some(probe) = fg_probe {
+            if probe.runtime_active && api_detect::is_render_mode(probe.api) {
+                is_game_active = true;
+            }
+        }
+    }
+    // 只为游戏目标启动外部显示采集，切到桌面即取消并清空旧代际。
+    presentmon::set_target_pid(if is_game_active { foreground_pid } else { None });
+    let displayed = presentmon::snapshot();
     let raw_snapshot = if is_game_active {
         Some(fps::raw_snapshot())
     } else {
         None
     };
+    lhm::ensure_alive();
+    let gpu_realtime = gpu::get_realtime();
+    let gpu_temp = lhm::get_gpu_temp().or(gpu_realtime.temperature);
+    let disk_rates = disk::get_disk_rates();
+    let memory_info = memory::get_memory_info(&sys);
     let fps_raw = raw_snapshot.and_then(|raw| raw.0);
     let fps_display = if is_game_active { displayed.fps } else { None };
     let mut stats = RealtimeStats {

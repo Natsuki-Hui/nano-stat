@@ -191,10 +191,11 @@ fn ensure_full(
     Option<&'static str>,
     FgConfig,
     Option<(FgModule, FgEvidence)>,
+    RuntimeHits,
 ) {
     let Some(pid) = pid.filter(|p| *p != 0 && *p != std::process::id()) else {
         *CACHE.lock().unwrap() = ProbeCache::default();
-        return (None, FgConfig::default(), None);
+        return (None, FgConfig::default(), None, RuntimeHits::default());
     };
     let snapshot = {
         // 合并 PID、时间和结果为一把锁，避免并发调用把不同 PID 的缓存拼接。
@@ -217,10 +218,12 @@ fn ensure_full(
     let runtime_fg = install.and_then(|e| e.runtime_fg);
     // 活动中的模组状态优先于游戏开关（模组可能接管原生 FG）；没有状态时再按配置/模块。
     let evidence = choose_fg_evidence(runtime_fg, config, snapshot.fg_module);
+    let hits = runtime_hits();
     (
-        select_api_with_renderer(runtime_hits(), snapshot.module_api, snapshot.renderer_api),
+        select_api_with_renderer(hits, snapshot.module_api, snapshot.renderer_api),
         config,
         evidence,
+        hits,
     )
 }
 
@@ -231,11 +234,21 @@ pub struct FgProbe {
     pub api: Option<&'static str>,
     pub enabled: Option<bool>,
     pub signal: Option<(&'static str, FgEvidence)>,
+    /// 本轮 ETW 是否捕获到目标进程的实际渲染/Present 活动（而非仅加载了模块）。
+    pub runtime_active: bool,
+}
+
+/// 是否属于可识别的图形渲染模式；用于窗口化前台程序按渲染证据识别并贴靠。
+pub fn is_render_mode(api: Option<&str>) -> bool {
+    matches!(
+        api.map(str::trim),
+        Some("DX9" | "DX11" | "DX12" | "Vulkan" | "DXGI" | "OpenGL")
+    )
 }
 
 /// 采集目标进程的一轮完整 API / 帧生成线索。
 pub fn probe(pid: Option<u32>) -> FgProbe {
-    let (api, config, evidence) = ensure_full(pid);
+    let (api, config, evidence, hits) = ensure_full(pid);
     let signal = evidence.and_then(|(module, source)| {
         // 显式配置为关时不下沉到模块证据：用户关的就是关的。
         // 但已知模组状态明确报告活动中的 FG 时，实际接管优先于游戏原生开关。
@@ -251,6 +264,7 @@ pub fn probe(pid: Option<u32>) -> FgProbe {
         api,
         enabled: config.enabled,
         signal,
+        runtime_active: hits.d3d12 || hits.d3d11 || hits.d3d9 || hits.present,
     }
 }
 
@@ -1188,5 +1202,15 @@ mod tests {
         cache.store(42, later + REFRESH_INTERVAL, Snapshot::default());
         assert!(cache.due(42, later + REFRESH_INTERVAL * 2));
         assert!(cache.due(43, later + REFRESH_INTERVAL));
+    }
+
+    #[test]
+    fn render_mode_classifier_accepts_graphics_apis() {
+        for api in ["DX9", "DX11", "DX12", "Vulkan", "DXGI", "OpenGL"] {
+            assert!(is_render_mode(Some(api)), "{api} should be a render mode");
+        }
+        for api in [None, Some(""), Some("  "), Some("D3D"), Some("Mantle")] {
+            assert!(!is_render_mode(api), "{api:?} should not be a render mode");
+        }
     }
 }

@@ -82,6 +82,8 @@ const NON_GAME_PROCESSES: &[&str] = &[
 pub struct ForegroundSnapshot {
     pub pid: Option<u32>,
     pub is_game_active: bool,
+    /// 非全屏但属于未知/游戏类进程的可见窗口：允许采集层继续按实际渲染活动识别。
+    pub api_candidate: bool,
     hwnd: HWND,
 }
 impl ForegroundSnapshot {
@@ -168,6 +170,7 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
         let mut snapshot = ForegroundSnapshot {
             pid: None,
             is_game_active: false,
+            api_candidate: false,
             hwnd,
         };
         if hwnd.is_null() || IsWindowVisible(hwnd) == 0 {
@@ -179,7 +182,9 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             return snapshot;
         }
         snapshot.pid = Some(pid);
-        snapshot.is_game_active = is_game_window(hwnd, pid);
+        let (is_game_active, api_candidate) = classify_window(hwnd, pid);
+        snapshot.is_game_active = is_game_active;
+        snapshot.api_candidate = api_candidate;
         snapshot
     }
 }
@@ -200,11 +205,26 @@ fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32)
     width as f32 / screen_width as f32 >= 0.95 && height as f32 / screen_height as f32 >= 0.95
 }
 
-fn is_game_window(hwnd: HWND, pid: u32) -> bool {
+/// 前台可见窗口的尺寸分类：返回（是否按全屏游戏激活，是否可交给渲染探针判定）。
+/// 窗口化游戏不满足 95% 全屏覆盖时，只要窗口足够大且进程不在非游戏名单，
+/// 仍允许采集层用实际 D3D/Vulkan/Present 证据把它识别为游戏并贴靠其窗口顶部。
+fn classify_window_size(
+    width: i32,
+    height: i32,
+    screen_width: i32,
+    screen_height: i32,
+) -> (bool, bool) {
+    if covers_screen(width, height, screen_width, screen_height) {
+        return (true, false);
+    }
+    (false, width >= 320 && height >= 200)
+}
+
+fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
     unsafe {
         match process_name(pid) {
             Some(name) if !is_non_game_name(&name) => {}
-            _ => return false,
+            _ => return (false, false),
         }
         let mut rect = windows_sys::Win32::Foundation::RECT {
             left: 0,
@@ -213,12 +233,17 @@ fn is_game_window(hwnd: HWND, pid: u32) -> bool {
             bottom: 0,
         };
         if GetWindowRect(hwnd, &mut rect) == 0 {
-            return false;
+            return (false, false);
         }
         let width = rect.right - rect.left;
         let height = rect.bottom - rect.top;
         // 用 GetSystemMetrics（逻辑桌面坐标）作分母，与 GetWindowRect 同一坐标系。
-        covers_screen(width, height, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN))
+        classify_window_size(
+            width,
+            height,
+            GetSystemMetrics(SM_CXSCREEN),
+            GetSystemMetrics(SM_CYSCREEN),
+        )
     }
 }
 
@@ -269,5 +294,17 @@ mod tests {
         // 零/负值一律不覆盖，不把未知硬判成游戏。
         assert!(!covers_screen(0, 0, 1920, 1080));
         assert!(!covers_screen(1920, 1080, 0, 0));
+    }
+
+    /// 窗口化前台窗口：全屏仍直接激活；普通大小窗口交给渲染探针；过小窗口忽略。
+    #[test]
+    fn windowed_candidate_requires_usable_window_size() {
+        assert_eq!(classify_window_size(1536, 864, 1536, 864), (true, false));
+        assert_eq!(classify_window_size(1280, 720, 1920, 1080), (false, true));
+        assert_eq!(classify_window_size(1920, 1017, 1920, 1080), (false, true));
+        assert_eq!(classify_window_size(319, 200, 1920, 1080), (false, false));
+        assert_eq!(classify_window_size(320, 199, 1920, 1080), (false, false));
+        assert_eq!(classify_window_size(320, 200, 1920, 1080), (false, true));
+        assert_eq!(classify_window_size(0, 0, 1920, 1080), (false, false));
     }
 }

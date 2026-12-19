@@ -129,6 +129,26 @@ fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd:
     osd::window_client_rect(pid)
 }
 
+/// 当前激活的游戏是否已识别出受支持的图形渲染模式。
+///
+/// 参数：`stats` 为最近一次硬件采样，`None` 或非游戏场景返回 `false`。
+fn render_mode_detected(stats: Option<&RealtimeStats>) -> bool {
+    stats.is_some_and(|s| {
+        s.is_game_active && hardware::api_detect::is_render_mode(s.graphics_api.as_deref())
+    })
+}
+
+/// 检测到受支持的渲染模式时，把 OSD 固定贴靠到目标窗口客户区顶部中间。
+///
+/// 参数：`config` 为即将发送给浮层的配置；`stats` 为当前采样快照。
+/// 注意：只在游戏场景且渲染模式明确命中时覆盖用户选择的其他边角位置；
+/// 桌面场景继续遵循设置中的位置。
+fn dock_into_window_top(config: &mut osd::OverlayConfig, stats: Option<&RealtimeStats>) {
+    if render_mode_detected(stats) {
+        config.position = osd::OverlayPosition::TopCenter;
+    }
+}
+
 /// 计算一次 250ms UI 刷新要显示的样本、过期提示以及是否清空过期 OSD。
 ///
 /// 参数：`latest` 为采样线程发布的最近样本；`settings` 为生效设置；
@@ -186,6 +206,7 @@ impl Editor {
         let mut c = presentation::overlay_config(s);
         c.enabled |= self.force_osd.load(Ordering::Acquire);
         c.anchor = anchor_for(stats, self.forced_anchor);
+        dock_into_window_top(&mut c, stats);
         c
     }
     /// 把草稿设置与最新样本同步到界面控件。
@@ -729,6 +750,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     config.enabled |= runtime_osd.load(Ordering::Acquire);
                     // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
                     config.anchor = anchor_for(Some(&stats), forced_anchor);
+                    dock_into_window_top(&mut config, Some(&stats));
                     let update = sender.update(
                         presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
                         config,
