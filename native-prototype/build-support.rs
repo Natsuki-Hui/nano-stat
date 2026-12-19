@@ -422,8 +422,8 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
         NATIVE_ENSURE_ALIVE,
         "lhm.rs restart lifecycle",
     )?;
-    replace_exact(&mut text, "    last_start: Option<Instant>,\n", "    last_start: Option<Instant>,\n    generation: u64,\n    shutdown: bool,\n    reader_finished: bool,\n    reader: Option<std::thread::JoinHandle<()>>,\n    h_job: isize,\n", "lhm.rs owned lifecycle state")?;
-    replace_exact(&mut text, "            last_start: None,\n", "            last_start: None,\n            generation: 0,\n            shutdown: false,\n            reader_finished: false,\n            reader: None,\n            h_job: 0,\n", "lhm.rs lifecycle defaults")?;
+    replace_exact(&mut text, "    last_start: Option<Instant>,\n", "    last_start: Option<Instant>,\n    generation: u64,\n    shutdown: bool,\n    reader_finished: bool,\n    reader: Option<std::thread::JoinHandle<()>>,\n    h_job: isize,\n    last_working_set_trim: Option<Instant>,\n    working_set_trim_generation: u64,\n", "lhm.rs owned lifecycle state")?;
+    replace_exact(&mut text, "            last_start: None,\n", "            last_start: None,\n            generation: 0,\n            shutdown: false,\n            reader_finished: false,\n            reader: None,\n            h_job: 0,\n            last_working_set_trim: None,\n            working_set_trim_generation: 0,\n", "lhm.rs lifecycle defaults")?;
     replace_exact(
         &mut text,
         "fn spawn_bridge(path: PathBuf) {",
@@ -549,8 +549,9 @@ fn adapt_lhm(source: &str) -> Result<String, String> {
                     apply_bridge_message(&mut state, message, Instant::now());"#,
         r#"                if let Ok(mut state) = LHM_STATE.lock() {
                     if !snapshot_belongs_to(&state, generation) { break; }
-                    apply_bridge_message(&mut state, message, Instant::now());"#,
-        "lhm.rs message generation",
+                    apply_bridge_message(&mut state, message, Instant::now());
+                    trim_bridge_working_set_if_due(&mut state);"#,
+        "lhm.rs message generation and working-set trim",
     )?;
     replace_exact(
         &mut text,
@@ -592,9 +593,38 @@ static LHM_LIFECYCLE: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 const BRIDGE_EOF_GRACE_MS: u32 = 1500;
 const BRIDGE_FORCE_GRACE_MS: u32 = 2000;
 const BRIDGE_READER_GRACE_MS: u64 = 500;
+const BRIDGE_TRIM_WARMUP: Duration = Duration::from_secs(8);
+const BRIDGE_TRIM_INTERVAL: Duration = Duration::from_secs(60);
 
 fn snapshot_belongs_to(state: &LhmState, generation: u64) -> bool {
     !state.shutdown && state.h_process != 0 && state.generation == generation
+}
+
+/// Trim the long-lived .NET bridge's resident pages after startup and then once per minute.
+/// The bridge stays the same owned process and keeps streaming fresh samples; only resident
+/// working-set pages are reclaimed (private commit stays bounded by .NET/LHM itself).
+fn trim_bridge_working_set_if_due(state: &mut LhmState) {
+    if state.shutdown || state.h_process == 0 || state.snapshot.is_none() {
+        return;
+    }
+    let Some(started) = state.last_start else { return };
+    let now = Instant::now();
+    if now.saturating_duration_since(started) < BRIDGE_TRIM_WARMUP {
+        return;
+    }
+    if state.working_set_trim_generation == state.generation {
+        if let Some(last) = state.last_working_set_trim {
+            if now.saturating_duration_since(last) < BRIDGE_TRIM_INTERVAL {
+                return;
+            }
+        }
+    }
+    // Record the attempt even if trimming fails, so a denied handle never retries every sample.
+    let _ = unsafe {
+        windows::Win32::System::ProcessStatus::EmptyWorkingSet(HANDLE(state.h_process as *mut _))
+    };
+    state.last_working_set_trim = Some(now);
+    state.working_set_trim_generation = state.generation;
 }
 
 /// Attribute storage and the caller-owned HANDLE array outlive CreateProcessW.
@@ -1186,6 +1216,9 @@ mod tests {
         assert!(!lhm.contains("pub fn last_error"));
         assert!(lhm.contains("bridge_communication_expired(&state, Instant::now())"));
         assert!(lhm.contains("if !snapshot_belongs_to(&state, generation) { break; }\n                    apply_bridge_message"));
+        assert!(lhm.contains("trim_bridge_working_set_if_due(&mut state);"));
+        assert!(lhm.contains("BRIDGE_TRIM_WARMUP: Duration = Duration::from_secs(8)"));
+        assert!(lhm.contains("BRIDGE_TRIM_INTERVAL: Duration = Duration::from_secs(60)"));
         let getters = lhm.split_once("pub fn get_cpu_temp()").unwrap().1
             .split_once("// Native adapter lifecycle only.").unwrap().0;
         assert!(!getters.contains("TerminateProcess"));
