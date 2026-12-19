@@ -116,14 +116,35 @@ fn process_name(pid: u32) -> Option<String> {
         }
         let mut buf = [0u16; 1024];
         let mut length = buf.len() as u32;
-        let ok =
+        let mut ok =
             QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut length);
+        let full = if ok != 0 && length > 0 {
+            String::from_utf16_lossy(&buf[..length as usize])
+        } else if ok == 0 && windows_sys::Win32::Foundation::GetLastError() == 122 {
+            // 路径超过 1024 个 UTF-16 单元（深层目录/长路径）时按最大路径长度重试一次。
+            let mut big = vec![0u16; 32_768];
+            length = big.len() as u32;
+            ok = QueryFullProcessImageNameW(
+                handle,
+                PROCESS_NAME_WIN32,
+                big.as_mut_ptr(),
+                &mut length,
+            );
+            if ok == 0 || length == 0 {
+                CloseHandle(handle);
+                return None;
+            }
+            String::from_utf16_lossy(&big[..length as usize])
+        } else {
+            CloseHandle(handle);
+            return None;
+        };
         CloseHandle(handle);
-        if ok == 0 || length == 0 {
+        if length == 0 {
             return None;
         }
-        let full = String::from_utf16_lossy(&buf[..length as usize]);
-        std::path::Path::new(&full)
+        let full = full.trim_end_matches('\0');
+        std::path::Path::new(full)
             .file_name()
             .map(|name| name.to_string_lossy().to_lowercase())
     }
@@ -133,9 +154,11 @@ fn process_name(pid: u32) -> Option<String> {
 fn is_non_game_name(stem: &str) -> bool {
     let lower = stem.to_lowercase();
     let name = lower.trim_end_matches(".exe");
-    NON_GAME_PROCESSES
-        .iter()
-        .any(|known| name == *known || name.starts_with(&format!("{known}-")))
+    NON_GAME_PROCESSES.iter().any(|known| {
+        name == *known
+            || (name.starts_with(known)
+                && name.as_bytes().get(known.len()).copied() == Some(b'-'))
+    })
 }
 
 /// 只读取一次前台 HWND；基于同一个 PID、可见性与窗口矩形判断覆盖率。
@@ -204,7 +227,7 @@ fn is_game_window(hwnd: HWND, pid: u32) -> bool {
 /// 用在上层决定"这一轮是否沿用上一次的游戏结论"：同一个 HWND 才沿用。
 /// 前台真的换成别的程序（别的窗口号）就绝不沿用，不拿旧数据冒充当前游戏。
 pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
-    unsafe { GetForegroundWindow() as usize == last.hwnd as usize }
+    unsafe { std::ptr::eq(GetForegroundWindow(), last.hwnd) }
 }
 
 #[cfg(test)]

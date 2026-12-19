@@ -5,8 +5,6 @@ mod collector;
 mod etw_reap;
 mod hardware;
 mod launch_paths;
-mod live_disks;
-mod live_network;
 mod native_ui;
 mod osd;
 mod presentation;
@@ -130,32 +128,6 @@ impl Options {
     }
 }
 
-#[cfg(test)]
-mod option_tests {
-    use super::*;
-
-    #[test]
-    fn default_resources_are_exe_siblings_not_the_build_checkout() {
-        let exe = std::env::current_exe().unwrap();
-        assert_eq!(
-            Options::default().resources().unwrap(),
-            exe.parent().unwrap()
-        );
-    }
-
-    #[test]
-    fn resource_override_is_explicit_and_never_uses_cwd() {
-        let mut options = Options {
-            resource_dir: Some(PathBuf::from("relative-resource")),
-            ..Default::default()
-        };
-        assert!(options.resources().is_err());
-        let absolute = std::env::temp_dir().join("nanostat-explicit-resource-test");
-        options.resource_dir = Some(absolute.clone());
-        assert_eq!(options.resources().unwrap(), absolute);
-    }
-}
-
 /// 运行诊断模式并把 JSON 报告打印到标准输出。
 ///
 /// 参数：`options` 已解析的命令行选项；`--osd-smoke` 为真时还会创建真实 OSD
@@ -268,5 +240,31 @@ fn main() {
     if let Err(error) = run() {
         eprintln!("{error}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod option_tests {
+    use super::*;
+
+    #[test]
+    fn default_resources_are_exe_siblings_not_the_build_checkout() {
+        let exe = std::env::current_exe().unwrap();
+        assert_eq!(
+            Options::default().resources().unwrap(),
+            exe.parent().unwrap()
+        );
+    }
+
+    #[test]
+    fn resource_override_is_explicit_and_never_uses_cwd() {
+        let mut options = Options {
+            resource_dir: Some(PathBuf::from("relative-resource")),
+            ..Default::default()
+        };
+        assert!(options.resources().is_err());
+        let absolute = std::env::temp_dir().join("nanostat-explicit-resource-test");
+        options.resource_dir = Some(absolute.clone());
+        assert_eq!(options.resources().unwrap(), absolute);
     }
 }

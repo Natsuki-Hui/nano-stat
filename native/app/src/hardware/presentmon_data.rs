@@ -96,11 +96,11 @@ impl CsvHeader {
         if pid == 0 || present_qpc == 0 || display_time_abs_ms == 0.0 {
             return None;
         }
-        let source = optional_u32(&fields, self.source)?;
-        let layer = optional_u32(&fields, self.layer)?;
+        let source = optional_u32(fields, self.source)?;
+        let layer = optional_u32(fields, self.layer)?;
         // PresentId 只校验格式：Vulkan 经 GPU GDI 合成路径会出现 SwapChainAddress=0 且 PresentId=0，
         // 此时显示面仍由明确的 VidPnSourceId/LayerIndex 确定。
-        let _present_id = optional_u64(&fields, self.present_id)?;
+        let _present_id = optional_u64(fields, self.present_id)?;
         let key = tracking_key(swap_chain, source, layer)?;
         if let Some(column) = self.dropped {
             // 默认协议无 Dropped 列；如扩展协议提供，必须明确是未丢帧。

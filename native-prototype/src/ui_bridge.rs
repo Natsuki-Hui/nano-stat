@@ -1,5 +1,7 @@
 //! Native UI bindings preserve the read-only React view's labels, units and settings semantics.
-use crate::hardware::types::{HardwareOverview, MonitorSettings, NetworkStats, RealtimeStats};
+use crate::hardware::types::{
+    DiskInfo, HardwareOverview, MonitorSettings, NetworkInterface, NetworkStats, RealtimeStats,
+};
 use crate::{
     AppData, DiskView, MainWindow, MonitorData, NetworkView, PreviewBlock, PreviewRow,
     PreviewSegment, SensorView,
@@ -133,7 +135,7 @@ fn disk_speed(mb: Option<f64>) -> String {
 /// 参数：`d` 为目标全局对象，`interfaces` 为本次采样到的物理接口列表。
 /// 副作用：原地更新已有接口行（数量变化时才换模型），并刷新总下载/上传速率
 /// 与累计流量。空列表保持原有概览快照，避免瞬时枚举失败把网络卡片清空。
-fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface]) {
+fn sync_networks(d: &AppData, interfaces: &[NetworkInterface]) {
     if interfaces.is_empty() {
         return;
     }
@@ -153,6 +155,14 @@ fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface])
     match existing {
         Some(model) => {
             for (index, view) in views.into_iter().enumerate() {
+                if let Some(previous) = model.row_data(index) {
+                    if previous.name == view.name
+                        && previous.download == view.download
+                        && previous.upload == view.upload
+                    {
+                        continue;
+                    }
+                }
                 model.set_row_data(index, view);
             }
         }
@@ -186,7 +196,7 @@ fn sync_networks(d: &AppData, interfaces: &[crate::live_network::LiveInterface])
 /// 副作用：按挂载点合并更新已有分区行，保留概览里已经存在的分区（例如
 /// 无介质的可移动光驱可能不会在后续枚举中出现），新挂载的分区再追加；
 /// 已用容量、占用比例与设备数量因此也能每秒刷新。
-fn sync_disks(d: &AppData, disks: &[crate::live_disks::LiveDisk]) {
+fn sync_disks(d: &AppData, disks: &[DiskInfo]) {
     if disks.is_empty() {
         return;
     }
@@ -198,29 +208,44 @@ fn sync_disks(d: &AppData, disks: &[crate::live_disks::LiveDisk]) {
         .filter_map(|index| model.row_data(index))
         .collect();
     for (index, row) in existing.iter().enumerate() {
-        if let Some(live) = disks.iter().find(|disk| disk.mount == row.mount.as_str()) {
+        if let Some(live) = disks.iter().find(|disk| disk.mount_point == row.mount.as_str()) {
+            let total = scalar(live.total);
+            let used = scalar(live.used);
+            let available = scalar(live.available);
+            if row.total == total
+                && row.used == used
+                && row.available == available
+                && row.usage == live.usage
+            {
+                continue;
+            }
             model.set_row_data(
                 index,
                 DiskView {
                     name: row.name.clone(),
                     mount: row.mount.clone(),
                     kind: row.kind.clone(),
-                    total: scalar(live.total).into(),
-                    used: scalar(live.used).into(),
-                    available: scalar(live.available).into(),
+                    total: total.into(),
+                    used: used.into(),
+                    available: available.into(),
                     usage: live.usage,
                 },
             );
         }
     }
     for disk in disks {
-        if existing.iter().any(|row| row.mount == disk.mount.as_str()) {
+        if existing.iter().any(|row| row.mount == disk.mount_point.as_str()) {
             continue;
         }
         model.push(DiskView {
-            name: disk.name.clone().into(),
-            mount: disk.mount.clone().into(),
-            kind: disk.kind.clone().into(),
+            name: if disk.name.is_empty() {
+                disk.mount_point.clone()
+            } else {
+                disk.name.clone()
+            }
+            .into(),
+            mount: disk.mount_point.clone().into(),
+            kind: disk.disk_type.clone().into(),
             total: scalar(disk.total).into(),
             used: scalar(disk.used).into(),
             available: scalar(disk.available).into(),
@@ -291,7 +316,7 @@ pub fn overview(ui: &MainWindow, v: &HardwareOverview) {
         v.memory
             .memory_type
             .clone()
-            .unwrap_or_else(|| "DDR4".into())
+            .unwrap_or_else(|| "--".into())
             .into(),
     );
     sync_memory(&d, v.memory.usage, v.memory.used, v.memory.total, v.memory.available);
@@ -368,6 +393,14 @@ pub fn overview(ui: &MainWindow, v: &HardwareOverview) {
 /// 注意：缺测项一律保持 `"--"`，不得用 0 顶替。
 pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_available: bool) {
     let d = ui.global::<AppData>();
+    // 帧采集的问题直接给具体原因；原来那行"模式 · 归因 · 采集器状态"的概括已移除。
+    ui.global::<MonitorData>()
+        .set_collector_error(v.display_error.clone().unwrap_or_default().into());
+    // 硬件数值只被硬件总览页读取。窗口隐藏、最小化或在其它页面时，
+    // 不更新这些属性，避免 Slint 后台重排/重绘整窗（OSD 与采样线程不受影响）。
+    if ui.get_page() != 0 || !ui.window().is_visible() || ui.window().is_minimized() {
+        return;
+    }
     if d.get_error().as_str() == "样本过期，等待采集恢复" {
         d.set_error("".into());
     }
@@ -399,30 +432,23 @@ pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_
     // Capacity-only disks and interface detail still use the overview snapshot.
     sync_memory(&d, v.memory_usage, v.memory_used, v.memory_total, v.memory_total.saturating_sub(v.memory_used));
     sync_vram(&d, v.vram_used, v.vram_total);
-    // 磁盘与网络原先只在启动概览里写一次，实时样本没有回填，界面因此看起来“不动”。
-    // 现在与 CPU/GPU/内存同频刷新：磁盘展示每秒读写速率，网络按接口刷新速率与累计流量。
-    // 这些模型和 SVG 图表只属于硬件总览页：页面不可见时跳过，避免后台持续分配和重排。
-    if ui.get_page() == 0 && ui.window().is_visible() {
-        d.set_disk_read(disk_speed(v.disk_read_rate).into());
-        d.set_disk_write(disk_speed(v.disk_write_rate).into());
-        sync_disks(&d, &crate::live_disks::sample());
-        let interfaces = crate::live_network::sample();
-        sync_networks(&d, &interfaces);
-        let size = ui.window().size();
-        let logical_width = size.width as f32 / ui.window().scale_factor();
-        // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
-        let tile = ((logical_width - 80.0 - 48.0 - 14.0) / 2.0).max(300.0);
-        let width = (tile - 256.0).max(40.0) as u32;
-        if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
-            d.set_cpu_chart(image);
-        }
-        if let Ok(image) = chart(&history[1], width, "#10b981") {
-            d.set_gpu_chart(image);
-        }
+    // 这些模型和 SVG 图表只属于硬件总览页；上面已确认当前正显示硬件页。
+    d.set_disk_read(disk_speed(v.disk_read_rate).into());
+    d.set_disk_write(disk_speed(v.disk_write_rate).into());
+    sync_disks(&d, &crate::hardware::disk::get_live_disks());
+    let interfaces = crate::hardware::network::latest_interfaces();
+    sync_networks(&d, &interfaces);
+    let size = ui.window().size();
+    let logical_width = size.width as f32 / ui.window().scale_factor();
+    // 第四版 Fluent 布局：80px 导航栏、左右 24px 留白、14px 卡片间距、双列等宽卡片。
+    let tile = ((logical_width - 80.0 - 48.0 - 14.0) / 2.0).max(300.0);
+    let width = (tile - 256.0).max(40.0) as u32;
+    if let Ok(image) = chart(&history[0], width, "#0ea5e9") {
+        d.set_cpu_chart(image);
     }
-    // 帧采集的问题直接给具体原因；原来那行"模式 · 归因 · 采集器状态"的概括已移除。
-    ui.global::<MonitorData>()
-        .set_collector_error(v.display_error.clone().unwrap_or_default().into());
+    if let Ok(image) = chart(&history[1], width, "#10b981") {
+        d.set_gpu_chart(image);
+    }
 }
 /// 数据不可信时清空界面数值并显示原因。
 ///
@@ -813,7 +839,7 @@ pub fn hardware_text(v: &HardwareOverview) -> String {
     }
     text.push_str(&format!(
         "【内存】\n类型: {}\n容量: {}GB\n已用: {}GB ({:.1}%)\n\n【存储设备】\n",
-        v.memory.memory_type.as_deref().unwrap_or("DDR4"),
+        v.memory.memory_type.as_deref().unwrap_or("--"),
         capacity(v.memory.total, 0),
         capacity(v.memory.used, 1),
         v.memory.usage

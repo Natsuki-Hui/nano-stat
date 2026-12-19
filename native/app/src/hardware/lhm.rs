@@ -262,7 +262,7 @@ pub fn ensure_bridge(app: &tauri::AppHandle) {
 
 /// PawnIO 驱动是否未安装（供 UI 提示用）
 pub fn is_driver_missing() -> bool {
-    LHM_STATE.lock().unwrap().driver_missing
+    LHM_STATE.lock().unwrap_or_else(|p| p.into_inner()).driver_missing
 }
 
 /// 运行期自愈：bridge 崩溃退出后，用缓存路径自动重启（由 get_realtime_stats 每秒调用）
@@ -407,24 +407,24 @@ fn spawn_bridge(path: PathBuf) {
 
 /// 获取 CPU 温度（来自 LHM），数据超过 3 秒视为过期返回 None
 pub fn get_cpu_temp() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap();
+    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
     fresh_snapshot(&state, Instant::now())?.cpu_temp
 }
 
 /// 获取 GPU 温度（来自 LHM，NVML 不可用时的补充数据源）
 pub fn get_gpu_temp() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap();
+    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
     fresh_snapshot(&state, Instant::now())?.gpu_temp
 }
 
 /// 获取 CPU 封装功耗（W，来自 LHM Package Power 传感器）
 pub fn get_cpu_power() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap();
+    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
     fresh_snapshot(&state, Instant::now())?.cpu_power
 }
 
 /// 获取集显 Graphics 域功耗；只消费同名传感器，不借用独显或 CPU 总功耗。
 pub fn get_igpu_power() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap();
+    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
     fresh_snapshot(&state, Instant::now())?.igpu_power
 }

@@ -147,80 +147,51 @@ pub fn get_gpu_info() -> Option<GpuInfo> {
     get_wmi_gpu_info()
 }
 
-/// 获取当前 GPU 使用率
-pub fn get_gpu_usage() -> f32 {
-    // 只有 NVIDIA 可以通过 NVML 获取使用率
-    let nvml_guard = match NVML.lock() {
-        Ok(guard) => guard,
-        Err(_) => return 0.0,
+/// 一次采样得到的 GPU 实时指标（同一把 NVML 锁、同一次设备查找）。
+#[derive(Default)]
+pub struct GpuRealtime {
+    pub usage: f32,
+    /// NVML 温度；调用方仍可优先采用 LHM 的全品牌温度。
+    pub temperature: Option<f32>,
+    pub vram_used: Option<u64>,
+    pub vram_total: Option<u64>,
+    pub core_clock: Option<u32>,
+    pub power_usage: Option<f32>,
+}
+
+/// 一次 NVML 查询拿全 GPU 实时指标，避免每秒多次加锁、重复查找设备。
+pub fn get_realtime() -> GpuRealtime {
+    let Ok(guard) = NVML.lock() else {
+        return GpuRealtime::default();
     };
-    
-    let nvml = match nvml_guard.as_ref() {
-        Some(nvml) => nvml,
-        None => return 0.0,
+    let Some(nvml) = guard.as_ref() else {
+        return GpuRealtime::default();
     };
-    
-    let device = match nvml.device_by_index(0) {
-        Ok(device) => device,
-        Err(_) => return 0.0,
+    let Ok(device) = nvml.device_by_index(0) else {
+        return GpuRealtime::default();
     };
-    
-    device.utilization_rates()
+    let usage = device
+        .utilization_rates()
         .map(|u| u.gpu as f32)
-        .unwrap_or(0.0)
-}
-
-/// 获取当前 GPU 温度
-pub fn get_gpu_temperature() -> Option<f32> {
-    // 优先 LHM（支持 NVIDIA/AMD/Intel 全品牌，含 NVML 不可用时）
-    if let Some(temp) = super::lhm::get_gpu_temp() {
-        return Some(temp);
-    }
-    
-    // 回退到 NVML（只有 NVIDIA 可以通过 NVML 获取温度）
-    let nvml_guard = NVML.lock().ok()?;
-    let nvml = nvml_guard.as_ref()?;
-    let device = nvml.device_by_index(0).ok()?;
-    
-    device.temperature(nvml_wrapper::enum_wrappers::device::TemperatureSensor::Gpu)
+        .unwrap_or(0.0);
+    let temperature = device
+        .temperature(nvml_wrapper::enum_wrappers::device::TemperatureSensor::Gpu)
         .ok()
-        .map(|t| t as f32)
-}
-
-/// GPU 实时补充指标（一次 NVML 查询拿全，减少锁竞争）
-///
-/// 返回 (显存已用 MB, 显存总量 MB, 核心频率 MHz, 功耗 W)；
-/// NVML 不可用（AMD/Intel/无驱动）时全部为 None，前端显示 --。
-pub fn get_gpu_extra() -> (Option<u64>, Option<u64>, Option<u32>, Option<f32>) {
-    let nvml_guard = match NVML.lock() {
-        Ok(guard) => guard,
-        Err(_) => return (None, None, None, None),
-    };
-
-    let nvml = match nvml_guard.as_ref() {
-        Some(nvml) => nvml,
-        None => return (None, None, None, None),
-    };
-
-    let device = match nvml.device_by_index(0) {
-        Ok(device) => device,
-        Err(_) => return (None, None, None, None),
-    };
-
-    // 显存（MB）
-    let (vram_used, vram_total) = device.memory_info().ok().map(|m| {
-        (m.used / (1024 * 1024), m.total / (1024 * 1024))
-    }).unwrap_or((0, 0));
-    let vram_used = (vram_used > 0).then_some(vram_used);
-    let vram_total = (vram_total > 0).then_some(vram_total);
-
-    // 核心频率（MHz）
-    let clock = device
+        .map(|t| t as f32);
+    let (vram_used, vram_total) = device
+        .memory_info()
+        .map(|m| (m.used / (1024 * 1024), m.total / (1024 * 1024)))
+        .unwrap_or((0, 0));
+    let core_clock = device
         .clock_info(nvml_wrapper::enum_wrappers::device::Clock::Graphics)
         .ok();
-
-    // 功耗（mW → W）
-    let power = device.power_usage().ok().map(|p| p as f32 / 1000.0);
-
-    (vram_used, vram_total, clock, power)
+    let power_usage = device.power_usage().ok().map(|p| p as f32 / 1000.0);
+    GpuRealtime {
+        usage,
+        temperature,
+        vram_used: (vram_used > 0).then_some(vram_used),
+        vram_total: (vram_total > 0).then_some(vram_total),
+        core_clock,
+        power_usage,
+    }
 }

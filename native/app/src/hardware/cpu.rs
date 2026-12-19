@@ -183,7 +183,7 @@ pub fn get_cpu_temperature(_sys: &System) -> Option<f32> {
 fn get_wmi_temperature() -> Option<f32> {
     // 检查缓存是否仍然有效
     {
-        let cache = TEMP_CACHE.lock().ok()?;
+        let cache = TEMP_CACHE.lock().unwrap_or_else(|p| p.into_inner());
         if cache.timestamp.elapsed() < cache.retry_interval {
             return cache.value;
         }

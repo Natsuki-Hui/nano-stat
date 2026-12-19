@@ -106,7 +106,7 @@ fn retire_sampler<T>(
 /// 参数：`fresh` 为样本新鲜度（`None` 表示还没有样本），`failure` 为采集失败原因。
 /// 返回：需要提示时返回文案，否则为 `None`。
 /// 注意：启动初期没有样本不算失败，不能误报成采集故障。
-fn stale_message<'a>(fresh: Option<bool>, failure: Option<&'a str>) -> Option<&'a str> {
+fn stale_message(fresh: Option<bool>, failure: Option<&str>) -> Option<&str> {
     if let Some(error) = failure {
         Some(error)
     } else if fresh == Some(false) {
@@ -629,12 +629,11 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     ui.window().set_maximized(m);
                     ui.set_window_maximized(m);
                 }
-                "hide" => {
+                "hide"
                     // 保存失败时窗口保持打开：错误文字显示在监控页的 save-error 上。
-                    if edit.flush(&ui) {
+                    if edit.flush(&ui) => {
                         let _ = ui.hide();
                     }
-                }
                 _ => {}
             }
         }
@@ -786,26 +785,41 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let editing = editor.clone();
     let failure_ui = sampler_failure.clone();
     let date_minute = Cell::new(i64::MIN);
+    let theme_ticks = Cell::new(0u8);
+    let last_preview_ts = Cell::new(i64::MIN);
+    let was_monitor_visible = Cell::new(false);
+    let was_hardware_visible = Cell::new(false);
     timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(250),
         move || {
             if let Some(ui) = weak.upgrade() {
-                let maximized = ui.window().is_maximized();
-                if ui.get_window_maximized() != maximized {
-                    ui.set_window_maximized(maximized);
+                let visible = ui.window().is_visible() && !ui.window().is_minimized();
+                let page = ui.get_page();
+                if visible {
+                    let maximized = ui.window().is_maximized();
+                    if ui.get_window_maximized() != maximized {
+                        ui.set_window_maximized(maximized);
+                    }
+                    let now = chrono::Local::now();
+                    let minute = now.timestamp() / 60;
+                    if date_minute.get() != minute {
+                        date_minute.set(minute);
+                        ui.global::<AppData>()
+                            .set_date_time(now.format("%Y/%m/%d %H:%M").to_string().into());
+                    }
+                    if themes.borrow().mode == 2 {
+                        // 跟随系统主题只每 4 个 tick（1 秒）查一次注册表。
+                        let next = theme_ticks.get().wrapping_add(1);
+                        if next >= 4 {
+                            theme_ticks.set(0);
+                            ui.global::<Theme>().set_dark(themes.borrow().actual_dark());
+                        } else {
+                            theme_ticks.set(next);
+                        }
+                    }
                 }
-                let now = chrono::Local::now();
-                let minute = now.timestamp() / 60;
-                if date_minute.get() != minute {
-                    date_minute.set(minute);
-                    ui.global::<AppData>()
-                        .set_date_time(now.format("%Y/%m/%d %H:%M").to_string().into());
-                }
-                if themes.borrow().mode == 2 {
-                    ui.global::<Theme>().set_dark(themes.borrow().actual_dark());
-                }
-                let monitor_page = ui.get_page() == 1 && ui.window().is_visible();
+                let monitor_page = visible && page == 1;
                 let current = monitor_page.then(|| editing.draft.borrow().clone());
                 let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
                 let (stats, message) = publish_settings(&editing.active, None, |settings| {
@@ -825,12 +839,31 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     )
                 });
                 // UI work is deliberately outside both publication/cache locks.
-                if let Some(message) = message {
-                    ui_bridge::clear_stale(&ui, &message);
-                    ui.global::<AppData>().set_loading(false);
-                }
-                if let Some(current) = current.as_ref() {
-                    ui_bridge::sync_preview(&ui, current, stats.as_ref());
+                if visible {
+                    if let Some(message) = message {
+                        ui_bridge::clear_stale(&ui, &message);
+                        ui.global::<AppData>().set_loading(false);
+                    }
+                    if let Some(current) = current.as_ref() {
+                        // 预览模型每次重建都会触发 Slint 重新排版；只在进入监控页
+                        // 或样本时间戳变化时同步（用户改设置时由 edit.sync 立即刷新）。
+                        let ts = stats.as_ref().map(|s| s.timestamp).unwrap_or(i64::MIN);
+                        if !was_monitor_visible.get() || ts != last_preview_ts.get() {
+                            was_monitor_visible.set(true);
+                            last_preview_ts.set(ts);
+                            ui_bridge::sync_preview(&ui, current, stats.as_ref());
+                        }
+                    } else {
+                        was_monitor_visible.set(false);
+                    }
+                    if page == 0 && !was_hardware_visible.get() {
+                        // 切回/恢复硬件页时立刻唤醒采样线程，避免先显示旧数值一秒。
+                        editing.wake.1.notify_all();
+                    }
+                    was_hardware_visible.set(page == 0);
+                } else {
+                    was_monitor_visible.set(false);
+                    was_hardware_visible.set(false);
                 }
             }
         },
@@ -878,8 +911,8 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             if size.width == 0 || size.height == 0 {
                 return;
             }
-            let x = mx + (mw as i32 - size.width as i32) / 2;
-            let y = my + (mh as i32 - size.height as i32) / 2;
+            let x = mx + (mw - size.width as i32) / 2;
+            let y = my + (mh - size.height as i32) / 2;
             ui.window().set_position(slint::WindowPosition::Physical(
                 slint::PhysicalPosition::new(x.max(mx), y.max(my)),
             ));

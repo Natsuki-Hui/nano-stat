@@ -588,7 +588,7 @@ fn centered_ink_rows(
         source_y: ink_top + (ink_height - height) / 2,
         line_y: free / 2,
         height,
-        half_pixel: free % 2 != 0,
+        half_pixel: !free.is_multiple_of(2),
     })
 }
 

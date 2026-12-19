@@ -276,8 +276,10 @@ impl MonitorSettings {
 
 /// 监控面板位置
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Default)]
 pub enum MonitorPosition {
     /// 顶部中间
+    #[default]
     TopCenter,
     /// 底部中间
     BottomCenter,
@@ -295,11 +297,6 @@ pub enum MonitorPosition {
     BottomRight,
 }
 
-impl Default for MonitorPosition {
-    fn default() -> Self {
-        MonitorPosition::TopCenter
-    }
-}
 
 /// 显示项目配置
 #[derive(Debug, Clone, Serialize, Deserialize)]

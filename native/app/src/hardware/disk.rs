@@ -1,12 +1,14 @@
 //! 磁盘信息采集模块
-//! 
-//! 负责采集系统磁盘信息，包括容量、使用情况、读写速率等
+//!
+//! 负责采集系统磁盘信息（容量、使用情况、读写速率）。实时容量采集复用持久化
+//! `Disks` 句柄，避免每秒重新枚举全部卷；读写速率走 PDH 计数器。
 
-use sysinfo::{System, Disks};
 use super::types::DiskInfo;
+use once_cell::sync::Lazy;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use once_cell::sync::Lazy;
+use std::time::{Duration, Instant};
+use sysinfo::{Disks, System};
 use windows::core::w;
 use windows::Win32::System::Performance::{
     PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterValue,
@@ -29,48 +31,77 @@ static PDH_STATE: Lazy<Mutex<Option<PdhState>>> = Lazy::new(|| Mutex::new(None))
 /// 初始化失败标记（如计数器不存在），避免每秒反复重试打开
 static PDH_INIT_FAILED: AtomicBool = AtomicBool::new(false);
 
-/// 获取所有磁盘信息
+/// 实时容量采集的持久化句柄；首次完整枚举后只做轻量刷新，并定期重枚举捕获热插拔。
+static LIVE_DISKS: Lazy<Mutex<Option<(Disks, Instant)>>> = Lazy::new(|| Mutex::new(None));
+const DISK_LIST_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
+
+/// 把 sysinfo 的磁盘列表映射为共享数据契约。
+fn map_disks(disks: &Disks) -> Vec<DiskInfo> {
+    disks
+        .iter()
+        .map(|disk| {
+            let total_bytes = disk.total_space();
+            let available_bytes = disk.available_space();
+            let used_bytes = total_bytes.saturating_sub(available_bytes);
+            let gib = 1024.0 * 1024.0 * 1024.0;
+            let total = total_bytes as f64 / gib;
+            let used = used_bytes as f64 / gib;
+            let available = available_bytes as f64 / gib;
+            let usage = if total > 0.0 {
+                (used / total * 100.0) as f32
+            } else {
+                0.0
+            };
+            let disk_type = if disk.is_removable() {
+                "Removable".to_string()
+            } else {
+                match disk.kind() {
+                    sysinfo::DiskKind::SSD => "SSD".to_string(),
+                    sysinfo::DiskKind::HDD => "HDD".to_string(),
+                    _ => "Unknown".to_string(),
+                }
+            };
+            DiskInfo {
+                name: disk.name().to_string_lossy().to_string(),
+                mount_point: disk.mount_point().to_string_lossy().to_string(),
+                disk_type,
+                total,
+                used,
+                available,
+                usage,
+            }
+        })
+        .collect()
+}
+
+/// 获取所有磁盘信息（用于启动/手动刷新概览）。
 pub fn get_disk_info(_sys: &System) -> Vec<DiskInfo> {
     let disks = Disks::new_with_refreshed_list();
-    
-    disks.iter().map(|disk| {
-        let total_bytes = disk.total_space();
-        let available_bytes = disk.available_space();
-        let used_bytes = total_bytes.saturating_sub(available_bytes);
-        
-        // 转换为 GB
-        let total = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-        let used = used_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-        let available = available_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-        
-        // 计算使用率
-        let usage = if total > 0.0 {
-            (used / total * 100.0) as f32
-        } else {
-            0.0
-        };
-        
-        // 判断磁盘类型
-        let disk_type = if disk.is_removable() {
-            "Removable".to_string()
-        } else {
-            match disk.kind() {
-                sysinfo::DiskKind::SSD => "SSD".to_string(),
-                sysinfo::DiskKind::HDD => "HDD".to_string(),
-                _ => "Unknown".to_string(),
+    map_disks(&disks)
+}
+
+/// 获取实时磁盘容量快照。
+///
+/// 首次调用完整枚举卷，之后复用同一个 `Disks` 句柄做轻量刷新（约 1/3 开销）；
+/// 每 30 秒重枚举一次卷表，保证新插入的移动盘/光驱能被发现，同时不产生每秒分配。
+pub fn get_live_disks() -> Vec<DiskInfo> {
+    let mut guard = LIVE_DISKS.lock().unwrap_or_else(|p| p.into_inner());
+    let now = Instant::now();
+    match guard.as_mut() {
+        Some((disks, last_full)) => {
+            if now.saturating_duration_since(*last_full) >= DISK_LIST_REFRESH_INTERVAL {
+                disks.refresh_list();
+                *last_full = now;
+            } else {
+                disks.refresh();
             }
-        };
-        
-        DiskInfo {
-            name: disk.name().to_string_lossy().to_string(),
-            mount_point: disk.mount_point().to_string_lossy().to_string(),
-            disk_type,
-            total,
-            used,
-            available,
-            usage,
         }
-    }).collect()
+        None => *guard = Some((Disks::new_with_refreshed_list(), now)),
+    }
+    guard
+        .as_ref()
+        .map(|(disks, _)| map_disks(disks))
+        .unwrap_or_default()
 }
 
 /// 获取磁盘读写速率（MB/s，所有物理磁盘合计）

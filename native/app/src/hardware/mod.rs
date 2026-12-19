@@ -41,7 +41,7 @@ pub fn start_runtime_clock() {
 
 /// 获取硬件概览。
 pub fn get_hardware_overview() -> HardwareOverview {
-    let mut sys = SYSTEM.lock().unwrap();
+    let mut sys = SYSTEM.lock().unwrap_or_else(|p| p.into_inner());
     sys.refresh_specifics(system_refresh_kind());
     HardwareOverview {
         cpu: cpu::get_cpu_info(&sys),
@@ -55,7 +55,7 @@ pub fn get_hardware_overview() -> HardwareOverview {
 
 /// 游戏场景输出目标 PID 的 Present 与显示帧统计；FG 类型只取同 PID 的实测标签。
 pub fn get_realtime_stats() -> RealtimeStats {
-    let mut sys = SYSTEM.lock().unwrap();
+    let mut sys = SYSTEM.lock().unwrap_or_else(|p| p.into_inner());
     // bridge 在运行期自行重启（崩溃 / 启动顺序）；资源根已由采集器启动时确定。
     // 温度来自 lhm-bridge 子进程（不在 RealtimeStats 里）；采集器负责它在运行期的重启。
     sys.refresh_cpu_usage();
@@ -70,37 +70,34 @@ pub fn get_realtime_stats() -> RealtimeStats {
     presentmon::set_target_pid(if is_game_active { foreground_pid } else { None });
     let displayed = presentmon::snapshot();
     lhm::ensure_alive();
-    let (vram_used, vram_total, gpu_clock, gpu_power) = gpu::get_gpu_extra();
+    let gpu_realtime = gpu::get_realtime();
+    let gpu_temp = lhm::get_gpu_temp().or(gpu_realtime.temperature);
     let disk_rates = disk::get_disk_rates();
     let memory_info = memory::get_memory_info(&sys);
-    let fg_enabled = if is_game_active {
-        api_detect::fg_enabled(foreground_pid)
+    let fg_probe = if is_game_active {
+        Some(api_detect::probe(foreground_pid))
     } else {
         None
     };
-    let fg_signal = if is_game_active {
-        api_detect::fg_signal(foreground_pid)
+    let raw_snapshot = if is_game_active {
+        Some(fps::raw_snapshot())
     } else {
         None
     };
-    let fps_raw = if is_game_active {
-        fps::get_fps_raw()
-    } else {
-        None
-    };
+    let fps_raw = raw_snapshot.and_then(|raw| raw.0);
     let fps_display = if is_game_active { displayed.fps } else { None };
     let mut stats = RealtimeStats {
         cpu_usage: cpu::get_cpu_usage(&sys),
         cpu_temp: cpu::get_cpu_temperature(&sys),
         cpu_frequency: cpu::get_cpu_frequency(&sys),
         cpu_power: lhm::get_cpu_power(),
-        gpu_usage: gpu::get_gpu_usage(),
-        gpu_temp: gpu::get_gpu_temperature(),
-        gpu_clock,
-        gpu_power,
+        gpu_usage: gpu_realtime.usage,
+        gpu_temp,
+        gpu_clock: gpu_realtime.core_clock,
+        gpu_power: gpu_realtime.power_usage,
         igpu_power: lhm::get_igpu_power(),
-        vram_used,
-        vram_total,
+        vram_used: gpu_realtime.vram_used,
+        vram_total: gpu_realtime.vram_total,
         memory_usage: memory::get_memory_usage(&sys),
         memory_used: memory_info.used,
         memory_total: memory_info.total,
@@ -117,21 +114,9 @@ pub fn get_realtime_stats() -> RealtimeStats {
             None
         },
         fps_display,
-        fps_1pct: if is_game_active {
-            fps::get_fps_1pct()
-        } else {
-            None
-        },
-        fps_01pct: if is_game_active {
-            fps::get_fps_01pct()
-        } else {
-            None
-        },
-        frame_time: if is_game_active {
-            fps::get_frame_time()
-        } else {
-            None
-        },
+        fps_1pct: raw_snapshot.and_then(|raw| raw.1),
+        fps_01pct: raw_snapshot.and_then(|raw| raw.2),
+        frame_time: raw_snapshot.and_then(|raw| raw.3),
         fps_display_1pct: if is_game_active {
             displayed.fps_1pct
         } else {
@@ -155,17 +140,17 @@ pub fn get_realtime_stats() -> RealtimeStats {
         display_status: displayed.status.into(),
         display_error: displayed.error.clone(),
         graphics_api: if is_game_active {
-            api_detect::detect(foreground_pid).map(String::from)
+            fg_probe.and_then(|probe| probe.api).map(String::from)
         } else {
             None
         },
-        fg_enabled,
+        fg_enabled: fg_probe.and_then(|probe| probe.enabled),
         fg_type: api_detect::select_fg_type(
             displayed.generated_type.filter(|_| {
                 is_game_active
                     && foreground_pid.is_some_and(|pid| displayed.pid == Some(pid))
             }),
-            fg_signal,
+            fg_probe.and_then(|probe| probe.signal),
         ),
         run_time_seconds: RUN_STARTED.elapsed().as_secs(),
         timestamp: chrono::Utc::now().timestamp_millis(),

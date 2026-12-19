@@ -112,7 +112,7 @@ impl ProbeCache {
     /// PID 变化或节流到期时重新采集模块及配置。
     fn due(&self, pid: u32, now: Instant) -> bool {
         self.pid != Some(pid)
-            || self.sampled_at.map_or(true, |last| {
+            || self.sampled_at.is_none_or(|last| {
                 now.saturating_duration_since(last) >= REFRESH_INTERVAL
             })
     }
@@ -138,11 +138,12 @@ struct RuntimeHits {
 /// 获取当前目标的近期运行时活动线索，不将其当作主交换链证明。
 fn runtime_hits() -> RuntimeHits {
     // 这些标记由 fps 随目标 PID 切换重置；调用方须先设置同一目标 PID。
+    let (d3d12, d3d11, d3d9, present) = fps::provider_hits();
     RuntimeHits {
-        d3d12: fps::d3d12_provider_hit(),
-        d3d11: fps::d3d11_provider_hit(),
-        d3d9: fps::d3d9_provider_hit(),
-        present: fps::present_provider_hit(),
+        d3d12,
+        d3d11,
+        d3d9,
+        present,
     }
 }
 
@@ -181,12 +182,6 @@ fn select_api_with_renderer(
     renderer_api: Option<&'static str>,
 ) -> Option<&'static str> {
     renderer_api.or_else(|| select_api(hits, module_api))
-}
-
-/// 返回 (图形接口线索, 已识别 FG 配置)。ETW 不缓存，配置最多沿用一个节流窗口。
-fn ensure(pid: Option<u32>) -> (Option<&'static str>, FgConfig) {
-    let (api, config, _) = ensure_full(pid);
-    (api, config)
 }
 
 /// 在配置结论之外附带证据来源与模块命中的技术，供调用方区分证据强度。
@@ -229,32 +224,54 @@ fn ensure_full(
     )
 }
 
+/// 一次探针的合并结果：同一次快照同时给出渲染模式、配置开关与帧生成证据，
+/// 避免每轮采样重复加锁/克隆，也避免几个字段来自相邻两次采样而不一致。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FgProbe {
+    pub api: Option<&'static str>,
+    pub enabled: Option<bool>,
+    pub signal: Option<(&'static str, FgEvidence)>,
+}
+
+/// 采集目标进程的一轮完整 API / 帧生成线索。
+pub fn probe(pid: Option<u32>) -> FgProbe {
+    let (api, config, evidence) = ensure_full(pid);
+    let signal = evidence.and_then(|(module, source)| {
+        // 显式配置为关时不下沉到模块证据：用户关的就是关的。
+        // 但已知模组状态明确报告活动中的 FG 时，实际接管优先于游戏原生开关。
+        if source != FgEvidence::Runtime
+            && config.enabled == Some(false)
+            && config.enabled_type().is_none()
+        {
+            return None;
+        }
+        Some((module.label(), source))
+    });
+    FgProbe {
+        api,
+        enabled: config.enabled,
+        signal,
+    }
+}
+
 /// 检测目标进程的 API 线索；ETW provider 活动也不保证它是唯一主渲染后端。
 /// 无命中且模块混合或不可读时返回 None；仅 Present 命中时可退回 DXGI。
+#[allow(dead_code)]
 pub fn detect(pid: Option<u32>) -> Option<&'static str> {
-    ensure(pid).0
+    probe(pid).api
 }
 
 /// 已识别配置中的 FG 开关：明确开启/关闭为 true/false，缺失、无效为 None。
 /// 这不是运行时生效检测；例如模组关闭不能证明游戏原生 FG 管线也已关闭。
+#[allow(dead_code)]
 pub fn fg_enabled(pid: Option<u32>) -> Option<bool> {
-    ensure(pid).1.enabled
+    probe(pid).enabled
 }
 
 /// 帧生成的证据结论；原生 FG（无模组配置文件）只能落到 Module 这一档。
 /// 返回 None 表示既无可读配置、也不在进程模块里见到任何 FG 运行库。
 pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
-    let (_, config, evidence) = ensure_full(pid);
-    let (module, source) = evidence?;
-    // 显式配置为关时不下沉到模块证据：用户关的就是关的。
-    // 但已知模组状态明确报告活动中的 FG 时，实际接管优先于游戏原生开关。
-    if source != FgEvidence::Runtime
-        && config.enabled == Some(false)
-        && config.enabled_type().is_none()
-    {
-        return None;
-    }
-    Some((module.label(), source))
+    probe(pid).signal
 }
 
 /// PresentMon 的逐帧标记优先；没有逐帧标签时，接受明确开启的已知配置
@@ -424,7 +441,7 @@ fn scan_install_dir(pid: u32) -> Option<InstallEvidence> {
         if h.is_null() || h == INVALID_HANDLE_VALUE {
             return None;
         }
-        let mut buf = [0u16; 1024];
+        let mut buf = vec![0u16; 32_768];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
         let started = process_start_time(h);
@@ -664,7 +681,7 @@ fn ini_value<'a>(text: &'a str, section: Option<&str>, key: &str) -> Option<&'a 
             continue;
         };
         if name.trim().eq_ignore_ascii_case(key)
-            && section.map_or(true, |s| current_section.eq_ignore_ascii_case(s))
+            && section.is_none_or(|s| current_section.eq_ignore_ascii_case(s))
         {
             // 保留空值/无效值，避免被上一条开启配置掩盖。
             value = Some(val.trim());

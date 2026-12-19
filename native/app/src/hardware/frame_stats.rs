@@ -156,7 +156,7 @@ mod tests {
     #[test]
     /// 验证等间隔序列的速率、均值和两个百分位。
     fn constant_intervals_produce_independent_expected_values() {
-        let history = from_intervals(std::iter::repeat(10_000).take(1000));
+        let history = from_intervals(std::iter::repeat_n(10_000, 1000));
         let stats = current_metrics(&history);
         close(stats.fps, 100.0);
         close(stats.frame_time_ms, 10.0);
@@ -167,13 +167,13 @@ mod tests {
     #[test]
     /// 验证百分位门槛按有效间隔而非时间戳数量判断。
     fn lows_require_interval_counts_not_timestamp_counts() {
-        let below_one = from_intervals(std::iter::repeat(10_000).take(99));
+        let below_one = from_intervals(std::iter::repeat_n(10_000, 99));
         assert_eq!(current_metrics(&below_one).fps_1pct, None);
-        let exactly_one = from_intervals(std::iter::repeat(10_000).take(100));
+        let exactly_one = from_intervals(std::iter::repeat_n(10_000, 100));
         close(current_metrics(&exactly_one).fps_1pct, 100.0);
-        let below_point_one = from_intervals(std::iter::repeat(10_000).take(999));
+        let below_point_one = from_intervals(std::iter::repeat_n(10_000, 999));
         assert_eq!(current_metrics(&below_point_one).fps_01pct, None);
-        let exactly_point_one = from_intervals(std::iter::repeat(10_000).take(1000));
+        let exactly_point_one = from_intervals(std::iter::repeat_n(10_000, 1000));
         close(current_metrics(&exactly_point_one).fps_01pct, 100.0);
     }
 
@@ -181,8 +181,7 @@ mod tests {
     /// 验证最近秩百分位不被替换成最慢子集均值。
     fn nearest_rank_is_not_worst_subset_mean() {
         let history = from_intervals(
-            std::iter::repeat(10_000)
-                .take(98)
+            std::iter::repeat_n(10_000, 98)
                 .chain([500_000, 1_000_000]),
         );
         let stats = current_metrics(&history);
@@ -190,8 +189,7 @@ mod tests {
         close(stats.fps_1pct, 2.0);
         close(stats.frame_time_ms, 24.8);
         let thousand = from_intervals(
-            std::iter::repeat(10_000)
-                .take(998)
+            std::iter::repeat_n(10_000, 998)
                 .chain([500_000, 1_000_000]),
         );
         close(current_metrics(&thousand).fps_01pct, 2.0);
@@ -201,8 +199,7 @@ mod tests {
     /// 验证超过五百毫秒或整个速率窗口的卡顿仍保留。
     fn long_stalls_are_not_automatically_discarded() {
         let history = from_intervals(
-            std::iter::repeat(10_000)
-                .take(98)
+            std::iter::repeat_n(10_000, 98)
                 .chain([600_000, 3_000_000]),
         );
         let stats = current_metrics(&history);
@@ -231,7 +228,7 @@ mod tests {
     #[test]
     /// 验证过期、未来时间戳和无效时钟整组缺测。
     fn stale_future_and_invalid_clock_samples_are_missing() {
-        let history = from_intervals(std::iter::repeat(10_000).take(1000));
+        let history = from_intervals(std::iter::repeat_n(10_000, 1000));
         let last = history.last_timestamp().unwrap();
         assert_ne!(
             history.metrics(FREQ, last + 2 * FREQ),
@@ -257,7 +254,7 @@ mod tests {
     #[test]
     /// 验证短间隔不被过滤且历史容量有界。
     fn short_valid_intervals_are_not_filtered_and_history_is_bounded() {
-        let history = from_intervals(std::iter::repeat(100).take(3000));
+        let history = from_intervals(std::iter::repeat_n(100, 3000));
         assert_eq!(history.timestamps.len(), MAX_FRAME_SAMPLES);
         let stats = current_metrics(&history);
         close(stats.frame_time_ms, 0.1);
@@ -270,7 +267,7 @@ mod tests {
         let history = from_intervals(
             [600_000, 600_000]
                 .into_iter()
-                .chain(std::iter::repeat(30_000).take(100)),
+                .chain(std::iter::repeat_n(30_000, 100)),
         );
         // 卡顿后有三秒正常帧：短速率窗口不含旧卡顿，p99 仍保留。
         let stats = current_metrics(&history);

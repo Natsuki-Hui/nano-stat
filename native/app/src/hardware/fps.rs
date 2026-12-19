@@ -236,7 +236,7 @@ struct MonitorControl {
 impl MonitorControl {
     /// 判断失败后的启动重试是否已过节流窗口。
     fn can_attempt(&self, now: Instant) -> bool {
-        self.last_attempt.map_or(true, |last| {
+        self.last_attempt.is_none_or(|last| {
             now.saturating_duration_since(last) >= MONITOR_RETRY_INTERVAL
         })
     }
@@ -320,48 +320,30 @@ fn raw_metrics() -> FrameMetrics {
     state.raw_metrics(*QPC_FREQ, qpc_now())
 }
 
-/// 目标 PID Present 速率；不保证是 FG 前渲染速率。
-pub fn get_fps_raw() -> Option<f64> {
-    raw_metrics().fps
+/// 一次加锁取全原始通道的 (FPS, 1% Low, 0.1% Low, 平均帧时间)，
+/// 避免每轮采样重复加锁，并保证同一份快照内各指标时间点一致。
+pub fn raw_snapshot() -> (Option<f64>, Option<f64>, Option<f64>, Option<f64>) {
+    let metrics = raw_metrics();
+    (
+        metrics.fps,
+        metrics.fps_1pct,
+        metrics.fps_01pct,
+        metrics.frame_time_ms,
+    )
 }
 
-/// raw 通道 p99 帧间隔倒数；至少 100 个有效间隔。
-pub fn get_fps_1pct() -> Option<f64> {
-    raw_metrics().fps_1pct
-}
-
-/// raw 通道 p99.9 帧间隔倒数；至少 1000 个有效间隔。
-pub fn get_fps_01pct() -> Option<f64> {
-    raw_metrics().fps_01pct
-}
-
-/// raw 通道保留历史的平均帧间隔（ms），不是 GPU 渲染耗时。
-pub fn get_frame_time() -> Option<f64> {
-    raw_metrics().frame_time_ms
-}
-
-/// 目标 PID 最近三秒是否出现 D3D9 Present 活动；不是主渲染链路证明。
-pub fn d3d9_provider_hit() -> bool {
+/// 一次加锁读取四类提供程序近三秒是否活跃：(D3D12, D3D11, D3D9, Present)。
+/// 供 API 判别每轮只取一份一致快照，避免四次加锁。
+pub fn provider_hits() -> (bool, bool, bool, bool) {
     let state = SHARED.state.lock().unwrap();
-    provider_activity_fresh(state.hits.d3d9, *QPC_FREQ, qpc_now())
-}
-
-/// 目标 PID 最近三秒是否出现 Present 活动；仅作 API 降级线索。
-pub fn present_provider_hit() -> bool {
-    let state = SHARED.state.lock().unwrap();
-    provider_activity_fresh(state.hits.present, *QPC_FREQ, qpc_now())
-}
-
-/// 目标 PID 最近三秒是否出现 D3D11 运行时活动；不保证该 API 是唯一后端。
-pub fn d3d11_provider_hit() -> bool {
-    let state = SHARED.state.lock().unwrap();
-    provider_activity_fresh(state.hits.d3d11, *QPC_FREQ, qpc_now())
-}
-
-/// 目标 PID 最近三秒是否出现 D3D12 运行时活动；不永久锁存一次探测事件。
-pub fn d3d12_provider_hit() -> bool {
-    let state = SHARED.state.lock().unwrap();
-    provider_activity_fresh(state.hits.d3d12, *QPC_FREQ, qpc_now())
+    let now = qpc_now();
+    let fresh = |last| provider_activity_fresh(last, *QPC_FREQ, now);
+    (
+        fresh(state.hits.d3d12),
+        fresh(state.hits.d3d11),
+        fresh(state.hits.d3d9),
+        fresh(state.hits.present),
+    )
 }
 
 /// 全局 flip 事件率（约 2 秒窗口），仅供 probes 诊断，非目标进程显示 FPS。
@@ -453,7 +435,7 @@ fn ensure_monitor(diagnostic: bool) {
     }
     if let Some(trace_handle) = monitor.trace_handle {
         let now = Instant::now();
-        let diagnostic_due = monitor.last_diagnostic_attempt.map_or(true, |last| {
+        let diagnostic_due = monitor.last_diagnostic_attempt.is_none_or(|last| {
             now.saturating_duration_since(last) >= MONITOR_RETRY_INTERVAL
         });
         if diagnostic && !monitor.diagnostic_enabled && diagnostic_due {

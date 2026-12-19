@@ -287,7 +287,7 @@ mod tests {
         let publish = root.join("lhm-bridge/bin/Release/net8.0/win-x64/publish");
         std::fs::create_dir_all(&publish).unwrap();
         std::fs::write(publish.join("lhm-bridge.exe"), b"unverified build fixture").unwrap();
-        assert_eq!(find_resource(&[root.clone()], BRIDGE_PATHS).unwrap(), None);
+        assert_eq!(find_resource(std::slice::from_ref(&root), BRIDGE_PATHS).unwrap(), None);
         let runtime = root.join("lhm-bridge.exe");
         std::fs::write(&runtime, b"assembled runtime fixture").unwrap();
         assert_eq!(
@@ -350,7 +350,7 @@ mod tests {
         // 上溯，会落到盘符根（`D:\`），测试必然失败——那不是资源缺失。
         let root = PathBuf::from(env!("NANOSTAT_CORE_RESOURCE_ROOT"));
         assert!(root.is_dir(), "资源根必须是已存在目录：{}", root.display());
-        let path = find_resource(&[root.clone()], PRESENTMON_PATHS)
+        let path = find_resource(std::slice::from_ref(&root), PRESENTMON_PATHS)
             .unwrap()
             .expect("采集资源树里必须有固定版本的 PresentMon");
         assert!(path.starts_with(&root));
