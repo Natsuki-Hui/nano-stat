@@ -34,6 +34,8 @@ const MAX_STATUS_BYTES: u64 = 128 * 1024;
 const RTX_STATUS_MAX_AGE: Duration = Duration::from_secs(120);
 const RTX_STATUS_START_SLOP: Duration = Duration::from_secs(5);
 const RTX_STATUS_RELATIVE: &str = "rtx-encore-logs/rtx-encore-status.json";
+/// VODKA（内置 Universal MFG-Unlocker）在 exe 目录写出的实时状态快照。
+const RTX_MFG_STATUS_FILE: &str = "RTXMFG-Universal.status.json";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct FgConfig {
@@ -519,8 +521,11 @@ fn scan_dir_evidence(dir: &Path, pid: u32, started: Option<SystemTime>) -> Insta
             names.insert(entry.file_name().to_string_lossy().to_lowercase());
         }
     }
-    let mut evidence = install_evidence(&names, scan_parent_fg_config(dir));
-    evidence.runtime_fg = read_rtx_encore_status(dir, pid, started, SystemTime::now());
+    let config = scan_vodka_config(dir, &names).or_else(|| scan_parent_fg_config(dir));
+    let mut evidence = install_evidence(&names, config);
+    let now = SystemTime::now();
+    evidence.runtime_fg = read_rtx_encore_status(dir, pid, started, now)
+        .or_else(|| read_rtx_mfg_status(dir, pid, started, now));
     evidence
 }
 
@@ -538,6 +543,46 @@ fn install_evidence(
     }
 }
 
+/// 状态文件只能来自本次进程启动之后（或拿不到启动时间时在有效期内）；
+/// 模组只在状态变化时写文件，所以有进程启动时间时不再额外要求固定年龄。
+fn status_file_is_fresh(
+    metadata: &std::fs::Metadata,
+    process_started: Option<SystemTime>,
+    now: SystemTime,
+) -> bool {
+    let Ok(modified) = metadata.modified() else {
+        return false;
+    };
+    match process_started {
+        Some(started) => started
+            .duration_since(modified)
+            .map_or(true, |older_than_start| {
+                older_than_start <= RTX_STATUS_START_SLOP
+            }),
+        None => now
+            .duration_since(modified)
+            .is_ok_and(|age| age <= RTX_STATUS_MAX_AGE),
+    }
+}
+
+/// 读取 exe 目录下的固定小型状态文件；过大、过期或不可读时返回 None。
+fn read_status_file(
+    dir: &Path,
+    relative: &str,
+    process_started: Option<SystemTime>,
+    now: SystemTime,
+) -> Option<String> {
+    let path = dir.join(relative);
+    let metadata = std::fs::metadata(&path).ok()?;
+    if !metadata.is_file()
+        || metadata.len() > MAX_STATUS_BYTES
+        || !status_file_is_fresh(&metadata, process_started, now)
+    {
+        return None;
+    }
+    std::fs::read_to_string(&path).ok()
+}
+
 /// 读取已知模组状态文件（仅目标 exe 目录下的固定小文件），校验 PID、活动状态与新鲜度。
 /// 模组只在状态变化时写文件，所以有进程启动时间时只要求文件不早于本次进程启动。
 fn read_rtx_encore_status(
@@ -546,29 +591,48 @@ fn read_rtx_encore_status(
     process_started: Option<SystemTime>,
     now: SystemTime,
 ) -> Option<FgModule> {
-    let path = dir.join(RTX_STATUS_RELATIVE);
-    let metadata = std::fs::metadata(&path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_STATUS_BYTES {
+    let text = read_status_file(dir, RTX_STATUS_RELATIVE, process_started, now)?;
+    parse_rtx_encore_status(&text, pid)
+}
+
+/// 读取 VODKA / Universal MFG-Unlocker 的状态快照；只接受当前 PID 且已实际应用的 FG。
+fn read_rtx_mfg_status(
+    dir: &Path,
+    pid: u32,
+    process_started: Option<SystemTime>,
+    now: SystemTime,
+) -> Option<FgModule> {
+    let text = read_status_file(dir, RTX_MFG_STATUS_FILE, process_started, now)?;
+    parse_rtx_mfg_status(&text, pid)
+}
+
+/// 解析 Universal MFG-Unlocker 状态：状态里 `appliedFrameGenerationOn=true` 且
+/// `activeFrameGeneration` 给出明确技术时才认为 FG 正在生效；pending/none 不猜。
+fn parse_rtx_mfg_status(text: &str, pid: u32) -> Option<FgModule> {
+    let json: serde_json::Value = serde_json::from_str(text).ok()?;
+    if json.get("pid")?.as_u64()? != u64::from(pid) {
         return None;
     }
-    let modified = metadata.modified().ok()?;
-    match process_started {
-        Some(started) => {
-            if let Ok(older_than_start) = started.duration_since(modified) {
-                if older_than_start > RTX_STATUS_START_SLOP {
-                    return None;
-                }
-            }
-        }
-        None => {
-            let age = now.duration_since(modified).ok()?;
-            if age > RTX_STATUS_MAX_AGE {
-                return None;
-            }
-        }
+    let applied = json
+        .get("appliedFrameGenerationOn")
+        .and_then(serde_json::Value::as_bool);
+    let game_on = json
+        .get("gameFrameGenerationOn")
+        .and_then(serde_json::Value::as_bool);
+    if applied != Some(true) && !(applied.is_none() && game_on == Some(true)) {
+        return None;
     }
-    let text = std::fs::read_to_string(&path).ok()?;
-    parse_rtx_encore_status(&text, pid)
+    let active = json
+        .get("activeFrameGeneration")?
+        .as_str()?
+        .trim()
+        .to_ascii_lowercase();
+    match active.as_str() {
+        "dlss" | "dlssg" | "dlss-g" | "dlss_fg" | "dlss-fg" | "dlss fg" => Some(FgModule::Dlss),
+        "fsr" | "fsrfg" | "fsr-fg" | "fsr fg" | "fsr3" => Some(FgModule::Fsr),
+        "xess" | "xefg" | "xess-fg" | "xess fg" => Some(FgModule::Xess),
+        _ => None,
+    }
 }
 
 /// 解析状态 JSON：只认当前 PID 且 `frameGeneration.state=active` 的明确 provider。
@@ -604,6 +668,24 @@ fn read_config(path: &Path) -> Option<String> {
         return None;
     }
     std::fs::read_to_string(path).ok()
+}
+
+/// VODKA 的 `settings.ini` 在自身 exe 目录，键名通用；仅在目录内存在 `vodka.exe` 时读取，
+/// 避免把其他程序的同名配置误当成游戏开关。存在但不可读同样记作未知。
+fn scan_vodka_config(
+    dir: &Path,
+    names: &HashSet<String>,
+) -> Option<(FgConfig, Option<&'static str>)> {
+    if !names.contains("vodka.exe") {
+        return None;
+    }
+    let path = dir.join("settings.ini");
+    path.exists().then(|| {
+        let config = read_config(&path)
+            .map(|text| parse_vodka_config(&text))
+            .unwrap_or_default();
+        (config, Some("vodka settings.ini"))
+    })
 }
 
 /// 查找 exe 目录及上方两层中的 Longshot 游戏开关，最近配置优先（包括关闭或无效）。
@@ -702,6 +784,38 @@ fn ini_value<'a>(text: &'a str, section: Option<&str>, key: &str) -> Option<&'a 
         }
     }
     value
+}
+
+/// 解析 VODKA `settings.ini`：`frame_generation = 2x/off` 是帧生成开关，
+/// `frame_generator = dlss/fsr/xess` 是技术选择；未知值保持未知，不默认成 DLSS。
+fn parse_vodka_config(text: &str) -> FgConfig {
+    let enabled = match ini_value(text, None, "frame_generation")
+        .map(|value| value.trim().to_ascii_lowercase())
+    {
+        None => None,
+        Some(value) => match value.as_str() {
+            "off" | "0" | "1x" | "none" | "disabled" | "false" => Some(false),
+            "on" | "true" => Some(true),
+            other => other
+                .strip_suffix('x')
+                .unwrap_or(other)
+                .parse::<f32>()
+                .ok()
+                .and_then(|multiplier| (multiplier >= 0.0).then_some(multiplier > 1.0)),
+        },
+    };
+    let selected_type = ini_value(text, None, "frame_generator")
+        .map(|value| value.trim().to_ascii_lowercase())
+        .and_then(|value| match value.as_str() {
+            "dlss" | "dlssg" | "dlss-g" | "dlss_fg" | "dlss-fg" | "dlss fg" => Some("DLSS FG"),
+            "fsr" | "fsrfg" | "fsr-fg" | "fsr fg" | "fsr3" => Some("FSR FG"),
+            "xess" | "xefg" | "xess-fg" | "xess fg" => Some("XeSS FG"),
+            _ => None,
+        });
+    FgConfig {
+        enabled,
+        selected_type,
+    }
 }
 
 /// 解析 Longshot 的明确开关和已有技术选择编码，未知编码不猜。
@@ -1016,6 +1130,123 @@ mod tests {
             assert_eq!(cfg.enabled, Some(true));
             assert_eq!(cfg.enabled_type(), None);
         }
+    }
+
+    #[test]
+    fn vodka_settings_select_dlss_fg_and_reject_unknown_or_off() {
+        let text = "# VODKA settings.ini\nupscaler = dlss\nupscaler_mode = quality\nframe_generator = dlss\nframe_generation = 2x\nreflex = on\n";
+        let config = parse_vodka_config(text);
+        assert_eq!(config.enabled, Some(true));
+        assert_eq!(config.enabled_type(), Some("DLSS FG"));
+        assert_eq!(
+            parse_vodka_config("frame_generator = fsr\nframe_generation = 3x").enabled_type(),
+            Some("FSR FG")
+        );
+        assert_eq!(
+            parse_vodka_config("frame_generator = xess\nframe_generation = 2x").enabled_type(),
+            Some("XeSS FG")
+        );
+        for off in ["off", "0", "1x", "none", "disabled", "false"] {
+            let cfg = parse_vodka_config(&format!(
+                "frame_generator = dlss\nframe_generation = {off}"
+            ));
+            assert_eq!(cfg.enabled, Some(false), "{off}");
+            assert_eq!(cfg.enabled_type(), None, "{off}");
+        }
+        for value in ["", "garbage", "-1x"] {
+            let cfg = parse_vodka_config(&format!(
+                "frame_generator = dlss\nframe_generation = {value}"
+            ));
+            assert_eq!(cfg.enabled, None, "{value}");
+            assert_eq!(cfg.enabled_type(), None, "{value}");
+        }
+        let unknown = parse_vodka_config("frame_generator = future\nframe_generation = 2x");
+        assert_eq!(unknown.enabled, Some(true));
+        assert_eq!(unknown.enabled_type(), None);
+        assert_eq!(parse_vodka_config("upscaler = dlss").enabled_type(), None);
+    }
+
+    #[test]
+    fn vodka_settings_require_vodka_exe_in_same_directory() {
+        let dir = std::env::temp_dir().join(format!("nanostat-vodka-cfg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("settings.ini"),
+            "frame_generator = dlss\nframe_generation = 2x\n",
+        )
+        .unwrap();
+        assert!(scan_vodka_config(&dir, &set(&["settings.ini"])).is_none());
+        let selected = scan_vodka_config(&dir, &set(&["settings.ini", "vodka.exe"]))
+            .expect("vodka settings should be read");
+        assert_eq!(selected.0.enabled_type(), Some("DLSS FG"));
+        assert_eq!(selected.1, Some("vodka settings.ini"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rtx_mfg_status_requires_matching_pid_and_applied_active_dlss() {
+        let active = r#"{"pid":42,"route":"external","appliedFrameGenerationOn":true,"gameFrameGenerationOn":true,"activeFrameGeneration":"dlss"}"#;
+        assert_eq!(parse_rtx_mfg_status(active, 42), Some(FgModule::Dlss));
+        assert_eq!(parse_rtx_mfg_status(active, 43), None);
+        assert_eq!(
+            parse_rtx_mfg_status(
+                r#"{"pid":42,"route":"pending","appliedFrameGenerationOn":false,"gameFrameGenerationOn":false,"activeFrameGeneration":"none"}"#,
+                42
+            ),
+            None
+        );
+        assert_eq!(
+            parse_rtx_mfg_status(
+                r#"{"pid":42,"appliedFrameGenerationOn":true,"gameFrameGenerationOn":true,"activeFrameGeneration":"fsr"}"#,
+                42
+            ),
+            Some(FgModule::Fsr)
+        );
+        assert_eq!(
+            parse_rtx_mfg_status(
+                r#"{"pid":42,"appliedFrameGenerationOn":true,"gameFrameGenerationOn":true,"activeFrameGeneration":"future-fg"}"#,
+                42
+            ),
+            None
+        );
+        assert_eq!(
+            parse_rtx_mfg_status(
+                r#"{"pid":42,"appliedFrameGenerationOn":false,"gameFrameGenerationOn":true,"activeFrameGeneration":"dlss"}"#,
+                42
+            ),
+            None
+        );
+        assert_eq!(parse_rtx_mfg_status("not json", 42), None);
+    }
+
+    #[test]
+    fn rtx_mfg_status_is_scoped_to_exe_dir_pid_and_freshness() {
+        let dir = std::env::temp_dir().join(format!("nanostat-mfg-status-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let status = dir.join(RTX_MFG_STATUS_FILE);
+        std::fs::write(
+            &status,
+            r#"{"pid":77,"route":"external","appliedFrameGenerationOn":true,"gameFrameGenerationOn":true,"activeFrameGeneration":"dlss"}"#,
+        )
+        .unwrap();
+        let now = SystemTime::now();
+        let started = now - Duration::from_secs(1);
+        assert_eq!(
+            read_rtx_mfg_status(&dir, 77, Some(started), now),
+            Some(FgModule::Dlss)
+        );
+        assert_eq!(read_rtx_mfg_status(&dir, 78, Some(started), now), None);
+        assert_eq!(
+            read_rtx_mfg_status(&dir, 77, Some(now + Duration::from_secs(10)), now),
+            None
+        );
+        assert_eq!(
+            read_rtx_mfg_status(&dir, 77, None, now + RTX_STATUS_MAX_AGE + Duration::from_secs(1)),
+            None
+        );
+        let evidence = scan_dir_evidence(&dir, 77, Some(started));
+        assert_eq!(evidence.runtime_fg, Some(FgModule::Dlss));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
