@@ -7,7 +7,7 @@ build = "build.rs"
 description = "NanoStat rewritten in Rust + Slint; native desktop monitor without WebView2"
 
 [dependencies]
-slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "accessibility", "compat-1-2", "system-tray"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
