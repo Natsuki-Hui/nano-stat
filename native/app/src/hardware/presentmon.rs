@@ -1,6 +1,8 @@
 //! 固定版本 PresentMon 控制台的有界流式采集。只消费目标 PID 的显示事件，不安装服务或注入游戏。
 //! 按实际输出识别 UTF-8/ASCII PIPE 与 UTF-16LE 文件重定向；不把文件编码套用到 PIPE。
-//! 通过系统 QUERY 在发布前检查 ETW 丢失；主链/显示面归因及缺测独立于 FG 配置。
+//! 通过系统 QUERY 在发布前检查 ETW 缓冲区丢失；主链/显示面归因及缺测独立于 FG 配置。
+//! 会话级 EventsLost 可能来自非目标进程，不能一刀切作废目标；目标显示数据由逐行解析、
+//! 新鲜度与显示时间一致性校验兜底，PresentMon 自己报告 present 溢出或缓冲区丢失仍会作废。
 use super::presentmon_data::{CsvHeader, DisplayTracker};
 use once_cell::sync::Lazy;
 use serde::Serialize;
@@ -276,7 +278,7 @@ pub fn snapshot() -> Snapshot {
         state.status = "error";
         state.error = Some(
             match session_status {
-                TraceStatus::Lost => "ETW 丢失，显示统计已作废",
+                TraceStatus::Lost => "ETW 缓冲区丢失，显示统计已作废",
                 TraceStatus::Pending => "PresentMon 会话已消失，等待重启",
                 _ => "ETW 健康查询失败，显示统计已作废",
             }
@@ -475,6 +477,9 @@ fn attach_job(child: &Child) -> Result<Job, String> {
 }
 
 /// 使用对齐的缓冲查询或停止精确自建会话；查询失败绝不等同于零丢失。
+/// 只把缓冲区丢失视为致命缺口：会话级 ETW EventsLost 无法归因到目标进程，
+/// Longshot（Vulkan GPU GDI）实测每秒稳定丢几条例行事件，但目标显示行 715/715
+/// 完整且帧率 90.045 与游戏自报 90.0 一致；目标数据质量由解析与显示追踪器自行校验。
 fn control_trace(name: &str, control: u32) -> Result<bool, u32> {
     unsafe {
         let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
@@ -493,9 +498,7 @@ fn control_trace(name: &str, control: u32) -> Result<bool, u32> {
         if result.0 != 0 {
             return Err(result.0);
         }
-        Ok((*properties).EventsLost != 0
-            || (*properties).RealTimeBuffersLost != 0
-            || (*properties).LogBuffersLost != 0)
+        Ok((*properties).RealTimeBuffersLost != 0 || (*properties).LogBuffersLost != 0)
     }
 }
 
@@ -613,7 +616,7 @@ fn capture(
             last_health = Instant::now();
             match classify_trace_query(trace_loss(session)) {
                 TraceStatus::Healthy => session_missing = 0,
-                TraceStatus::Lost => break Err("ETW 丢失，显示统计已作废".into()),
+                TraceStatus::Lost => break Err("ETW 缓冲区丢失，显示统计已作废".into()),
                 TraceStatus::Pending => {
                     // 表头已到但会话对象迟迟不出现：宽限两秒再判本次采集没建立。
                     session_missing += 1;
@@ -628,11 +631,12 @@ fn capture(
         }
         match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(Message::Line(true, line)) => {
-                if line.contains("ETW events were lost")
-                    || line.contains("ETW buffers were lost")
+                // 会话级 EventsLost 可能来自非目标进程，由显示追踪器逐行兜底；
+                // PresentMon 自己报告 present 溢出或缓冲区丢失才是目标数据缺口。
+                if line.contains("ETW buffers were lost")
                     || line.contains("overflowed present events")
                 {
-                    break Err("PresentMon 报告 ETW 丢失，显示统计已作废".into());
+                    break Err("PresentMon 报告 ETW 缓冲区丢失或 present 溢出，显示统计已作废".into());
                 }
                 if line.to_ascii_lowercase().contains("error:") {
                     break Err("PresentMon 报告采集错误".into());
@@ -711,11 +715,10 @@ fn capture(
                 stderr_ended = true;
             }
             Ok(Message::Line(true, line))
-                if line.contains("ETW events were lost")
-                    || line.contains("ETW buffers were lost")
+                if line.contains("ETW buffers were lost")
                     || line.contains("overflowed present events") =>
             {
-                outcome = Err("停止时发现采集数据丢失".into())
+                outcome = Err("停止时发现 ETW 缓冲区丢失或 present 溢出".into())
             }
             _ => {}
         }
