@@ -21,7 +21,7 @@ const REQUIRED_BRIDGE_SOURCE_PATHS = [
   "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/THIRD-PARTY-NOTICES.TXT",
   "runtime.win-x64.microsoft.dotnet.ilcompiler/8.0.34/runtime.win-x64.microsoft.dotnet.ilcompiler.nuspec",
 ] as const;
-const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"];
+const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "NanoStat-MITNC-1.0.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"];
 const FONT_HASH = "A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07";
 const ICON_NAMES = [
   "activity", "cpu", "gpu", "memory", "disk", "monitor", "wifi", "clock", "refresh",
@@ -39,6 +39,7 @@ const REQUIRED_FILES = [
   ...ICON_NAMES.map((name) => `native-prototype/ui/icons/${name}.svg`),
   "LICENSE",
   "Licenses/NanoStat-MIT.txt",
+  `${LICENSE_ROOT}/NanoStat-MITNC-1.0.txt`,
   "native/app/tools/PresentMon-LICENSE.txt",
   "native/app/tools/PresentMon-THIRD-PARTY.txt",
   `${LICENSE_ROOT}/MPL-2.0.txt`,

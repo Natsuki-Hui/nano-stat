@@ -26,7 +26,8 @@ const REQUIRED_INPUTS = [
   "package.json", "bun.lock", "tools/evidence.ts", "tools/verify-assets.ts", "tools/lib/paths.ts", "tools/lib/launch-trace.ts",
 ] as const;
 export const REQUIRED_PAYLOAD_FILES = [
-  "NOTICE.md", "licenses/NanoStat-MIT.txt", "licenses/Slint-Royalty-free-2.0.md",
+  "NOTICE.md", "licenses/NanoStat-MIT.txt", "licenses/NanoStat-MITNC-1.0.txt",
+  "licenses/Slint-Royalty-free-2.0.md",
   "licenses/Lucide-LICENSE.txt", "licenses/Noto-Sans-SC-OFL.txt", "licenses/MPL-2.0.txt",
   "licenses/Apache-2.0.txt", "licenses/THIRD-PARTY-RUST.md",
   "licenses/OFL-1.1.txt", "licenses/FONT-ATTRIBUTION.txt",

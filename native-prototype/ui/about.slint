@@ -132,7 +132,7 @@ export component AboutPage inherits Rectangle {
                     background: Theme.input; border-width: 1px; border-color: Theme.border;
                     license-text := UiText {
                         x: 10px; y: 0px; height: 22px; width: self.preferred-width;
-                        text: "MIT 许可证"; color: Theme.secondary; font-size: 11px; font-weight: 500;
+                        text: "MITNC-1.0 许可证"; color: Theme.secondary; font-size: 11px; font-weight: 500;
                     }
                 }
                 GitHubButton {
@@ -163,10 +163,10 @@ export component AboutPage inherits Rectangle {
                         }
                         Rectangle { x: 20px; y: 39px; width: max(0px, parent.width - 40px); height: 1px; background: Theme.border; }
                     }
-                    InfoRow { x: 0px; y: 180px; width: parent.width; label: "许可证"; value: "MIT"; }
+                    InfoRow { x: 0px; y: 180px; width: parent.width; label: "许可证"; value: "MITNC-1.0"; }
                     UiText {
                         x: 20px; y: 228px; width: max(0px, parent.width - 40px); height: 34px;
-                        text: "原项目以 MIT 许可发布，本项目在其基础上使用 Rust + Slint 重构。";
+                        text: "原项目为 MIT 许可；本项目新增与重构代码采用 MITNC-1.0（MIT + NO CLAUDE）许可。";
                         color: Theme.muted; font-size: 10px; wrap: word-wrap; vertical-alignment: top;
                     }
                 }

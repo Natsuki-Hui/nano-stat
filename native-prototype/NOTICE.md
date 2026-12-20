@@ -6,7 +6,8 @@
 
 ## 自有代码、界面与图标
 
-- **原工程与复用源码**：保留 Copyright (c) 2026 Evan Lau 的 [MIT 正文](<licenses/NanoStat-MIT.txt>)；本项目维护者 Hui 不替换原作者署名。
+- **原工程与复用源码（MIT）**：保留 Copyright (c) 2026 Evan Lau 的 [MIT 正文](<licenses/NanoStat-MIT.txt>)；本项目维护者 Hui 不替换原作者署名。
+- **本项目新增与重构代码（MITNC-1.0）**：Copyright (c) 2026 Hui，采用 [MIT + NO CLAUDE（MITNC-1.0）](<licenses/NanoStat-MITNC-1.0.txt>)。该许可向所有非 Anthropic 主体授予 MIT 风格权利，但排除 Anthropic, PBC 及其关联方、代理、爬虫、训练/评估管线、产品和内部研究模型；属于 source-available 许可，不是 OSI 开源许可。不得将本项目代码提供给被排除方。
 - **Slint 1.19.1**：选择 **Royalty-free 2.0**，已保存与版本化官方文本逐字节一致的 [许可正文](<licenses/Slint-Royalty-free-2.0.md>)。保留 [About 页面](<ui/about.slint>)里的官方 AboutSlint 与顶层可达入口，当前候选源码保持一致。
 - **图标**：原工程使用 Lucide；已按历史锁定的 lucide-react 0.563.0 恢复 ISC + Feather MIT 两段 [许可正文](<licenses/Lucide-LICENSE.txt>)。2026-12-18 已用同版本 npm 原始 tarball 逐节点比对，30/30 个 SVG 的子元素、顺序和几何属性一致，仅改根节点展示属性；逐文件映射、哈希与比对边界见 [图标来源核验](<../docs/ICON-PROVENANCE.md>)。
 
@@ -46,7 +47,7 @@
 
 ## Microsoft VC++ 运行库
 
-安装包附带一份未修改的 `vcruntime140.dll`（版本 `14.52.37029.0`，x64）；它属于 Microsoft Visual C++ Redistributable，按 Microsoft 的 Visual C++ Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MIT 许可范围。随包通知见 [MSVC-RUNTIME-NOTICE.txt](<licenses/MSVC-RUNTIME-NOTICE.txt>)，记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 的 `msvc_runtime` 字段。
+安装包附带一份未修改的 `vcruntime140.dll`（版本 `14.52.37029.0`，x64）；它属于 Microsoft Visual C++ Redistributable，按 Microsoft 的 Visual C++ Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MITNC-1.0 许可范围。随包通知见 [MSVC-RUNTIME-NOTICE.txt](<licenses/MSVC-RUNTIME-NOTICE.txt>)，记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 的 `msvc_runtime` 字段。
 
 ## PresentMon 与发布边界
 

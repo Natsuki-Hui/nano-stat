@@ -30,11 +30,19 @@
     },
     {
       "file": "NanoStat-MIT.txt",
-      "component": "NanoStat original source",
-      "version": "preserved-2026",
-      "source": "repository:LICENSE",
-      "acquisition": "Byte-for-byte copy of the original Evan Lau MIT notice; project maintainer identity does not replace the original copyright.",
+      "component": "NanoStat original upstream source",
+      "version": "upstream-MIT-2026",
+      "source": "repository:Licenses/NanoStat-MIT.txt",
+      "acquisition": "Byte-for-byte copy of the original Evan Lau MIT notice for upstream work; project maintainer identity does not replace the original copyright. Current new/refactored code uses NanoStat-MITNC-1.0.txt instead.",
       "sha256": "B6EBA37E6D13041321D8809FE4A797DEF9C937584280D5F0C64A203A6D74393F"
+    },
+    {
+      "file": "NanoStat-MITNC-1.0.txt",
+      "component": "NanoStat new and refactored source",
+      "version": "MITNC-1.0",
+      "source": "repository:LICENSE",
+      "acquisition": "Byte-for-byte copy of the repository root LICENSE: MIT + NO CLAUDE License (MITNC-1.0, SPDX LicenseRef-MITNC-1.0) with the copyright line set to project maintainer Hui; the original upstream MIT notice is preserved separately in NanoStat-MIT.txt.",
+      "sha256": "039E3CEE660E21E405BEC2232D52B61DD6BF3202FA935FA4EFE8D6BB2EA393D8"
     },
     {
       "file": "OFL-1.1.txt",
@@ -56,6 +64,6 @@
   "remaining": [
     "The exact current-build Rust license inventory is collected separately; missing texts, unresolved OR choices and full attribution/distribution review still block release.",
     "A new traceable bridge source candidate is tested and built separately; its AOT compatibility, complete distribution notices and authorized hardware acceptance remain pending. The preserved EXE is never represented as that candidate.",
-    "Keep existing MIT, OFL, PresentMon license and notices; verify every actual payload input during packaging."
+    "Keep existing upstream MIT, project MITNC-1.0, OFL, PresentMon license and notices; verify every actual payload input during packaging."
   ]
 }

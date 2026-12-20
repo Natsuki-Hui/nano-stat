@@ -219,7 +219,7 @@ N063 是另一格式的 TTF；只能确认原生 OSD 源码引用它，不能由
 
 | ID | 当前路径 | 用途 / 替代与处置说明 | 主处置 |
 |---|---|---|---|
-| N001 | [Licenses/NanoStat-MIT.txt][n001] | 自有代码许可；与根 LICENSE 逐字节相同；必须随分发正确携带 | 复用改写 |
+| N001 | [Licenses/NanoStat-MIT.txt][n001] | 上游自有代码的 MIT 许可正文；须随分发正确携带（当前项目新增与重构代码已另采用 MITNC-1.0，见根 LICENSE） | 复用改写 |
 | N002 | [docs/PRESENTMON_NEXT.md][n002] | 旧 1.5.1 PresentMon 交付/归因历史；保留数据边界，失效路径不算当前验收 | 需归档 |
 | N003 | [docs/PROGRESS.md][n003] | 旧 WebView 进展与历史证据索引；不要当作当前机器/当前 HEAD 的验证结果 | 需归档 |
 | N004 | [docs/screenshots/game-monitor.png][n004] | README 游戏页示意；不证明真实游戏指标/当前完整功能 | 复用改写 |

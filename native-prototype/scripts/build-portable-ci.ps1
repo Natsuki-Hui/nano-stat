@@ -101,8 +101,8 @@ try {
 
     $stagedFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Force)
     $licenseCount = @(Get-ChildItem -LiteralPath $licensesStage -Recurse -File -Force).Count
-    if ($licenseCount -ne 674) { throw "许可文件数异常: 期望 674，实际 $licenseCount" }
-    if ($stagedFiles.Count -ne 884) { throw "便携载荷文件数异常: 期望 884，实际 $($stagedFiles.Count)" }
+    if ($licenseCount -ne 675) { throw "许可文件数异常: 期望 675，实际 $licenseCount" }
+    if ($stagedFiles.Count -ne 885) { throw "便携载荷文件数异常: 期望 885，实际 $($stagedFiles.Count)" }
 
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem

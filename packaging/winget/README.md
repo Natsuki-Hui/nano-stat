@@ -44,3 +44,5 @@ winget validate --manifest packaging\winget\NanoStat.NanoStat\1.5.0 --disable-in
    或在 `winget-pkgs` 中手动提交同目录结构到 `manifests/n/NanoStat/NanoStat/<版本>/`。
 
 注意：首次向 `microsoft/winget-pkgs` 提交 PR 时，Microsoft CLA 机器人可能要求 GitHub 账号 `Natsuki-Hui` 的持有人本人签署 CLA；这是 GitHub 账号侧的确认，无法由 CI 或脚本代替签署。
+
+当前 `1.5.0` 清单的 `License: MIT` 对应已发布的 1.5.0 安装包（构建于仓库切换 MITNC-1.0 之前）；后续发布新版本时应同步更新为 `License: MITNC-1.0` 并指向新的 `LicenseUrl` 与版权行。

@@ -11,7 +11,7 @@ Microsoft Visual C++ 运行库文件：
   来源：构建机器上已安装的 Microsoft Visual C++ 2022 Redistributable (x64) 运行库文件
 
 该文件属于 Microsoft Visual C++ Redistributable，按 Microsoft 的 Visual C++
-Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MIT 许可范围。
+Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MITNC-1.0 许可范围。
 NanoStat 未修改该文件。
 
 官方参考：
@@ -23,5 +23,5 @@ Microsoft Visual C++ Runtime file bundled with the NanoStat installer
 
 The NanoStat Windows installer bundles an unmodified copy of vcruntime140.dll
 from the Microsoft Visual C++ 2022 Redistributable (x64). It is not covered by
-NanoStat's MIT license and remains subject to Microsoft's Visual C++
+NanoStat's MITNC-1.0 license and remains subject to Microsoft's Visual C++
 Redistributable license terms. The file is redistributed unmodified.

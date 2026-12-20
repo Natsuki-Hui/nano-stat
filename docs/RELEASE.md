@@ -153,7 +153,7 @@ Release 说明中应写明：Windows 10/11 x64、需管理员权限、CPU 温度
 仓库新增了两条 GitHub Actions 工作流和两个 CI 构建脚本：
 
 - `.github/workflows/ci.yml`：`main` 推送、Pull Request、`workflow_dispatch` 时运行 `bun run typecheck`、`bun run verify:assets`、`bun test tools/tests`、`cargo test --release --locked ... -- --test-threads=1` 和 release EXE 构建，并上传 EXE 工作流产物。
-- `.github/workflows/release.yml`：`v*` tag 或 `workflow_dispatch` 时构建 release EXE，使用 `native-prototype/scripts/build-bridge-ci.ps1` 从源码在线构建 .NET 10 `lhm-bridge`（使用 `tools/lib/net10-bridge.lock.json`，203 个文件），再用 `native-prototype/scripts/build-portable-ci.ps1` 组装便携 ZIP（884 个文件，含 674 个许可文件与 x64 `vcruntime140.dll`）并输出 `.sha256`，最后用 `actions/attest-build-provenance@v2` 为 EXE 和便携 ZIP 生成 Sigstore 构建溯源证明。
+- `.github/workflows/release.yml`：`v*` tag 或 `workflow_dispatch` 时构建 release EXE，使用 `native-prototype/scripts/build-bridge-ci.ps1` 从源码在线构建 .NET 10 `lhm-bridge`（使用 `tools/lib/net10-bridge.lock.json`，203 个文件），再用 `native-prototype/scripts/build-portable-ci.ps1` 组装便携 ZIP（885 个文件，含 675 个许可文件与 x64 `vcruntime140.dll`）并输出 `.sha256`，最后用 `actions/attest-build-provenance@v2` 为 EXE 和便携 ZIP 生成 Sigstore 构建溯源证明。
 
 边界说明：
 

@@ -378,6 +378,7 @@ app.path 必须为专用 assembled 子目录内的 `.exe`，不能直接放仓�
 ```text
 NOTICE.md
 licenses/NanoStat-MIT.txt
+licenses/NanoStat-MITNC-1.0.txt
 licenses/Slint-Royalty-free-2.0.md
 licenses/Lucide-LICENSE.txt
 licenses/Noto-Sans-SC-OFL.txt

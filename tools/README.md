@@ -75,7 +75,8 @@ bun run native:build:remapped
 - 字体：[nanostat-sans-bold.ttf](../native-prototype/ui/fonts/nanostat-sans-bold.ttf)
   仍被 [osd.rs](../native-prototype/src/osd.rs) 的 `include_bytes!` 用于测试字体契约。
   正式 UI/OSD 使用系统字体；检查保留字体不等于证明其派生来源、授权或进入最终发行包。
-- 许可正文与说明：根 [LICENSE](../LICENSE)、[NanoStat-MIT.txt](../Licenses/NanoStat-MIT.txt)、
+- 许可正文与说明：根 [LICENSE](../LICENSE)（MITNC-1.0）、上游 [NanoStat-MIT.txt](../Licenses/NanoStat-MIT.txt)、
+  [项目许可副本](../native-prototype/licenses/NanoStat-MITNC-1.0.txt)、
   [PresentMon 许可](../native/app/tools/PresentMon-LICENSE.txt) 和
   [PresentMon 第三方声明](../native/app/tools/PresentMon-THIRD-PARTY.txt)、
   [MPL-2.0](../native-prototype/licenses/MPL-2.0.txt)、
@@ -86,7 +87,7 @@ bun run native:build:remapped
 - [SOURCES.json](../native-prototype/licenses/SOURCES.json)：验证当前 `schema_version: 1`、
   `recorded_on`、`scope`、`remaining` 与非空 `inputs`；每条要求
   `file/component/version/source/acquisition/sha256`，逐项核对文件和 SHA256。
-  必须包含 Slint / Lucide / Noto OFL / NanoStat MIT 四个已恢复许可记录，不硬编码总条目数；
+  必须包含 Slint / Lucide / Noto OFL / 上游 NanoStat MIT / 项目 MITNC-1.0 等已恢复许可记录，不硬编码总条目数；
   额外输入也逐条核验。缺失、重复（大小写不敏感）、越界、空文件、无效字段、错误哈希均失败，
   不下载补齐、不自动更新 expected hash、不把未核对内容标为通过。
 

@@ -110,7 +110,7 @@ async function licenseFixture() {
   const fixture = await mkdtemp(path.join(temp, "licenses-"));
   const licenses = path.join(fixture, "native-prototype", "licenses");
   await mkdir(licenses, { recursive: true });
-  const inputs = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"].map((file) => ({
+  const inputs = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "Noto-Sans-SC-OFL.txt", "NanoStat-MIT.txt", "NanoStat-MITNC-1.0.txt", "OFL-1.1.txt", "FONT-ATTRIBUTION.txt"].map((file) => ({
     file, component: "fixture", version: "1.0.0", source: "https://example.invalid/fixture",
     acquisition: "Synthetic test fixture, not production license text", sha256: ABC_HASH,
   }));
@@ -173,7 +173,7 @@ describe("license source manifest", () => {
     manifest.inputs.push({ ...manifest.inputs[0]!, file: "extra.txt" });
     await writeFile(path.join(licenses, "extra.txt"), "abc");
     await save();
-    expect(await verifyLicenseSources(fixture)).toHaveLength(7);
+    expect(await verifyLicenseSources(fixture)).toHaveLength(8);
   });
   test("does not accept a missing required entry", async () => {
     const { fixture, manifest, save } = await licenseFixture();

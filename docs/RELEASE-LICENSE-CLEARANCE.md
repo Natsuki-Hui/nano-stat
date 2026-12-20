@@ -40,3 +40,4 @@
 - 此记录关闭的是发行许可材料与选择缺口，不声称完成所有硬件传感器、ETW 或前台 GUI 实机验收；这些运行验收按项目原有流程单独记录。
 - 当前主程序与 Inno Setup 安装包均**未进行代码签名**；Windows SmartScreen 可能提示未知发布者。这不影响许可清关，但属于已知发布边界，应在下载页说明。
 - 历史 R137 记录及 2026-12-18 的原始选择/决定文件保留在仓库中用于审计追溯；当前放行以本记录和 `RELEASE-CLEARANCE.json` 为准。
+- **后续许可变更**：2026-12-20 项目所有者要求将 NanoStat 新增与重构的自有代码切换为 MIT + NO CLAUDE（MITNC-1.0）。已发布的 1.5.0 / R146 二进制与安装包仍适用发布时的 MIT 许可；仓库 `main` 与后续构建使用 MITNC-1.0，原上游 Evan Lau 的 MIT 正文继续保留在 `Licenses/NanoStat-MIT.txt` 与 `licenses/NanoStat-MIT.txt`。本次变更不改变本记录中的第三方依赖清关结论。
