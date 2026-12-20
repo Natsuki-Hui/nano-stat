@@ -117,7 +117,8 @@ root 最终 [14 项字体复测](<../native-prototype/.runtime/new-baselines-fin
 | 对象 | 文件字节数 | SHA-256 | 结果 |
 |---|---:|---|---|
 | R136 候选/已安装主程序 `nanostat-native-prototype.exe` | 15,973,376 | `E1844FEB94F98A6CD73075162BA7106B246E5BF9DC0932486701674DA5576518` | 未找到完整 TTF、完整前 4 KiB 或后 4 KiB 连续片段 |
-| 当前 `5480e6e` 工作树 release 构建主程序 | 15,971,328 | `AEAB7D2839E4705E46F3302E4AF2E18EDEB8719CCD72A8339FA48565BBF9965C` | 同上，均未找到 |
+| R137 工作树 `5480e6e` release 构建主程序 | 15,971,328 | `AEAB7D2839E4705E46F3302E4AF2E18EDEB8719CCD72A8339FA48565BBF9965C` | 同上，均未找到 |
+| R146 工作树 `7c905fa` release 构建主程序（2026-12-20 复扫） | 16,275,968 | `C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8` | 同上，均未找到 |
 
 扫描使用 `native-prototype/ui/fonts/nanostat-sans-bold.ttf` 原始字节（SHA-256 `A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07`）进行精确子串匹配。结果说明当前 release 优化构建中，仅被保留测试契约引用的 `OSD_FONT_BYTES` 已不保留在最终 EXE 内；这不改变源码里的 `include_bytes!` 测试引用，也不代表未来改代码后无需复验。
 

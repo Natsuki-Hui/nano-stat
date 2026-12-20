@@ -60,8 +60,8 @@
 以下为实际命令的等价参数展开，`$D` 为上述独占目录的绝对路径，`$P` 为项目文件绝对路径；精确执行脚本及逐项结果见后文链接。复测须新建另一个带日期的独占目录，不复用或覆盖此证据目录。
 
 ```powershell
-$P = 'C:\Users\16781\Documents\GitHub\nano-stat\native\app\lhm-bridge\lhm-bridge.csproj'
-$D = 'C:\Users\16781\Documents\GitHub\nano-stat\native-prototype\.runtime\bridge-lock-20261212-122442-c3b9795e'
+$P = (Resolve-Path 'native/app/lhm-bridge/lhm-bridge.csproj').Path
+$D = (Join-Path (Resolve-Path '.').Path 'native-prototype/.runtime/bridge-lock-20261212-122442-c3b9795e')
 
 # 初次生成：仅这一次显式解除 locked mode。
 dotnet restore $P --use-lock-file --runtime win-x64 --verbosity normal `

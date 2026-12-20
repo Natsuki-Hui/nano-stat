@@ -1,16 +1,21 @@
-# 发行许可清关记录（R137，2026-12-18）
+# 发行许可清关记录（R146，2026-12-20）
 
-本记录对应 NanoStat 1.5.0 x86_64-pc-windows-msvc、提交 `5480e6e` 的当前 release 构建。项目所有者已在本会话中明确委托助手完成全部剩余发行许可工作；以下决定按该委托登记，属于工程清关记录，**不是法律意见或独立律师意见**，也不豁免任何第三方许可条款。
+本记录对应 **NanoStat 1.5.0 r146**、`x86_64-pc-windows-msvc`，源码基线提交 `7c905fa`，以及重新收集许可后的 release 可执行文件（16,275,968 字节，SHA-256 `C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8`）。它取代 2026-12-18 的 R137 记录，作为当前发行包的清关依据。
+
+项目所有者已在本会话中委托助手完成全部剩余发行许可工作，并于 2026-12-20 批准按建议完成发行收尾；以下决定按该委托登记，属于工程清关记录，**不是法律意见或独立律师意见**，也不豁免任何第三方许可条款。
 
 机器可校验的记录位于 [RELEASE-CLEARANCE.json](<../native-prototype/licenses/RELEASE-CLEARANCE.json>)，`bun run verify:assets` 会校验它绑定的全部摘要；清关通过时输出 `release = "license-cleared"`。
 
-## Rust 依赖
+## Rust 依赖（2026-12-20 刷新）
 
-- 当前构建 307 个组件，最终库存为 [licenses/rust/SOURCES.json](<../native-prototype/licenses/rust/SOURCES.json)，SHA-256 `930CFA5A…57DC33`，阻塞为 **0**。
-- 在原有 148 项机械过滤选择之上，补齐 **58 个 OR 分支选择**与 **15 个外部许可材料决定**。统一原则：优先 MIT；MIT 不可用或缺失时选 Apache-2.0；AND 义务完整保留。`(MIT OR Apache-2.0) AND Unicode-3.0` 选择 `MIT AND Unicode-3.0`；`CC0-1.0 OR Apache-2.0` 选择 `Apache-2.0`。
-- 完整选择清单 [CHOICES-COMPLETE-20261218.json](<../native-prototype/licenses/review-inputs/CHOICES-COMPLETE-20261218.json>) 与 15 项外部材料决定 [OWNER-DECISIONS-20261218.json](<../native-prototype/licenses/review-inputs/OWNER-DECISIONS-20261218.json>) 原样保存在发布载荷的 `licenses/rust/evidence/` 中。
-- 全部 663 份库存文件（组件原文、固定 commit 来源材料与证据）随安装包放在 `licenses/rust/`，根级 `licenses/THIRD-PARTY-RUST.md` 是指向该目录的完整渲染版。
-- 收集器已支持 `--decisions` 严格输入：仅接受精确 package_id、声明分支与固定 commit 的 `role=license` 文件，且需要 `--supplement` 来源证据；所有既有 79 项合成测试通过。
+- 当前 release 构建的第三方组件上界为 **299** 个（R137 为 307 个）。切换 Slint 软件渲染后，依赖图移除了 `femtovg`、`glow`、`glutin`、`glutin-winit`、`glutin_egl_sys`、`glutin_wgl_sys`、`xml-rs`、`gl_generator`、`khronos_api` 和 `i-slint-renderer-femtovg`，新增 `i-slint-renderer-software 1.19.1`（按既有的 Slint Royalty-free 2.0 决定处理）和 `softbuffer 0.4.8`（新增 MIT 选择）。
+- 新库存为 [licenses/rust/SOURCES.json](<../native-prototype/licenses/rust/SOURCES.json>)，1,409,520 字节，SHA-256 `343BFCC7B633047F1E2F79E66FB6201A8A7ECBEEC7F0355A36F2240BEB50B4BC`，阻塞为 **0**。清单同时绑定当前 `Cargo.lock`（SHA-256 `4AC48EF1F94F6F16B2E29D0016F80952A57CE565C57602FBC587F0F7CC227FDB`）、当前 Cargo metadata 与 build JSON、以及当前 release EXE。
+- 统一原则不变：优先 MIT；MIT 不可用或缺失时选 Apache-2.0；AND 义务完整保留；保留全部上游通知与固定提交来源链接。
+- 本次过滤后的选择与决定输入保存在 [native-prototype/licenses/review-inputs](<../native-prototype/licenses/review-inputs>)：
+  - [CHOICES-COMPLETE-20261220.json](<../native-prototype/licenses/review-inputs/CHOICES-COMPLETE-20261220.json>)：205 项 OR 选择（从 206 项中移除 2 项失效选择，并新增 `softbuffer` 的 MIT 选择）；
+  - [OWNER-DECISIONS-20261220.json](<../native-prototype/licenses/review-inputs/OWNER-DECISIONS-20261220.json>)：13 项外部材料决定（移除 `gl_generator`、`khronos_api`）；
+  - [RUST-REVIEW-NVML-RSPOLIB-20261220.json](<../native-prototype/licenses/review-inputs/RUST-REVIEW-NVML-RSPOLIB-20261220.json>)：对应的 13 包固定提交外部材料清单。
+- 随包 `licenses/rust/` 包含 641 个文件（组件原文、固定 commit 来源材料、证据与清单），根级 `licenses/THIRD-PARTY-RUST.md` 是指向该目录的完整渲染版。收集器 `--check` 返回 299 components / 0 blockers / exit 0。
 
 ## .NET 10.0.16 桥
 
@@ -20,12 +25,18 @@
 - LHM 内嵌 PawnIO 模块保留未修改二进制，LGPL-2.1 全文与通知随 `LibreHardwareMonitor-NOTICES.txt` 提供，来源链接保留。
 - 分发使用的是当前 .NET 10 桥源码树构建产物；历史 `native/app/lhm-bridge.exe` 不进入安装包载荷。
 
+## Microsoft VC++ 运行库
+
+安装包附带一份未修改的 `vcruntime140.dll`（x64，版本 `14.52.37029.0`，176,488 字节，SHA-256 `EB1EE979BF02324712346E5BDBFC59C785388BC50D18CC2688AAE4B0734915A0`），来源于构建机上已安装的 Microsoft Visual C++ 2022 Redistributable (x64)。该文件按 Microsoft Visual C++ Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MIT 范围；随包通知为 [licenses/MSVC-RUNTIME-NOTICE.txt](<../native-prototype/licenses/MSVC-RUNTIME-NOTICE.txt>)，并在机器记录中登记于 `msvc_runtime` 字段。
+
 ## 字体、图标与 Slint
 
 - Lucide 0.563.0 逐文件对照见 [ICON-PROVENANCE.md](<ICON-PROVENANCE.md>)，30/30 匹配，许可正文随包。
-- 字体基线与当前 EXE 字节扫描见 [FONT-BASELINE.md](<FONT-BASELINE.md>)，OFL 1.1 与归属说明随包。
-- Slint 采用 Royalty-free 2.0，[About 页](<../native-prototype/ui/about.slint>)保留官方 `AboutSlint` 控件与顶层导航入口，许可正文随包。
+- 字体基线与 EXE 字节扫描见 [FONT-BASELINE.md](<FONT-BASELINE.md>)；R146 release EXE 中同样未找到完整 TTF 或首/尾 4 KiB 连续片段。OFL 1.1 与归属说明随包。
+- Slint 采用 Royalty-free 2.0，[About 页](<../native-prototype/ui/about.slint>)保留官方 `AboutSlint` 控件与顶层导航入口，许可正文随包；当前软件渲染所需 Slint 组件沿用同一许可决定。
 
-## 边界
+## 边界与发布状态
 
-此记录关闭的是发行许可材料与选择缺口，不声称完成硬件传感器、ETW 或前台 GUI 实机验收；这些运行验收按项目原有流程单独记录。
+- 此记录关闭的是发行许可材料与选择缺口，不声称完成所有硬件传感器、ETW 或前台 GUI 实机验收；这些运行验收按项目原有流程单独记录。
+- 当前主程序与 Inno Setup 安装包均**未进行代码签名**；Windows SmartScreen 可能提示未知发布者。这不影响许可清关，但属于已知发布边界，应在下载页说明。
+- 历史 R137 记录及 2026-12-18 的原始选择/决定文件保留在仓库中用于审计追溯；当前放行以本记录和 `RELEASE-CLEARANCE.json` 为准。

@@ -1,8 +1,8 @@
 {
   "schema": "nano-stat/rust-license-decisions/v1",
-  "recorded_on": "2026-12-18",
+  "recorded_on": "2026-12-20",
   "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
-  "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e",
+  "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph",
   "packages": {
     "registry+https://github.com/rust-lang/crates.io-index#accesskit@0.25.2": {
       "expression": "MIT",
@@ -38,20 +38,6 @@
         "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
       ],
       "review": "Owner-delegated election for NanoStat 1.5.0: select BSL-1.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
-    },
-    "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0": {
-      "expression": "Apache-2.0",
-      "body_files": [
-        "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
-      ],
-      "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
-    },
-    "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0": {
-      "expression": "Apache-2.0",
-      "body_files": [
-        "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
-      ],
-      "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
     },
     "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22": {
       "expression": "MIT",

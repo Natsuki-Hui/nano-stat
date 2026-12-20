@@ -1,27 +1,29 @@
 {
   "schema": "nano-stat/release-license-clearance/v1",
-  "recorded_on": "2026-12-18",
-  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
-  "scope": "Release-license closure for NanoStat 1.5.0 r137 x86_64-pc-windows-msvc, commit 5480e6e and current rebuilt executable",
+  "recorded_on": "2026-12-20",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20",
+  "scope": "Release-license closure for NanoStat 1.5.0 r146 x86_64-pc-windows-msvc, source baseline commit 7c905fa and rebuilt release executable SHA-256 C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
     "It does not waive or replace any third-party license; every shipped license/notice text and source link remains operative.",
-    "Runtime hardware, ETW and foreground GUI acceptance is outside this record; the About page retains the AboutSlint widget and the Slint Royalty-free 2.0 notice."
+    "Runtime hardware, ETW and foreground GUI acceptance is outside this record; the About page retains the AboutSlint widget and the Slint Royalty-free 2.0 notice.",
+    "The release executable and installer are not code-signed; Windows SmartScreen may warn users until a code-signing certificate is applied."
   ],
   "rust": {
     "inventory": "rust/SOURCES.json",
-    "inventory_bytes": 1458221,
-    "inventory_sha256": "930CFA5ABE1B860257F162D2D847908B68F1D2CE0ACA5BF7269B0967C357DC33",
-    "component_count": 307,
+    "inventory_bytes": 1409520,
+    "inventory_sha256": "343BFCC7B633047F1E2F79E66FB6201A8A7ECBEEC7F0355A36F2240BEB50B4BC",
+    "component_count": 299,
     "blockers": 0,
     "choices": "rust/evidence/choices.json",
-    "choices_sha256": "67F513B7A2347A6C6EB020DBF1C32A459204B1381664EF983E460262C350C825",
+    "choices_sha256": "4541C292B851BB7DCB861FE3343689FE95D6D52CF508FA0C7D8CA973DCC7C4F7",
     "decisions": "rust/evidence/decisions.json",
-    "decisions_sha256": "653CF23FCD189566D12834CFBD568809808E77301773E2B028E648E95ED51271",
+    "decisions_sha256": "2DC008536F8ADF52872DA45AE6FDDFF26619FE86D67B82697774AC45A3C1CBC1",
     "collector": "build-third-party-licenses.py",
     "collector_sha256": "D7C7754225CAFC90BF1D24A445FFBC24A7165E9F04C42AE08E1D45B6ED363ACF",
-    "policy": "Prefer MIT; use Apache-2.0 where MIT is unavailable; preserve all AND obligations; preserve all upstream notices and fixed-commit source links."
+    "policy": "Prefer MIT; use Apache-2.0 where MIT is unavailable; preserve all AND obligations; preserve all upstream notices and fixed-commit source links.",
+    "refresh": "Refreshed for the software-renderer dependency graph: 2 OR choices and 2 supplemental decisions were removed with obsolete Femtovg/GL crates; softbuffer 0.4.8 was added under MIT. 299 components, 0 blockers."
   },
   "net10": {
     "inventory_sha256": "67D2534108BD8C4E9331DBD5F472FC1F8A6040F4062CC13C5001AA7F31D11618",
@@ -44,6 +46,26 @@
     "license": "Slint Royalty-free 2.0",
     "notice": "Slint-Royalty-free-2.0.md",
     "about_slint": "included in the About page source"
+  },
+  "msvc_runtime": {
+    "file": "vcruntime140.dll",
+    "source": "Unmodified Microsoft Visual C++ 2022 Redistributable (x64) runtime file bundled by the installer",
+    "version": "14.52.37029.0",
+    "bytes": 176488,
+    "sha256": "EB1EE979BF02324712346E5BDBFC59C785388BC50D18CC2688AAE4B0734915A0",
+    "notice": "MSVC-RUNTIME-NOTICE.txt",
+    "terms": "https://visualstudio.microsoft.com/license-terms/"
+  },
+  "release_build": {
+    "source_baseline": "7c905fa",
+    "revision": "r146",
+    "executable": {
+      "path": "nanostat-native-prototype.exe",
+      "bytes": 16275968,
+      "sha256": "C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8"
+    },
+    "cargo_lock_sha256": "4AC48EF1F94F6F16B2E29D0016F80952A57CE565C57602FBC587F0F7CC227FDB",
+    "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload."
   },
   "legacy_artifacts": {
     "native/app/lhm-bridge.exe": "Historical local artifact, not included in the installer payload; the shipped bridge is built from the current .NET 10 bridge source tree with its notices."

@@ -1,0 +1,27 @@
+NanoStat 安装包附带的 Microsoft Visual C++ 运行库文件
+======================================================
+
+NanoStat 的 Windows 安装包为了减少用户额外安装依赖，随程序目录附带一份未修改的
+Microsoft Visual C++ 运行库文件：
+
+  文件名：vcruntime140.dll
+  架构：x64
+  版本：14.52.37029.0
+  SHA-256：EB1EE979BF02324712346E5BDBFC59C785388BC50D18CC2688AAE4B0734915A0
+  来源：构建机器上已安装的 Microsoft Visual C++ 2022 Redistributable (x64) 运行库文件
+
+该文件属于 Microsoft Visual C++ Redistributable，按 Microsoft 的 Visual C++
+Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MIT 许可范围。
+NanoStat 未修改该文件。
+
+官方参考：
+  https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+  https://visualstudio.microsoft.com/license-terms/
+
+Microsoft Visual C++ Runtime file bundled with the NanoStat installer
+======================================================================
+
+The NanoStat Windows installer bundles an unmodified copy of vcruntime140.dll
+from the Microsoft Visual C++ 2022 Redistributable (x64). It is not covered by
+NanoStat's MIT license and remains subject to Microsoft's Visual C++
+Redistributable license terms. The file is redistributed unmodified.

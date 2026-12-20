@@ -8,7 +8,7 @@
           "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\nanostat-native-prototype-a1f5bafbb43501ad\\build-script-build.exe",
           "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\nanostat-native-prototype-a1f5bafbb43501ad\\build_script_build.pdb"
         ],
-        "fresh": false,
+        "fresh": true,
         "profile": {
           "debug_assertions": false,
           "debuginfo": 0,
@@ -38,7 +38,7 @@
           "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\nanostat-native-prototype.exe",
           "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\nanostat_native_prototype.pdb"
         ],
-        "fresh": false,
+        "fresh": true,
         "profile": {
           "debug_assertions": false,
           "debuginfo": 0,
@@ -63,9 +63,9 @@
       }
     ],
     "manifest": {
-      "bytes": 1438,
+      "bytes": 1469,
       "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\Cargo.toml",
-      "sha256": "523b0794e9d1422a3574f75e69cc157967962addc75df988575f35e011dbd951"
+      "sha256": "58c965b9118e368f646bfc04c8e40a3e94678479e793e0de4bc30712520b4777"
     },
     "package_id": "path+file:///C:/Users/16781/Documents/GitHub/nano-stat/native-prototype#nanostat-native-prototype@1.5.0",
     "target": "nanostat-native-prototype"
@@ -73,8 +73,8 @@
   "blockers": [],
   "bundle_files": {
     "THIRD-PARTY-RUST.md": {
-      "bytes": 435221,
-      "sha256": "d4d00d7ef8372cd70de165b7fd3fbb55c1acd0088a664e91d2f506a961bbb8a4"
+      "bytes": 404335,
+      "sha256": "30e36bb3073bf283773d9b34a2eda87923e089418d1f4a6db2d7567f575199e4"
     },
     "components/013fd1a40ea9e6a4df2785046f9797870e28184e3f7a7933b7749d4fee4b06c3/LICENSE-APACHE": {
       "bytes": 10847,
@@ -239,14 +239,6 @@
     "components/1043fbfe0def933f48e18ff6b7637b13aed00cd5de9f56107072eb5644ecbba3/LICENSE": {
       "bytes": 1067,
       "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6"
-    },
-    "components/10d71f7dae158d42cf535b93a639504b8cf1085c77057090a5f1e9661d7a47e6/LICENSE-APACHE": {
-      "bytes": 558,
-      "sha256": "a88a993a1c7aaeb5f0d0c0aa5d206c8735eeffb153a922826d14ec92752316ee"
-    },
-    "components/10d71f7dae158d42cf535b93a639504b8cf1085c77057090a5f1e9661d7a47e6/LICENSE-MIT": {
-      "bytes": 1072,
-      "sha256": "cd4eb10b20da1d85916624e0e15a8e76b0a66406996a4f9aa5afee909fecfb7e"
     },
     "components/110b657a2cf00520fb99f70326b826900d26b7aa2ee0d5a069c460744e6cbdda/LICENSES/GPL-3.0-only.txt": {
       "bytes": 34670,
@@ -427,10 +419,6 @@
     "components/2e02745e63f52ed098fdfbba4573df491f48630e1a4fb8160ce456a55cd95f63/LICENSE-ZLIB.md": {
       "bytes": 836,
       "sha256": "ae895c8576e682f310fb70d93d9f99b1dd82872094c54a8f6cdfe2ca5c2d6ecb"
-    },
-    "components/2f2c899ca5481836a27ffa6abc071306cdb80505cef6bf670d9e618dac4fd3ed/LICENSE": {
-      "bytes": 11312,
-      "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
     },
     "components/31bd8478daf21efc8c8211e67cf4f307492f42c6015677e5ec1ba8111fab0f66/LICENSE": {
       "bytes": 1107,
@@ -1148,10 +1136,6 @@
       "bytes": 1058,
       "sha256": "90add54c7f70850e6b573b0e74bf6f03bc0f19b3e8d6e1ddc4b5483d26d6133a"
     },
-    "components/889dad01f76301795aed527a828f8ac6c8550863bb944eb4d1b009dc431fdd1b/LICENSE": {
-      "bytes": 1066,
-      "sha256": "d35629aec828ca86834f76e4c813bd6a6f0dda9005da898b0f49021f8042c5bd"
-    },
     "components/8a2b6c3ccae5b49811a07cbf54515432fce011eecb6135423bcf96a01160808e/LICENSE-APACHE": {
       "bytes": 10847,
       "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
@@ -1275,10 +1259,6 @@
     "components/990d5d8780f8711eb8de914b528c21df2796b258a99d380354e6f6fce6480836/LICENSE-MIT": {
       "bytes": 1071,
       "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
-    },
-    "components/9be69003b881804fe9c32a8a247cc160f80f3588ecb9cc6b4a4058dc929c1aeb/LICENSE": {
-      "bytes": 1083,
-      "sha256": "0dc18d924dc0a5f41172a393012843a5eaaef338e795b3645da9cc3b6068220b"
     },
     "components/9c6980a5a4f405fe906e31a855b0eca4b40826a35b9d05e1b34fd8e44854eda5/COPYING": {
       "bytes": 126,
@@ -1495,10 +1475,6 @@
     "components/adad4984aff0db30b14605d5ef53619378a7df93287ff08121f4ef9f5d257784/license-mit": {
       "bytes": 1141,
       "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
-    "components/af219b485211e3654266150bf289cf0cae3677524b9fb910e6e6d61916ae2382/LICENSE": {
-      "bytes": 11312,
-      "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
     },
     "components/b1047d0724070435f4453ce355c7b703470317cfe3b2b63be8eb80b0547eebef/LICENSE": {
       "bytes": 2195,
@@ -1788,6 +1764,18 @@
       "bytes": 1023,
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
+    "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/GPL-3.0-only.txt": {
+      "bytes": 34670,
+      "sha256": "b6a8bf63ae2c95b0aa256ee774680d7bd18f21f457da75466f7610b3b16acc4e"
+    },
+    "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md": {
+      "bytes": 3620,
+      "sha256": "5167f5056e850419106ab6265efbdca7cba4d99c849d1445ca0bbf6a1e2315fe"
+    },
+    "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/LicenseRef-Slint-Software-3.0.md": {
+      "bytes": 9187,
+      "sha256": "a235744b92f4453fe18e081e54f29468a6a9db6a44e9a8f6364a48001ba4f10f"
+    },
     "components/d07d90f0087502614ce8b37a9a8778bfdfc95580000a6f7d024792c7b4ddef08/COPYRIGHT": {
       "bytes": 1742,
       "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c"
@@ -1831,6 +1819,14 @@
     "components/d182dd5c73aae8001cf15539ab11dace4a4143f4cfbda65d38a1c2e66c405cb8/LICENSE-MIT": {
       "bytes": 1065,
       "sha256": "3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897"
+    },
+    "components/d2d3bf953685a65d00e5263b905e95738c20692103db970927f24c29fe8c3123/LICENSE-APACHE": {
+      "bytes": 11312,
+      "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
+    },
+    "components/d2d3bf953685a65d00e5263b905e95738c20692103db970927f24c29fe8c3123/LICENSE-MIT": {
+      "bytes": 1056,
+      "sha256": "0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2"
     },
     "components/d399db755e51fe509043c8061e28b37541999970023062a27f898268d4e34e54/LICENSE-MIT": {
       "bytes": 1023,
@@ -1916,18 +1912,6 @@
       "bytes": 1036,
       "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
     },
-    "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/GPL-3.0-only.txt": {
-      "bytes": 34670,
-      "sha256": "b6a8bf63ae2c95b0aa256ee774680d7bd18f21f457da75466f7610b3b16acc4e"
-    },
-    "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md": {
-      "bytes": 3620,
-      "sha256": "5167f5056e850419106ab6265efbdca7cba4d99c849d1445ca0bbf6a1e2315fe"
-    },
-    "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/LicenseRef-Slint-Software-3.0.md": {
-      "bytes": 9187,
-      "sha256": "a235744b92f4453fe18e081e54f29468a6a9db6a44e9a8f6364a48001ba4f10f"
-    },
     "components/dca0194371732710e9a0a002ade2e682d9f3562e75818a00087404c4f6f59efd/LICENSE-APACHE": {
       "bytes": 11358,
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
@@ -1956,10 +1940,6 @@
       "bytes": 736,
       "sha256": "b29f8b01452350c20dd1af16ef83b598fea3053578ccc1c7a0ef40e57be2620f"
     },
-    "components/df09b9c79c0c940d79c47e7840f0d629c566c1c19cc5216f611c1dc88a0fd88f/LICENSE": {
-      "bytes": 11312,
-      "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-    },
     "components/df6f63bdb4e09ac1513c98b3b9bc958007e6ddb351102d006ca916f2e187610b/LICENSE-APACHE": {
       "bytes": 11349,
       "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
@@ -1967,18 +1947,6 @@
     "components/df6f63bdb4e09ac1513c98b3b9bc958007e6ddb351102d006ca916f2e187610b/LICENSE-MIT": {
       "bytes": 1062,
       "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
-    },
-    "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-APACHE": {
-      "bytes": 10846,
-      "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb"
-    },
-    "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-MIT": {
-      "bytes": 1022,
-      "sha256": "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652"
-    },
-    "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-ZLIB": {
-      "bytes": 819,
-      "sha256": "b3ec01ad0869c5c50937bc68780cd0bb44e235ad858dfa54a7a381dced9b115a"
     },
     "components/e1e1d22163052eb2e01dfea217f56e93948a816525cc1686e89931b756e7daae/LICENSE": {
       "bytes": 2195,
@@ -2297,28 +2265,28 @@
       "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6"
     },
     "evidence/Cargo.lock": {
-      "bytes": 155769,
-      "sha256": "157cfa09725af12d368e24b96d4ca795dc4249e601ac22596e178164df484d46"
+      "bytes": 154799,
+      "sha256": "4ac48ef1f94f6f16b2e29d0016f80952a57ce565c57602fbc587f0f7cc227fdb"
     },
     "evidence/build.jsonl": {
-      "bytes": 486180,
-      "sha256": "86bac77b5b11d252601b392f8389f1963575c220e80149632694769aea5812a7"
+      "bytes": 470409,
+      "sha256": "e87d2135c09943d1485e560ea9eb91a56e85a7ad910f5ac6ecc15d5965c8b62a"
     },
     "evidence/choices.json": {
-      "bytes": 32711,
-      "sha256": "67f513b7a2347a6c6eb020dbf1c32a459204b1381664ef983e460262c350c825"
+      "bytes": 31330,
+      "sha256": "4541c292b851bb7dcb861fe3343689fe95d6d52cf508fa0c7d8ca973dcc7c4f7"
     },
     "evidence/decisions.json": {
-      "bytes": 8627,
-      "sha256": "653cf23fcd189566d12834cfbd568809808e77301773e2b028e648e95ed51271"
+      "bytes": 7488,
+      "sha256": "2dc008536f8adf52872da45ae6fddff26619fe86d67b82697774ac45a3c1cbc1"
     },
     "evidence/metadata.json": {
-      "bytes": 1816025,
-      "sha256": "ec120bea8fd86a0bb6771a570cc9e297f8a9b6ede4a24d7691d7d6eb44652010"
+      "bytes": 1788878,
+      "sha256": "67b0b723738130ccb32f64120128d6263f6854d483f86f70639ebd9aba996b4b"
     },
     "evidence/supplement.json": {
-      "bytes": 52954,
-      "sha256": "6e0bb2cc85609f849ecd6285a7a0c759243c4eaf37b58e52550541b0663ed53e"
+      "bytes": 45168,
+      "sha256": "77e0218c30b163a3fc1fa60d431f45f00649194aa82997df606258245d448cee"
     },
     "supplemental/01563b9cddb13ed1d97e6083df1d651790866a0bd4352fe8555076d64881d915/upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/Cargo.toml": {
       "bytes": 4192,
@@ -2520,34 +2488,6 @@
       "bytes": 701,
       "sha256": "752ee316c0b45a3ccd0fd4d839ee01705b77d4a5ba229390e610513f798dd9c1"
     },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules": {
-      "bytes": 455,
-      "sha256": "6024f0df9ac9609199b69ec9bbaf3e37a73f93f306336b6ab832f63a1df4288b"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml": {
-      "bytes": 333,
-      "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE": {
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml": {
-      "bytes": 944,
-      "sha256": "4a1ac66b226935a2ce69cca4c1c56be36cea83a5da382514db5ea967568e3ca9"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md": {
-      "bytes": 1374,
-      "sha256": "45772358ebfb8a7554056ce7faab27c3dc73d881ba4be66891d39e4830657877"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs": {
-      "bytes": 2596,
-      "sha256": "88b55daa5f6f0c90e1ab906c08b74834671316bdadc88d7cc25adfa19fc57e62"
-    },
-    "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs": {
-      "bytes": 2635,
-      "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673"
-    },
     "supplemental/ba8c28898a08d2ea0d9770952163ae93abb2848cd4a3d759cb8bc078af612c45/upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/Cargo.toml": {
       "bytes": 457,
       "sha256": "967faf831f01eaf227fc643c5adaa0bd9005b2bf27da2c31adbd64bf6b1c5106"
@@ -2571,34 +2511,6 @@
     "supplemental/ba8c28898a08d2ea0d9770952163ae93abb2848cd4a3d759cb8bc078af612c45/upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra/src/lib.rs": {
       "bytes": 424,
       "sha256": "1ad771f9a8ca2a6f269df64ff769df1319cca59d1aa04bdba4cf71d8f1e3a382"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml": {
-      "bytes": 333,
-      "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE": {
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml": {
-      "bytes": 732,
-      "sha256": "4daaaac088657de6c5b6223ca9f890b8b5621f073068c65c0d759b0625d36280"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md": {
-      "bytes": 5200,
-      "sha256": "52d8fee4681c879f2c964fd30e3faf0c907e8bf676eab7b44beab5c5bbd5c284"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs": {
-      "bytes": 3754,
-      "sha256": "100a1da965bf11eaa9fad48a06c7856b60f48363a4a707e34ba97938bedae0b8"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs": {
-      "bytes": 2432,
-      "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db"
-    },
-    "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs": {
-      "bytes": 5280,
-      "sha256": "84eed5c113b322e5267b2b130987e6bb726b4e7c38ce50292cd6cc57b8e06994"
     },
     "supplemental/d4964273594383cc820ee870c4fb11244159a34afa0b6e5841c9665b03f04ba5/upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/Cargo.toml": {
       "bytes": 74,
@@ -2722,7 +2634,7 @@
     }
   },
   "collector_sha256": "d7c7754225cafc90bf1d24a445ffbc24a7165e9f04c42ae08e1d45b6ed363acf",
-  "component_count": 307,
+  "component_count": 299,
   "components": [
     {
       "artifacts": [
@@ -2774,9 +2686,9 @@
           "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
@@ -2917,9 +2829,9 @@
           "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
@@ -3000,8 +2912,8 @@
           "executable": null,
           "features": [],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_windows-7ad8fa6b8000e378.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_windows-7ad8fa6b8000e378.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_windows-c3bcd06b24e61386.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_windows-c3bcd06b24e61386.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -3044,9 +2956,9 @@
           "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
@@ -3131,8 +3043,8 @@
             "rwh_06"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_winit-788f386768e7cccf.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_winit-788f386768e7cccf.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_winit-b3c85fa88e0655fa.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libaccesskit_winit-b3c85fa88e0655fa.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -3175,9 +3087,9 @@
           "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
         ],
         "expression": "Apache-2.0",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
@@ -4385,14 +4297,14 @@
             "min_const_generics"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-f84d74d87b7b8aa6.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-f84d74d87b7b8aa6.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-45f19425bc8a7144.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-45f19425bc8a7144.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -4421,14 +4333,14 @@
             "min_const_generics"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-45f19425bc8a7144.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-45f19425bc8a7144.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-f84d74d87b7b8aa6.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libbytemuck-f84d74d87b7b8aa6.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -5035,9 +4947,9 @@
           "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
         ],
         "expression": "BSL-1.0",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select BSL-1.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
@@ -5816,14 +5728,14 @@
           "executable": null,
           "features": [],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-96f7372023fd8638.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-96f7372023fd8638.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-508ae42c07bfcd2d.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-508ae42c07bfcd2d.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -5846,14 +5758,14 @@
           "executable": null,
           "features": [],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-508ae42c07bfcd2d.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-508ae42c07bfcd2d.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-96f7372023fd8638.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libcritical_section-96f7372023fd8638.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -7613,14 +7525,14 @@
             "use_std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-96830710af3a4715.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-96830710af3a4715.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-9586f156ea0ac161.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-9586f156ea0ac161.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -7646,14 +7558,14 @@
             "use_std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-9586f156ea0ac161.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-9586f156ea0ac161.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-96830710af3a4715.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libeither-96830710af3a4715.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -8142,120 +8054,6 @@
       "artifacts": [
         {
           "executable": null,
-          "features": [
-            "swash"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\femtovg-ebb37730b72d606a\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\femtovg-ebb37730b72d606a\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2021",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\femtovg-0.28.0\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [
-            "swash"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfemtovg-7aa7b3777bae3a20.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfemtovg-7aa7b3777bae3a20.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "femtovg",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\femtovg-0.28.0\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "MIT OR Apache-2.0",
-      "files": [
-        {
-          "bundle_path": "components/10d71f7dae158d42cf535b93a639504b8cf1085c77057090a5f1e9661d7a47e6/LICENSE-APACHE",
-          "bytes": 558,
-          "crate_relative_path": "LICENSE-APACHE",
-          "sha256": "a88a993a1c7aaeb5f0d0c0aa5d206c8735eeffb153a922826d14ec92752316ee"
-        },
-        {
-          "bundle_path": "components/10d71f7dae158d42cf535b93a639504b8cf1085c77057090a5f1e9661d7a47e6/LICENSE-MIT",
-          "bytes": 1072,
-          "crate_relative_path": "LICENSE-MIT",
-          "sha256": "cd4eb10b20da1d85916624e0e15a8e76b0a66406996a4f9aa5afee909fecfb7e"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 9572,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\femtovg-0.28.0\\Cargo.toml",
-        "sha256": "5103ef2313347f88b2c202adcc02f308bb598c91824d053e1b1f948d7d7a3b1d"
-      },
-      "name": "femtovg",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#femtovg@0.28.0",
-      "selected_body_candidates": [
-        "LICENSE-MIT"
-      ],
-      "selected_license": "MIT",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "dde7023118892974f14d4c7dd2c44efba7ccb1d0"
-            },
-            "path_in_vcs": ""
-          },
-          "sha256": "62ea9ed6910ea2811a9dca23bba6bf6642a5743945dd45aff74d7ee1fa06b076"
-        },
-        "lock_checksum": "bdd6dfbb6f827356c8a284b9b7ab83828d6d630fe5457aa59f56092ee49f407a",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\femtovg-0.28.0\\Cargo.toml",
-        "repository": "https://github.com/femtovg/femtovg",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/femtovg/0.28.0/download"
-      },
-      "version": "0.28.0"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
           "features": [],
           "filenames": [
             "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\field-offset-3f2f95929ff00207\\build-script-build.exe",
@@ -8704,39 +8502,6 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfnv-8354643f8cb347e8.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfnv-8354643f8cb347e8.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2015",
-            "kind": [
-              "lib"
-            ],
-            "name": "fnv",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\fnv-1.0.7\\lib.rs",
-            "test": true
-          }
-        },
-        {
-          "executable": null,
-          "features": [
-            "default",
-            "std"
-          ],
-          "filenames": [
             "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfnv-d3cad5d9a633095a.rlib",
             "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfnv-d3cad5d9a633095a.rmeta"
           ],
@@ -9066,8 +8831,8 @@
           "executable": null,
           "features": [],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontdb-8cf56cb00c516208.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontdb-8cf56cb00c516208.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontdb-a0fe8dc04816a290.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontdb-a0fe8dc04816a290.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -9186,8 +8951,8 @@
             "system"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontique-4b26453955e369bb.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontique-4b26453955e369bb.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontique-9274705b809df98b.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libfontique-9274705b809df98b.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -10369,688 +10134,6 @@
       "artifacts": [
         {
           "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libgl_generator-8a29c360b056c209.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libgl_generator-8a29c360b056c209.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2015",
-            "kind": [
-              "lib"
-            ],
-            "name": "gl_generator",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\gl_generator-0.14.0\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "Apache-2.0",
-      "files": [],
-      "license_file": null,
-      "manifest": {
-        "bytes": 1258,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\gl_generator-0.14.0\\Cargo.toml",
-        "sha256": "f586015aa2816b3c34d89f5e6a6539172efcd7f3ed055a0fab433ea83e2a0f0f"
-      },
-      "name": "gl_generator",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
-      "review_decision": {
-        "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
-        "body_files": [
-          "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
-        ],
-        "expression": "Apache-2.0",
-        "recorded_on": "2026-12-18",
-        "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
-      },
-      "selected_body_candidates": [
-        "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
-      ],
-      "selected_license": "Apache-2.0",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e"
-            }
-          },
-          "sha256": "3a04551479651e2330918d90182cbd9a286b491fe2d386c5ee1459c1d4c220d2"
-        },
-        "lock_checksum": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\gl_generator-0.14.0\\Cargo.toml",
-        "repository": "https://github.com/brendanzab/gl-rs/",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/gl_generator/0.14.0/download"
-      },
-      "supplement": {
-        "applicability": "Fixed root Apache-2.0 text and exact manifest/source/README/generator evidence only. README's floating root-license badge is association evidence, not entire-crate authorization. Apache appendix placeholders are not actual attribution. XML/ANGLE/WebGL and generated-output copyright/license scope is not approved; this bundle omits different-commit submodule material and the Git tree API response, retained separately in RUST-GL-LYON-MATERIALS.md. Actual generation/link inclusion and full attribution remain unknown. No OR choice or distribution approval.",
-        "crate_manifest_sha256": "f586015aa2816b3c34d89f5e6a6539172efcd7f3ed055a0fab433ea83e2a0f0f",
-        "declared_license": "Apache-2.0",
-        "files": [
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
-            "bytes": 11358,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE",
-            "role": "license",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
-            "bytes": 333,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml",
-            "role": "evidence",
-            "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/Cargo.toml"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
-            "bytes": 732,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml",
-            "role": "evidence",
-            "sha256": "4daaaac088657de6c5b6223ca9f890b8b5621f073068c65c0d759b0625d36280",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/Cargo.toml"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
-            "bytes": 2432,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs",
-            "role": "evidence",
-            "sha256": "6f47da878479b503b5202bda84ad8935607264ac03c0b68203109fad9cd479db",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/lib.rs"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
-            "bytes": 5200,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md",
-            "role": "evidence",
-            "sha256": "52d8fee4681c879f2c964fd30e3faf0c907e8bf676eab7b44beab5c5bbd5c284",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/README.md"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
-            "bytes": 5280,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs",
-            "role": "evidence",
-            "sha256": "84eed5c113b322e5267b2b130987e6bb726b4e7c38ce50292cd6cc57b8e06994",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/registry/mod.rs"
-          },
-          {
-            "bundle_path": "supplemental/c379e83adc40270bdeec3d230acd722b4cee66c770d1b4306c28845d5377ddec/upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
-            "bytes": 3754,
-            "path": "upstream-rust-gl-lyon/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs",
-            "role": "evidence",
-            "sha256": "100a1da965bf11eaa9fad48a06c7856b60f48363a4a707e34ba97938bedae0b8",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator/generators/mod.rs"
-          }
-        ],
-        "lock_checksum": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
-        "package_id": "registry+https://github.com/rust-lang/crates.io-index#gl_generator@0.14.0",
-        "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e"
-      },
-      "version": "0.14.0"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglow-92b2feb4f7529a84.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglow-92b2feb4f7529a84.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "glow",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glow-0.18.0\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "MIT OR Apache-2.0 OR Zlib",
-      "files": [
-        {
-          "bundle_path": "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-APACHE",
-          "bytes": 10846,
-          "crate_relative_path": "LICENSE-APACHE",
-          "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb"
-        },
-        {
-          "bundle_path": "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-MIT",
-          "bytes": 1022,
-          "crate_relative_path": "LICENSE-MIT",
-          "sha256": "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652"
-        },
-        {
-          "bundle_path": "components/e186ccd55c7ff1d2c611dd32b98fae8937432b8a44b96079d74884fb01982936/LICENSE-ZLIB",
-          "bytes": 819,
-          "crate_relative_path": "LICENSE-ZLIB",
-          "sha256": "b3ec01ad0869c5c50937bc68780cd0bb44e235ad858dfa54a7a381dced9b115a"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 3699,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glow-0.18.0\\Cargo.toml",
-        "sha256": "5c950f5ef9e345d1ece891a8371fd91cb86e1e66ca1f79b216087d7bc389742e"
-      },
-      "name": "glow",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#glow@0.18.0",
-      "selected_body_candidates": [
-        "LICENSE-MIT"
-      ],
-      "selected_license": "MIT",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "62250dc64e7e531c280beea251f39aa49ba0b2f1"
-            },
-            "path_in_vcs": ""
-          },
-          "sha256": "2fbee900af48dfd8e91d311cad73dc2e7c2a8bdc3f8b16840bcb7dd6b848ea82"
-        },
-        "lock_checksum": "263218b0ba2b0715c3370fb04674f5f8aa331594b521c94ff0a8e4a8472d1386",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glow-0.18.0\\Cargo.toml",
-        "repository": "https://github.com/grovesNL/glow",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/glow/0.18.0/download"
-      },
-      "version": "0.18.0"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [
-            "egl",
-            "glx",
-            "wayland",
-            "wgl",
-            "x11"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin-winit-340cd8b0a74d9682\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin-winit-340cd8b0a74d9682\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2021",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-winit-0.5.0\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [
-            "egl",
-            "glx",
-            "wayland",
-            "wgl",
-            "x11"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_winit-4a47a37d891c84ec.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_winit-4a47a37d891c84ec.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "glutin_winit",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-winit-0.5.0\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "MIT",
-      "files": [
-        {
-          "bundle_path": "components/889dad01f76301795aed527a828f8ac6c8550863bb944eb4d1b009dc431fdd1b/LICENSE",
-          "bytes": 1066,
-          "crate_relative_path": "LICENSE",
-          "sha256": "d35629aec828ca86834f76e4c813bd6a6f0dda9005da898b0f49021f8042c5bd"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 1345,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-winit-0.5.0\\Cargo.toml",
-        "sha256": "f5661aae90a95a511b31e615e3e2df3a1fe40102c1529e13616de129e5ff5569"
-      },
-      "name": "glutin-winit",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#glutin-winit@0.5.0",
-      "selected_body_candidates": [
-        "LICENSE"
-      ],
-      "selected_license": "MIT",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "0811b6c753334f1681c7db8a48e407596cfa9366"
-            },
-            "path_in_vcs": "glutin-winit"
-          },
-          "sha256": "2e012e2ddb108905013051a562b98d7fd3537d6cce959424568b52e72f6e4a68"
-        },
-        "lock_checksum": "85edca7075f8fc728f28cb8fbb111a96c3b89e930574369e3e9c27eb75d3788f",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-winit-0.5.0\\Cargo.toml",
-        "repository": "https://github.com/rust-windowing/glutin",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/glutin-winit/0.5.0/download"
-      },
-      "version": "0.5.0"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [
-            "egl",
-            "glutin_egl_sys",
-            "glutin_glx_sys",
-            "glutin_wgl_sys",
-            "glx",
-            "libloading",
-            "wayland",
-            "wayland-sys",
-            "wgl",
-            "windows-sys",
-            "x11",
-            "x11-dl"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin-4cfd8b9a27f98fc1\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin-4cfd8b9a27f98fc1\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2021",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-0.32.3\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [
-            "egl",
-            "glutin_egl_sys",
-            "glutin_glx_sys",
-            "glutin_wgl_sys",
-            "glx",
-            "libloading",
-            "wayland",
-            "wayland-sys",
-            "wgl",
-            "windows-sys",
-            "x11",
-            "x11-dl"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin-a234f8629ae0c824.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin-a234f8629ae0c824.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "glutin",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-0.32.3\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "Apache-2.0",
-      "files": [
-        {
-          "bundle_path": "components/df09b9c79c0c940d79c47e7840f0d629c566c1c19cc5216f611c1dc88a0fd88f/LICENSE",
-          "bytes": 11312,
-          "crate_relative_path": "LICENSE",
-          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 4186,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-0.32.3\\Cargo.toml",
-        "sha256": "0d21e14a500e8cfbec409ad25a54e7feca71365e4f6350f2bcfc2e5767ac18be"
-      },
-      "name": "glutin",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#glutin@0.32.3",
-      "selected_body_candidates": [
-        "LICENSE"
-      ],
-      "selected_license": "Apache-2.0",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "20d1c103172aa4025f02cc94ca16a3169bea789c"
-            },
-            "path_in_vcs": "glutin"
-          },
-          "sha256": "8d5cc5a006032132f96059cd92eca514d35ba150f5510bbf3ef58b70350e1998"
-        },
-        "lock_checksum": "12124de845cacfebedff80e877bb37b5b75c34c5a4c89e47e1cdd67fb6041325",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin-0.32.3\\Cargo.toml",
-        "repository": "https://github.com/rust-windowing/glutin",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/glutin/0.32.3/download"
-      },
-      "version": "0.32.3"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin_egl_sys-3ae791d27b5f2bd3\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin_egl_sys-3ae791d27b5f2bd3\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2021",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_egl_sys-0.7.1\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_egl_sys-02d5e2bd376b500b.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_egl_sys-02d5e2bd376b500b.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "glutin_egl_sys",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_egl_sys-0.7.1\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "Apache-2.0",
-      "files": [
-        {
-          "bundle_path": "components/2f2c899ca5481836a27ffa6abc071306cdb80505cef6bf670d9e618dac4fd3ed/LICENSE",
-          "bytes": 11312,
-          "crate_relative_path": "LICENSE",
-          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 1104,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_egl_sys-0.7.1\\Cargo.toml",
-        "sha256": "d67f6191c8f1f3a45c56dcee3bc149eda9aca6caaee1571832b88184b4de74a0"
-      },
-      "name": "glutin_egl_sys",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#glutin_egl_sys@0.7.1",
-      "selected_body_candidates": [
-        "LICENSE"
-      ],
-      "selected_license": "Apache-2.0",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "d9b4fd7036386c5f23b0a1015a31a986805d4db3"
-            },
-            "path_in_vcs": "glutin_egl_sys"
-          },
-          "sha256": "9bac36f295a48f63365718d8eb27b4e8ac05b04af51bb7a2f039cf3c251590c8"
-        },
-        "lock_checksum": "4c4680ba6195f424febdc3ba46e7a42a0e58743f2edb115297b86d7f8ecc02d2",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_egl_sys-0.7.1\\Cargo.toml",
-        "repository": "https://github.com/rust-windowing/glutin",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/glutin_egl_sys/0.7.1/download"
-      },
-      "version": "0.7.1"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin_wgl_sys-bbe3c932072c1484\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\glutin_wgl_sys-bbe3c932072c1484\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2021",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_wgl_sys-0.6.1\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_wgl_sys-659c3239edb7c263.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libglutin_wgl_sys-659c3239edb7c263.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "3",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "glutin_wgl_sys",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_wgl_sys-0.6.1\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "Apache-2.0",
-      "files": [
-        {
-          "bundle_path": "components/af219b485211e3654266150bf289cf0cae3677524b9fb910e6e6d61916ae2382/LICENSE",
-          "bytes": 11312,
-          "crate_relative_path": "LICENSE",
-          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 972,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_wgl_sys-0.6.1\\Cargo.toml",
-        "sha256": "293920d911c44cb0d13261f4c3b309bf22bd89fbb89496f6af2085cc26a42366"
-      },
-      "name": "glutin_wgl_sys",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#glutin_wgl_sys@0.6.1",
-      "selected_body_candidates": [
-        "LICENSE"
-      ],
-      "selected_license": "Apache-2.0",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "d9b4fd7036386c5f23b0a1015a31a986805d4db3"
-            },
-            "path_in_vcs": "glutin_wgl_sys"
-          },
-          "sha256": "406e417c1f22ab57d37732980ece44bcc143a5c375ccca38b379b542b1fb3c03"
-        },
-        "lock_checksum": "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\glutin_wgl_sys-0.6.1\\Cargo.toml",
-        "repository": "https://github.com/rust-windowing/glutin",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/glutin_wgl_sys/0.6.1/download"
-      },
-      "version": "0.6.1"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
           "features": [
             "default",
             "std"
@@ -11648,11 +10731,11 @@
             "backend-winit-wayland",
             "backend-winit-x11",
             "i-slint-backend-winit",
-            "renderer-femtovg"
+            "renderer-software"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-selector-788984f52056250b\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-selector-788984f52056250b\\build_script_build.pdb"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-selector-af4c53310001b617\\build-script-build.exe",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-selector-af4c53310001b617\\build_script_build.pdb"
           ],
           "fresh": true,
           "profile": {
@@ -11685,11 +10768,11 @@
             "backend-winit-wayland",
             "backend-winit-x11",
             "i-slint-backend-winit",
-            "renderer-femtovg"
+            "renderer-software"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_selector-e237871587b6a827.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_selector-e237871587b6a827.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_selector-21d7ea9f6c43f15e.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_selector-21d7ea9f6c43f15e.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -11776,13 +10859,13 @@
             "accessibility",
             "default",
             "muda",
-            "renderer-femtovg",
+            "renderer-software",
             "wayland",
             "x11"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-winit-7bf262d3fd0e263b\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-winit-7bf262d3fd0e263b\\build_script_build.pdb"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-winit-83164b0725ae2558\\build-script-build.exe",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\i-slint-backend-winit-83164b0725ae2558\\build_script_build.pdb"
           ],
           "fresh": true,
           "profile": {
@@ -11813,13 +10896,13 @@
             "accessibility",
             "default",
             "muda",
-            "renderer-femtovg",
+            "renderer-software",
             "wayland",
             "x11"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_winit-3e4a44905142be43.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_winit-3e4a44905142be43.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_winit-8c57a55e421bcc6d.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_backend_winit-8c57a55e421bcc6d.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -11947,8 +11030,8 @@
             "svg-text"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_common-933ea0086c3f937e.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_common-933ea0086c3f937e.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_common-9004d32609a401e5.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_common-9004d32609a401e5.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -12279,12 +11362,12 @@
           "executable": null,
           "features": [
             "accessibility-text",
-            "box-shadow-cache",
             "default",
             "image-decoders",
             "path",
             "shared-fontique",
             "shared-parley",
+            "shared-swash",
             "std",
             "svg",
             "system-tray",
@@ -12293,8 +11376,8 @@
             "unicode-script"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_core-3849474b205a4f2a.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_core-3849474b205a4f2a.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_core-48265d7d4df41747.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_core-48265d7d4df41747.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -12378,12 +11461,13 @@
         {
           "executable": null,
           "features": [
-            "default",
-            "opengl"
+            "path",
+            "std",
+            "systemfonts"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_renderer_femtovg-311c732670ced0e4.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_renderer_femtovg-311c732670ced0e4.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_renderer_software-458de282799f3978.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libi_slint_renderer_software-458de282799f3978.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -12403,8 +11487,8 @@
             "kind": [
               "lib"
             ],
-            "name": "i_slint_renderer_femtovg",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-femtovg-1.19.1\\lib.rs",
+            "name": "i_slint_renderer_software",
+            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-software-1.19.1\\lib.rs",
             "test": true
           }
         }
@@ -12413,19 +11497,19 @@
       "declared_license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
       "files": [
         {
-          "bundle_path": "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/GPL-3.0-only.txt",
+          "bundle_path": "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/GPL-3.0-only.txt",
           "bytes": 34670,
           "crate_relative_path": "LICENSES/GPL-3.0-only.txt",
           "sha256": "b6a8bf63ae2c95b0aa256ee774680d7bd18f21f457da75466f7610b3b16acc4e"
         },
         {
-          "bundle_path": "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md",
+          "bundle_path": "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md",
           "bytes": 3620,
           "crate_relative_path": "LICENSES/LicenseRef-Slint-Royalty-free-2.0.md",
           "sha256": "5167f5056e850419106ab6265efbdca7cba4d99c849d1445ca0bbf6a1e2315fe"
         },
         {
-          "bundle_path": "components/dc450bee38db75c1da9314e259a8365e9e616c5aec5e8abf5ad5f8668d91d01b/LICENSES/LicenseRef-Slint-Software-3.0.md",
+          "bundle_path": "components/cedd4c842074ba687319bdfdc881f4c696f58f3656e251a4e0dabf694e7e7294/LICENSES/LicenseRef-Slint-Software-3.0.md",
           "bytes": 9187,
           "crate_relative_path": "LICENSES/LicenseRef-Slint-Software-3.0.md",
           "sha256": "a235744b92f4453fe18e081e54f29468a6a9db6a44e9a8f6364a48001ba4f10f"
@@ -12433,12 +11517,12 @@
       ],
       "license_file": null,
       "manifest": {
-        "bytes": 3539,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-femtovg-1.19.1\\Cargo.toml",
-        "sha256": "2fd1f63c8717258b0f6d9a37ac1ae5184f433d060907e4183e7751fbb475ba28"
+        "bytes": 3338,
+        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-software-1.19.1\\Cargo.toml",
+        "sha256": "4828b4bb04ab0d847b8258ab64acf2a4ba8bba777fd862f38376c7033ace8dfc"
       },
-      "name": "i-slint-renderer-femtovg",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#i-slint-renderer-femtovg@1.19.1",
+      "name": "i-slint-renderer-software",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#i-slint-renderer-software@1.19.1",
       "selected_body_candidates": [
         "LICENSES/LicenseRef-Slint-Royalty-free-2.0.md"
       ],
@@ -12449,16 +11533,16 @@
             "git": {
               "sha1": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0"
             },
-            "path_in_vcs": "internal/renderers/femtovg"
+            "path_in_vcs": "internal/renderers/software"
           },
-          "sha256": "a0c6733eee9f6b94070c4de188009bd17fa2c2052fb95ab83418ff80639d6b7a"
+          "sha256": "148203da312df3cc90e8c56fffb025b77c344ede505caea7724b7e4b8c423835"
         },
-        "lock_checksum": "3f4efddbd0a02cc8f0ea1b9bb308e3ec7fe2feefdcf1bc43fb17d450e8285573",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-femtovg-1.19.1\\Cargo.toml",
+        "lock_checksum": "5ec483856c0dc16a6ad3d9048162231db2e018a389625967ce975ad8025d9b33",
+        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\i-slint-renderer-software-1.19.1\\Cargo.toml",
         "repository": "https://github.com/slint-ui/slint",
         "source": "registry+https://github.com/rust-lang/crates.io-index",
         "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/i-slint-renderer-femtovg/1.19.1/download"
+        "source_archive_url": "https://crates.io/api/v1/crates/i-slint-renderer-software/1.19.1/download"
       },
       "version": "1.19.1"
     },
@@ -15112,178 +14196,6 @@
       "artifacts": [
         {
           "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\khronos_api-a47366dd5967a9ff\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\khronos_api-a47366dd5967a9ff\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2015",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\khronos_api-3.1.0\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libkhronos_api-5cf1a01553011258.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libkhronos_api-5cf1a01553011258.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2015",
-            "kind": [
-              "lib"
-            ],
-            "name": "khronos_api",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\khronos_api-3.1.0\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "Apache-2.0",
-      "files": [],
-      "license_file": null,
-      "manifest": {
-        "bytes": 1300,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\khronos_api-3.1.0\\Cargo.toml",
-        "sha256": "490cb629224597d30ed4f13789d4cfd0d94ffd84ac95472fa308e724245a54af"
-      },
-      "name": "khronos_api",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
-      "review_decision": {
-        "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
-        "body_files": [
-          "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
-        ],
-        "expression": "Apache-2.0",
-        "recorded_on": "2026-12-18",
-        "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
-      },
-      "selected_body_candidates": [
-        "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
-      ],
-      "selected_license": "Apache-2.0",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "f150967b1c44ae888e6676f93f639ebc82771bdc"
-            }
-          },
-          "sha256": "09de2fe5ad503839def621c48b94a7d74f29393acd482b49c0cccf2fe0664da1"
-        },
-        "lock_checksum": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\khronos_api-3.1.0\\Cargo.toml",
-        "repository": "https://github.com/brendanzab/gl-rs/",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/khronos_api/3.1.0/download"
-      },
-      "supplement": {
-        "applicability": "Fixed root Apache-2.0 candidate and exact manifest/lib/build/README/gitmodule evidence only. Root text does not replace embedded XML/IDL, ANGLE BSD or WebGL extension notices. Apache appendix placeholders are not actual attribution. Ten submodule originals are omitted because their commits differ from this package's upstream_commit. The Git tree response refers to the same package commit, but its GitHub API URL with query is outside version 1's fixed raw-URL allowlist. All eleven originals remain in the separate source-material archive and RUST-GL-LYON-MATERIALS.md. Their omission is not an exemption. No full embedded/generated scope, legal or distribution approval.",
-        "crate_manifest_sha256": "490cb629224597d30ed4f13789d4cfd0d94ffd84ac95472fa308e724245a54af",
-        "declared_license": "Apache-2.0",
-        "files": [
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
-            "bytes": 11358,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE",
-            "role": "license",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
-            "bytes": 333,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml",
-            "role": "evidence",
-            "sha256": "1245f42cc296ed4ed5023ec4a0d2b0572299b641dc47502cbb989b50f68e2360",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/Cargo.toml"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
-            "bytes": 944,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml",
-            "role": "evidence",
-            "sha256": "4a1ac66b226935a2ce69cca4c1c56be36cea83a5da382514db5ea967568e3ca9",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/Cargo.toml"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
-            "bytes": 2635,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs",
-            "role": "evidence",
-            "sha256": "befbc0e187097e6c9da1ecbd79e0e1af462b6f6466108247745f6aa38abe0673",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/src/lib.rs"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
-            "bytes": 1374,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md",
-            "role": "evidence",
-            "sha256": "45772358ebfb8a7554056ce7faab27c3dc73d881ba4be66891d39e4830657877",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/README.md"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs",
-            "bytes": 2596,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs",
-            "role": "evidence",
-            "sha256": "88b55daa5f6f0c90e1ab906c08b74834671316bdadc88d7cc25adfa19fc57e62",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api/build.rs"
-          },
-          {
-            "bundle_path": "supplemental/b0d39a8fd9443d8aa90e5555637a2f7dc4bb94bc07813d590c665565deb220c7/upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules",
-            "bytes": 455,
-            "path": "upstream-rust-gl-lyon/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules",
-            "role": "evidence",
-            "sha256": "6024f0df9ac9609199b69ec9bbaf3e37a73f93f306336b6ab832f63a1df4288b",
-            "url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules"
-          }
-        ],
-        "lock_checksum": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
-        "package_id": "registry+https://github.com/rust-lang/crates.io-index#khronos_api@3.1.0",
-        "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc"
-      },
-      "version": "3.1.0"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
           "features": [
             "default",
             "std"
@@ -16199,9 +15111,9 @@
           "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
@@ -16367,9 +15279,9 @@
           "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
@@ -16534,9 +15446,9 @@
           "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
@@ -16647,16 +15559,18 @@
       "artifacts": [
         {
           "executable": null,
-          "features": [],
+          "features": [
+            "std"
+          ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-715a5c2af347ea53.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-715a5c2af347ea53.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-4b6e9f490f229d39.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-4b6e9f490f229d39.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -16677,18 +15591,16 @@
         },
         {
           "executable": null,
-          "features": [
-            "std"
-          ],
+          "features": [],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-4b6e9f490f229d39.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-4b6e9f490f229d39.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-715a5c2af347ea53.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\liblyon_path-715a5c2af347ea53.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -16725,9 +15637,9 @@
           "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
@@ -18269,9 +17181,9 @@
           "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
@@ -18453,9 +17365,9 @@
           "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
@@ -18592,20 +17504,19 @@
           "features": [
             "alloc",
             "critical-section",
-            "default",
             "portable-atomic",
             "race",
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-9ff3ce48ab15b2ae.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-9ff3ce48ab15b2ae.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-f0c6db065b7f041a.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-f0c6db065b7f041a.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -18629,19 +17540,20 @@
           "features": [
             "alloc",
             "critical-section",
+            "default",
             "portable-atomic",
             "race",
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-f0c6db065b7f041a.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-f0c6db065b7f041a.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-9ff3ce48ab15b2ae.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libonce_cell-9ff3ce48ab15b2ae.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -18909,8 +17821,8 @@
             "system"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley-9d6321918e7e238c.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley-9d6321918e7e238c.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley-71f938ba29e82756.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley-71f938ba29e82756.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -19151,8 +18063,8 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley_engine-fc824c8c5e686ac0.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley_engine-fc824c8c5e686ac0.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley_engine-80a53f6261bfccf9.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libparley_engine-80a53f6261bfccf9.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -20078,40 +18990,6 @@
       "artifacts": [
         {
           "executable": null,
-          "features": [
-            "critical-section",
-            "default",
-            "fallback"
-          ],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\portable-atomic-6035cf8cef20fb12\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\portable-atomic-6035cf8cef20fb12\\build_script_build.pdb"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "bin"
-            ],
-            "doc": false,
-            "doctest": false,
-            "edition": "2018",
-            "kind": [
-              "custom-build"
-            ],
-            "name": "build-script-build",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\portable-atomic-1.15.0\\build.rs",
-            "test": false
-          }
-        },
-        {
-          "executable": null,
           "features": [],
           "filenames": [
             "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\portable-atomic-28dee7e8c398749d\\build-script-build.exe",
@@ -20148,14 +19026,44 @@
             "fallback"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-9cf535698172d639.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-9cf535698172d639.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\portable-atomic-6035cf8cef20fb12\\build-script-build.exe",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\portable-atomic-6035cf8cef20fb12\\build_script_build.pdb"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2018",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\portable-atomic-1.15.0\\build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-77c7110f3bbf0986.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-77c7110f3bbf0986.rmeta"
+          ],
+          "fresh": true,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -20176,16 +19084,20 @@
         },
         {
           "executable": null,
-          "features": [],
+          "features": [
+            "critical-section",
+            "default",
+            "fallback"
+          ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-77c7110f3bbf0986.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-77c7110f3bbf0986.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-9cf535698172d639.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libportable_atomic-9cf535698172d639.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -21532,8 +20444,8 @@
             "text"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libresvg-09c0df7ad3d4685f.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libresvg-09c0df7ad3d4685f.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libresvg-b7a08b56ef08fda2.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libresvg-b7a08b56ef08fda2.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -22000,9 +20912,9 @@
           "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE"
@@ -24045,14 +22957,13 @@
             "backend-winit",
             "compat-1-18",
             "compat-1-2",
-            "i-slint-renderer-femtovg",
-            "renderer-femtovg",
+            "renderer-software",
             "std",
             "system-tray"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslint-ec79d727c834a666.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslint-ec79d727c834a666.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslint-3479833ccc1d25c6.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslint-3479833ccc1d25c6.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -24196,12 +23107,11 @@
         {
           "executable": null,
           "features": [
-            "default",
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\slotmap-df5beae65a6d5d77\\build-script-build.exe",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\slotmap-df5beae65a6d5d77\\build_script_build.pdb"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\slotmap-9515acf6519ec5b5\\build-script-build.exe",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\build\\slotmap-9515acf6519ec5b5\\build_script_build.pdb"
           ],
           "fresh": true,
           "profile": {
@@ -24229,12 +23139,11 @@
         {
           "executable": null,
           "features": [
-            "default",
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslotmap-0fc46d3a624c0fcd.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslotmap-0fc46d3a624c0fcd.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslotmap-b92552e538516000.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libslotmap-b92552e538516000.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -24310,14 +23219,14 @@
             "const_new"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-b838ae1a365ba7df.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-b838ae1a365ba7df.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-8160b4cba858cafa.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-8160b4cba858cafa.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -24343,14 +23252,14 @@
             "const_new"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-8160b4cba858cafa.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-8160b4cba858cafa.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-b838ae1a365ba7df.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsmallvec-b838ae1a365ba7df.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -24752,6 +23661,101 @@
         "source_archive_url": "https://crates.io/api/v1/crates/snafu/0.8.9/download"
       },
       "version": "0.8.9"
+    },
+    {
+      "artifacts": [
+        {
+          "executable": null,
+          "features": [
+            "as-raw-xcb-connection",
+            "bytemuck",
+            "fastrand",
+            "memmap2",
+            "rustix",
+            "tiny-xlib",
+            "wayland",
+            "wayland-backend",
+            "wayland-client",
+            "wayland-dlopen",
+            "wayland-sys",
+            "x11",
+            "x11-dlopen",
+            "x11rb"
+          ],
+          "filenames": [
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsoftbuffer-05fd8188345c092c.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libsoftbuffer-05fd8188345c092c.rmeta"
+          ],
+          "fresh": true,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "softbuffer",
+            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\softbuffer-0.4.8\\src\\lib.rs",
+            "test": true
+          }
+        }
+      ],
+      "blockers": [],
+      "declared_license": "MIT OR Apache-2.0",
+      "files": [
+        {
+          "bundle_path": "components/d2d3bf953685a65d00e5263b905e95738c20692103db970927f24c29fe8c3123/LICENSE-APACHE",
+          "bytes": 11312,
+          "crate_relative_path": "LICENSE-APACHE",
+          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
+        },
+        {
+          "bundle_path": "components/d2d3bf953685a65d00e5263b905e95738c20692103db970927f24c29fe8c3123/LICENSE-MIT",
+          "bytes": 1056,
+          "crate_relative_path": "LICENSE-MIT",
+          "sha256": "0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2"
+        }
+      ],
+      "license_file": null,
+      "manifest": {
+        "bytes": 7241,
+        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\softbuffer-0.4.8\\Cargo.toml",
+        "sha256": "03d0b7990233f36fdd8f9f03fb8c463a212f2da2d00d47699d9318e59c7cb385"
+      },
+      "name": "softbuffer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#softbuffer@0.4.8",
+      "selected_body_candidates": [
+        "LICENSE-MIT"
+      ],
+      "selected_license": "MIT",
+      "source_provenance": {
+        "cargo_vcs_info": {
+          "content": {
+            "git": {
+              "sha1": "d871852faa1137d4615b99b9ad31c3ba80f345b5"
+            },
+            "path_in_vcs": ""
+          },
+          "sha256": "c357c3725c9fd040e08ff942cda96ec6fc70a69b7477e2af718e5e70e8d9354a"
+        },
+        "lock_checksum": "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3",
+        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\softbuffer-0.4.8\\Cargo.toml",
+        "repository": "https://github.com/rust-windowing/softbuffer",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
+        "source_archive_url": "https://crates.io/api/v1/crates/softbuffer/0.4.8/download"
+      },
+      "version": "0.4.8"
     },
     {
       "artifacts": [
@@ -25559,14 +24563,13 @@
         {
           "executable": null,
           "features": [
-            "default",
             "render",
             "scale",
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libswash-db3a97b83c2b98dd.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libswash-db3a97b83c2b98dd.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libswash-8de1048ae7563b93.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libswash-8de1048ae7563b93.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -26078,8 +25081,8 @@
             "taffy_tree"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libtaffy-be8f31739b552338.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libtaffy-be8f31739b552338.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libtaffy-ef045241c88a80e8.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libtaffy-ef045241c88a80e8.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -26122,9 +25125,9 @@
           "upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
         ],
         "expression": "MIT",
-        "recorded_on": "2026-12-18",
+        "recorded_on": "2026-12-20",
         "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms.",
-        "scope": "NanoStat 1.5.0 r137 x86_64-pc-windows-msvc release build, commit 5480e6e"
+        "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph"
       },
       "selected_body_candidates": [
         "upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
@@ -28936,8 +27939,8 @@
             "xmlwriter"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libusvg-99b6369f524dd4cc.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libusvg-99b6369f524dd4cc.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libusvg-b93b15bc01a37248.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libusvg-b93b15bc01a37248.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -30179,14 +29182,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-aaddb57d1c10f04b.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-aaddb57d1c10f04b.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-dc62e01a824fd8d1.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-dc62e01a824fd8d1.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -30212,14 +29215,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-dc62e01a824fd8d1.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-dc62e01a824fd8d1.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-aaddb57d1c10f04b.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_core-aaddb57d1c10f04b.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -30294,14 +29297,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-84a683588a9dbc00.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-84a683588a9dbc00.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-ce41278a45ae8dec.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-ce41278a45ae8dec.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -30326,14 +29329,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-ce41278a45ae8dec.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-ce41278a45ae8dec.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-84a683588a9dbc00.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_future-84a683588a9dbc00.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -31008,14 +30011,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-1bbcd2fa526aae02.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-1bbcd2fa526aae02.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-4652b2a488d159d7.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-4652b2a488d159d7.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "3",
+            "opt_level": "0",
             "overflow_checks": false,
             "test": false
           },
@@ -31040,14 +30043,14 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-4652b2a488d159d7.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-4652b2a488d159d7.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-1bbcd2fa526aae02.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_numerics-1bbcd2fa526aae02.rmeta"
           ],
           "fresh": true,
           "profile": {
             "debug_assertions": false,
             "debuginfo": 0,
-            "opt_level": "0",
+            "opt_level": "3",
             "overflow_checks": false,
             "test": false
           },
@@ -31691,7 +30694,6 @@
             "Win32_Graphics",
             "Win32_Graphics_Dwm",
             "Win32_Graphics_Gdi",
-            "Win32_Graphics_OpenGL",
             "Win32_Media",
             "Win32_Security",
             "Win32_System",
@@ -31718,8 +30720,8 @@
             "default"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_sys-a463522ac81c4c3d.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_sys-a463522ac81c4c3d.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_sys-1954b9099c149f46.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows_sys-1954b9099c149f46.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -32487,6 +31489,7 @@
             "Win32_System_Ole",
             "Win32_System_Performance",
             "Win32_System_Pipes",
+            "Win32_System_ProcessStatus",
             "Win32_System_Registry",
             "Win32_System_Rpc",
             "Win32_System_Threading",
@@ -32501,8 +31504,8 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-7ef1a76333093db9.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-7ef1a76333093db9.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-ddc30ba6f9978a6d.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-ddc30ba6f9978a6d.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -32624,7 +31627,6 @@
             "Win32_Graphics_DirectWrite",
             "Win32_Graphics_Dwm",
             "Win32_Graphics_Gdi",
-            "Win32_Graphics_OpenGL",
             "Win32_System",
             "Win32_System_Com",
             "Win32_System_LibraryLoader",
@@ -32641,8 +31643,8 @@
             "std"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-1eff84f30e678197.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-1eff84f30e678197.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-5f4dbdd32c8ceffa.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwindows-5f4dbdd32c8ceffa.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -33115,8 +32117,8 @@
             "x11rb"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwinit-cf41c0d0fcb227eb.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwinit-cf41c0d0fcb227eb.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwinit-be79257ea5607544.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwinit-be79257ea5607544.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -33273,8 +32275,8 @@
             "default"
           ],
           "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwmi-0b8be36dfa720307.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwmi-0b8be36dfa720307.rmeta"
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwmi-68d234f05dc4c43b.rlib",
+            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libwmi-68d234f05dc4c43b.rmeta"
           ],
           "fresh": true,
           "profile": {
@@ -33536,80 +32538,6 @@
         "source_archive_url": "https://crates.io/api/v1/crates/writeable/0.6.4/download"
       },
       "version": "0.6.4"
-    },
-    {
-      "artifacts": [
-        {
-          "executable": null,
-          "features": [],
-          "filenames": [
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libxml-849ae1b39c5fb404.rlib",
-            "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\deps\\libxml-849ae1b39c5fb404.rmeta"
-          ],
-          "fresh": true,
-          "profile": {
-            "debug_assertions": false,
-            "debuginfo": 0,
-            "opt_level": "0",
-            "overflow_checks": false,
-            "test": false
-          },
-          "target": {
-            "crate_types": [
-              "lib"
-            ],
-            "doc": true,
-            "doctest": true,
-            "edition": "2021",
-            "kind": [
-              "lib"
-            ],
-            "name": "xml",
-            "src_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\xml-rs-0.8.29\\src\\lib.rs",
-            "test": true
-          }
-        }
-      ],
-      "blockers": [],
-      "declared_license": "MIT",
-      "files": [
-        {
-          "bundle_path": "components/9be69003b881804fe9c32a8a247cc160f80f3588ecb9cc6b4a4058dc929c1aeb/LICENSE",
-          "bytes": 1083,
-          "crate_relative_path": "LICENSE",
-          "sha256": "0dc18d924dc0a5f41172a393012843a5eaaef338e795b3645da9cc3b6068220b"
-        }
-      ],
-      "license_file": null,
-      "manifest": {
-        "bytes": 1424,
-        "path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\xml-rs-0.8.29\\Cargo.toml",
-        "sha256": "61e24f584fd006ff009cfdc5f814134c1275c7f9eb1fe7a5ea3d48c03e10af2d"
-      },
-      "name": "xml-rs",
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#xml-rs@0.8.29",
-      "selected_body_candidates": [
-        "LICENSE"
-      ],
-      "selected_license": "MIT",
-      "source_provenance": {
-        "cargo_vcs_info": {
-          "content": {
-            "git": {
-              "sha1": "33cdf417b112c0ebd1f0858b2a67464b3712a4c6"
-            },
-            "path_in_vcs": ""
-          },
-          "sha256": "fb393fcd7d0cf4cb830eed8cce4aa032fe0467a3b8cffa64c826f3d0f0ff0415"
-        },
-        "lock_checksum": "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7",
-        "manifest_path": "D:\\DevTools\\cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\xml-rs-0.8.29\\Cargo.toml",
-        "repository": "https://github.com/kornelski/xml-rs",
-        "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "source_archive_note": "Cargo.lock checksum identifies the upstream archive; no download or archive/source-tree equivalence verification performed.",
-        "source_archive_url": "https://crates.io/api/v1/crates/xml-rs/0.8.29/download"
-      },
-      "version": "0.8.29"
     },
     {
       "artifacts": [
@@ -35002,39 +33930,39 @@
   "distribution_status": "blocked-not-a-legal-certification",
   "inputs": {
     "build_log": {
-      "bytes": 486180,
-      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\.runtime\\r137-rust-license-5480e6e\\source\\cargo-build.jsonl",
-      "sha256": "86bac77b5b11d252601b392f8389f1963575c220e80149632694769aea5812a7"
+      "bytes": 470409,
+      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\.runtime\\release-r146\\evidence\\cargo-build.jsonl",
+      "sha256": "e87d2135c09943d1485e560ea9eb91a56e85a7ad910f5ac6ecc15d5965c8b62a"
     },
     "cargo_lock": {
-      "bytes": 155769,
+      "bytes": 154799,
       "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\Cargo.lock",
-      "sha256": "157cfa09725af12d368e24b96d4ca795dc4249e601ac22596e178164df484d46"
+      "sha256": "4ac48ef1f94f6f16b2e29d0016f80952a57ce565c57602fbc587f0f7cc227fdb"
     },
     "choices": {
-      "bytes": 32711,
-      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\CHOICES-COMPLETE-20261218.json",
-      "sha256": "67f513b7a2347a6c6eb020dbf1c32a459204b1381664ef983e460262c350c825"
+      "bytes": 31330,
+      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\CHOICES-COMPLETE-20261220.json",
+      "sha256": "4541c292b851bb7dcb861fe3343689fe95d6d52cf508fa0c7d8ca973dcc7c4f7"
     },
     "decisions": {
-      "bytes": 8627,
-      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\OWNER-DECISIONS-20261218.json",
-      "sha256": "653cf23fcd189566d12834cfbd568809808e77301773e2b028e648e95ed51271"
+      "bytes": 7488,
+      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\OWNER-DECISIONS-20261220.json",
+      "sha256": "2dc008536f8adf52872da45ae6fddff26619fe86d67b82697774ac45a3c1cbc1"
     },
     "executable": {
-      "bytes": 15971328,
+      "bytes": 16275968,
       "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\target\\release\\nanostat-native-prototype.exe",
-      "sha256": "aeab7d2839e4705e46f3302e4af2e18edeb8719ccd72a8339fa48565bbf9965c"
+      "sha256": "c358b0f56e1f927130b8f8001e900e3a174857654cf97deda0e6703aa1fe7ba8"
     },
     "metadata": {
-      "bytes": 1816025,
-      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\.runtime\\r137-rust-license-5480e6e\\source\\cargo-metadata.json",
-      "sha256": "ec120bea8fd86a0bb6771a570cc9e297f8a9b6ede4a24d7691d7d6eb44652010"
+      "bytes": 1788878,
+      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\.runtime\\release-r146\\evidence\\cargo-metadata.json",
+      "sha256": "67b0b723738130ccb32f64120128d6263f6854d483f86f70639ebd9aba996b4b"
     },
     "supplement": {
-      "bytes": 52954,
-      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\RUST-REVIEW-NVML-RSPOLIB.json",
-      "sha256": "6e0bb2cc85609f849ecd6285a7a0c759243c4eaf37b58e52550541b0663ed53e"
+      "bytes": 45168,
+      "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses\\review-inputs\\RUST-REVIEW-NVML-RSPOLIB-20261220.json",
+      "sha256": "77e0218c30b163a3fc1fa60d431f45f00649194aa82997df606258245d448cee"
     },
     "supplement_root": {
       "path": "C:\\Users\\16781\\Documents\\GitHub\\nano-stat\\native-prototype\\licenses"

@@ -2,7 +2,7 @@
 
 **Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.0；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-12：原生构建与源码回归已通过，但桥来源、完整许可、真实 UI/游戏/DPI 验收尚未完成；没有可宣布验收通过的便携发行包。旧 [VERIFICATION.md](<VERIFICATION.md>)是历史记录，不为当前候选背书。
+> 2026-12-20：当前 **1.5.0 r146** 软件渲染候选已完成源码回归、发行许可刷新与 Inno Setup 安装包（`build-installer.ps1`）。最终回归为 205 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
 
 ## 当前实现与限制
 
@@ -29,11 +29,11 @@ bun run verify:assets
 
 缓存齐全时可给 Cargo 加 `--offline`。构建脚本严格检查 `rc.exe`、图标、版本和管理员/DPI manifest；缺失或资源编译失败会终止构建，不再只是告警。构建输出位于本目录的 `target/release`。
 
-本轮锁定离线回归：主测试 174 通过、适配器 11 通过、资源 5 通过，共 **190 通过、0 失败、3 ignored**。三个 ignored 是两个性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。输入哈希、命令、EXE 版本与哈希见 [源码回归记录](<.runtime/native-regression-20261212-1223/baseline.json>)；该记录明确是 dirty-tree 源码回归，不是发行许可。
+本轮锁定回归（R146，源码基线 `7c905fa`）：主测试 **205 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,275,968 字节，SHA-256 `C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 启动与资源合同
 
-主程序始终要求管理员，可能出现 UAC；不会绕过 UAC 或自动安装驱动。安装器会检测 PawnIO，未安装时在安装结束时提示需要先安装 PawnIO 才能正常读取温度与功耗，但不会自动安装。Femtovg 需要可用 OpenGL 驱动。真实验收及前台操作须先获得明确授权，详细步骤见 [当前验收合同](<../docs/NATIVE-ACCEPTANCE.md>)。
+主程序始终要求管理员，可能出现 UAC；不会绕过 UAC 或自动安装驱动。安装器会检测 PawnIO，未安装时在安装结束时提示需要先安装 PawnIO 才能正常读取温度与功耗，但不会自动安装。界面使用 Slint 软件渲染器（`renderer-software`），不依赖 OpenGL/Femtovg。真实验收及前台操作须先获得明确授权，详细步骤见 [当前验收合同](<../docs/NATIVE-ACCEPTANCE.md>)。
 
 - 默认配置目录仍为 `%LOCALAPPDATA%\NanoStatNativePrototype`；不导入或覆盖旧版设置。
 - 开发验收必须显式指定绝对 `--resource-dir`、独占 `--state-dir` 和日志路径。资源根与状态目录不是同一个概念。
@@ -46,8 +46,9 @@ bun run verify:assets
 ## 验收、打包与回滚
 
 - [当前验收合同](<../docs/NATIVE-ACCEPTANCE.md>)覆盖 17 个必需项；缺权限、设备或可靠数据时记 blocked，不改成 passed。
+- [安装脚本](<installer/NanoStat.iss>)与 [打包脚本](<scripts/build-installer.ps1>)从准备好的载荷生成当前正式安装包：安装器先卸载旧原生版、保留用户配置，再安装到 `%LOCALAPPDATA%\NanoStatNative`，且只在结束时提示 PawnIO；完整步骤见 [发布流程](<../docs/RELEASE.md>)。
 - [证据门禁](<../tools/evidence.ts>)绑定干净 revision、所有 tracked 输入、工具、候选 payload、运行路径、逐项结果和完整清理；验证文件集合、哈希以及链接隔离。
-- [打包入口](<scripts/package-native.ps1>)按显式候选和报告工作；默认只验证，创建归档需显式 `-CreateArchive`。不构建新 EXE，不用旧报告替新候选背书。
+- [历史便携打包入口](<scripts/package-native.ps1>)按显式候选和报告工作；默认只验证，创建归档需显式 `-CreateArchive`。不构建新 EXE，不用旧报告替新候选背书。
 - [旧 UI 弹窗测试](<scripts/verify-parity-ui.ps1>)和 [旧覆盖安装器](<scripts/install-native.ps1>)已加拒绝执行保护；实现保留用于审计，不能作为现行验收或安装入口。
 - 其余历史交互脚本也必须先检查与当前控件、资源参数和证据格式是否对应，不能批量直接运行。
 - 日常安装、程序切换与配置回滚另行授权；先备份、旁路版本目录，再切换，禁止逐文件覆盖运行中的程序。详见 [迁移与回滚记录](<../docs/MIGRATION.md>)。

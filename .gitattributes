@@ -24,6 +24,7 @@
 /native-prototype/licenses/rust/** -text
 /native-prototype/licenses/RELEASE-CLEARANCE.json text eol=lf
 /native-prototype/licenses/THIRD-PARTY-RUST.md text eol=lf
+/native-prototype/licenses/MSVC-RUNTIME-NOTICE.txt text eol=lf
 /native-prototype/licenses/net10-dependencies/Database-BSD-3-Clause-NOTICE.txt text eol=lf
 /native-prototype/licenses/net10-dependencies/OWNER-REVIEW-DECISIONS.json -text
 /native-prototype/licenses/review-inputs/*.json -text

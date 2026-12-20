@@ -1,0 +1,99 @@
+{
+  "schema": "nano-stat/rust-license-decisions/v1",
+  "recorded_on": "2026-12-20",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session",
+  "scope": "NanoStat 1.5.0 r146 x86_64-pc-windows-msvc release build, source baseline commit 7c905fa; refreshed selection set for the software-renderer dependency graph",
+  "packages": {
+    "registry+https://github.com/rust-lang/crates.io-index#accesskit@0.25.2": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#accesskit_consumer@0.39.2": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#accesskit_windows@0.35.2": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#accesskit_winit@0.34.2": {
+      "expression": "Apache-2.0",
+      "body_files": [
+        "upstream-rust/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select Apache-2.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#clipboard-win@5.4.3": {
+      "expression": "BSL-1.0",
+      "body_files": [
+        "upstream-rust/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select BSL-1.0; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.22": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#lyon_extra@1.1.0": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#lyon_geom@1.0.20": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-gl-lyon/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-gl-lyon/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper-sys@0.8.0": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#nvml-wrapper@0.10.0": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-nvml-rspolib/nvml/940354559b6131b23734a97050c929483c9b4ad0/LICENSE-MIT"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#rspolib@0.1.2": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust-nvml-rspolib/rspolib/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    },
+    "registry+https://github.com/rust-lang/crates.io-index#taffy@0.15.1": {
+      "expression": "MIT",
+      "body_files": [
+        "upstream-rust/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
+      ],
+      "review": "Owner-delegated election for NanoStat 1.5.0: select MIT; accept the fixed-commit supplemental license text and preserve all supplied attribution/source links in the shipped bundle. This records a distribution decision for the exact build-bound package, without waiving any upstream terms."
+    }
+  }
+}

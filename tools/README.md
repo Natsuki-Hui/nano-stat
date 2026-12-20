@@ -145,7 +145,7 @@ resolveContainedFile(root: string, relativePath: string): Promise<string>
 以下只示意调用形状；这里没有已通过验收的 candidate/report。必须用真实冻结清单及实测报告替换示例路径，不能把单测 fixture 作为报告：
 
 ```powershell
-$repo = 'C:\Users\16781\Documents\GitHub\nano-stat'
+$repo = (Resolve-Path '.').Path   # 在 nano-stat 仓库根目录运行
 bun tools/evidence.ts $repo `
   'native-prototype/.runtime/candidate-EXAMPLE/candidate.json' `
   'native-prototype/.runtime/acceptance-EXAMPLE/report.json'

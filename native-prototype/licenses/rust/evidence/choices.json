@@ -221,12 +221,6 @@
       "LICENSE-MIT"
     ]
   },
-  "registry+https://github.com/rust-lang/crates.io-index#femtovg@0.28.0": {
-    "expression": "MIT",
-    "files": [
-      "LICENSE-MIT"
-    ]
-  },
   "registry+https://github.com/rust-lang/crates.io-index#field-offset@0.3.6": {
     "expression": "MIT",
     "files": [
@@ -318,12 +312,6 @@
     ]
   },
   "registry+https://github.com/rust-lang/crates.io-index#gif@0.14.2": {
-    "expression": "MIT",
-    "files": [
-      "LICENSE-MIT"
-    ]
-  },
-  "registry+https://github.com/rust-lang/crates.io-index#glow@0.18.0": {
     "expression": "MIT",
     "files": [
       "LICENSE-MIT"
@@ -768,6 +756,12 @@
     ]
   },
   "registry+https://github.com/rust-lang/crates.io-index#snafu@0.8.9": {
+    "expression": "MIT",
+    "files": [
+      "LICENSE-MIT"
+    ]
+  },
+  "registry+https://github.com/rust-lang/crates.io-index#softbuffer@0.4.8": {
     "expression": "MIT",
     "files": [
       "LICENSE-MIT"
