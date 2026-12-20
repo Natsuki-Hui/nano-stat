@@ -121,6 +121,7 @@ function Get-EntryName([string]$Assembled, [string]$Relative) {
 }
 
 function Write-PayloadArchive([IO.Stream]$ArchiveStream, $PayloadFiles, [string]$Assembled) {
+  Add-Type -AssemblyName System.IO.Compression
   $zip = [IO.Compression.ZipArchive]::new($ArchiveStream, [IO.Compression.ZipArchiveMode]::Create, $true)
   try {
     foreach ($file in $PayloadFiles) {
@@ -135,6 +136,7 @@ function Write-PayloadArchive([IO.Stream]$ArchiveStream, $PayloadFiles, [string]
 }
 
 function Assert-PayloadArchive([IO.Stream]$ArchiveStream, $PayloadFiles, [string]$Assembled) {
+  Add-Type -AssemblyName System.IO.Compression
   $expected = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
   foreach ($file in $PayloadFiles) { $expected.Add((Get-EntryName $Assembled $file.Relative), $file.Identity) }
   $ArchiveStream.Position = 0

@@ -177,7 +177,7 @@ test("synthetic archive unit: exact relative entries and bytes, immutable source
       foreach ($file in $files) { $file.Stream.Dispose() }
     }
   `]);
-  expect(result.code).toBe(0);
+  if (result.code !== 0) throw new Error(`pwsh exited ${result.code}:\n${result.text}`);
   expect(result.text).toContain("synthetic-unit-only: verified exact ZIP");
 });
 
@@ -206,7 +206,7 @@ test("synthetic archive unit rejects extra/duplicate entries and partial data af
       'synthetic-unit-only: all corrupt archives refused'
     } finally { $file.Stream.Dispose(); $memory.Dispose() }
   `]);
-  expect(result.code).toBe(0);
+  if (result.code !== 0) throw new Error(`pwsh exited ${result.code}:\n${result.text}`);
   expect(result.text).toContain("all corrupt archives refused");
 });
 test("synthetic finalization keeps archive write-locked through non-overwriting rename", async () => {
@@ -245,7 +245,7 @@ test("synthetic finalization keeps archive write-locked through non-overwriting 
       $file.Stream.Dispose()
     }
   `]);
-  expect(result.code).toBe(0);
+  if (result.code !== 0) throw new Error(`pwsh exited ${result.code}:\n${result.text}`);
   expect(result.text).toContain("write-locked rename and collision retention verified");
 });
 // Retain this uniquely-owned temp fixture for diagnostics; no cleanup or real evidence is produced.

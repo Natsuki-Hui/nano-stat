@@ -1082,12 +1082,19 @@ test("policy 3 rejects snapshot pin, format, time and directory identity mismatc
   const cwd = await policy3EvidenceFixture();
   cwd.snapshot.workingDirectory = join(cwd.external, "other-cwd"); await cwd.rewriteSnapshot(); await cwd.writeReport();
   await expectPolicy3Blocked(cwd, "snapshot cwd path mismatch");
+  const bumpUniqueIno = (f: Policy3Fixture, key: "extraction" | "cwd") => {
+    const dirs = f.snapshot.directories;
+    const taken = new Set(Object.entries(dirs).filter(([k]) => k !== key).map(([, v]) => v.ino));
+    let next = BigInt(dirs[key].ino) + 1n;
+    while (taken.has(String(next))) next++;
+    dirs[key].ino = String(next);
+  };
   const extId = await policy3EvidenceFixture();
-  extId.snapshot.directories.extraction.ino = String(BigInt(extId.snapshot.directories.extraction.ino) + 1n);
+  bumpUniqueIno(extId, "extraction");
   await extId.rewriteSnapshot(); await extId.writeReport();
   await expectPolicy3Blocked(extId, "snapshot extraction directory identity mismatch");
   const cwdId = await policy3EvidenceFixture();
-  cwdId.snapshot.directories.cwd.ino = String(BigInt(cwdId.snapshot.directories.cwd.ino) + 1n);
+  bumpUniqueIno(cwdId, "cwd");
   await cwdId.rewriteSnapshot(); await cwdId.writeReport();
   await expectPolicy3Blocked(cwdId, "snapshot cwd directory identity mismatch");
 }, 60_000);
