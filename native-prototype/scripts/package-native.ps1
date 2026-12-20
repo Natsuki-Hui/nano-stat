@@ -43,8 +43,10 @@ function Assert-NoRedirect([string]$Absolute) {
 
 function Get-RepositoryPath([string]$Root, [string]$Relative) {
   Assert-RelativePath $Relative
-  $absolute = [IO.Path]::GetFullPath([IO.Path]::Combine($Root, $Relative))
-  if (-not $absolute.StartsWith($Root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+  # GetFullPath 会把 8.3 短路径（例如 RUNNER~1）展开为长路径；Root 同样规范化后再比较，避免 runner 临时目录误判逃逸。
+  $rootFull = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Root))
+  $absolute = [IO.Path]::GetFullPath([IO.Path]::Combine($rootFull, $Relative))
+  if (-not $absolute.StartsWith($rootFull + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw "Path escapes repository: $Relative"
   }
   Assert-NoRedirect $absolute
