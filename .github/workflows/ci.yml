@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Enable Git long paths
+        run: git config --global core.longpaths true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native-prototype -> target
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install Bun dependencies
+        run: bun install --ignore-scripts --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Verify assets and license clearance
+        run: bun run verify:assets
+
+      - name: Bun tests
+        run: bun test tools/tests
+
+      - name: Rust tests
+        env:
+          __COMPAT_LAYER: RunAsInvoker
+        run: cargo test --release --locked --manifest-path native-prototype/Cargo.toml -- --test-threads=1
+
+      - name: Build native executable
+        run: cargo build --release --locked --manifest-path native-prototype/Cargo.toml
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nanostat-exe-${{ github.sha }}
+          path: native-prototype/target/release/nanostat-native-prototype.exe
+          if-no-files-found: error
+          retention-days: 14

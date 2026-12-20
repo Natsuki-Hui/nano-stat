@@ -1,5 +1,8 @@
 # NanoStat
 
+[![CI](https://github.com/Natsuki-Hui/nano-stat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Natsuki-Hui/nano-stat/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Natsuki-Hui/nano-stat)](https://github.com/Natsuki-Hui/nano-stat/releases/latest)
+
 **Windows 硬件监控工具。** 看电脑状态时打开总览；玩游戏时把 FPS、显卡温度等信息放在屏幕上，不必切出去查。
 
 > 当前正式版本：**NanoStat 1.5.0**（Rust + Slint 原生版，不需要 WebView2）。源码在 GitHub 仓库，Windows 安装包在 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 提供。
@@ -13,6 +16,7 @@
 - **需要管理员权限：** 程序使用管理员清单启动，安装和运行都可能出现 UAC 提示。
 - **CPU 温度需要 PawnIO：** 安装程序会检测 PawnIO，未安装时提示前往 [https://pawnio.eu/](https://pawnio.eu/) 安装；安装器不会自动下载或安装驱动。
 - **未签名提示：** 当前主程序和安装包没有代码签名，Windows SmartScreen 可能显示“未知发布者”；请核对 Release 页公布的 SHA-256 后选择“仍要运行”。
+- **winget：** 清单已提交到 [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075) 审核；合并后可使用 `winget install --id NanoStat.NanoStat -e` 安装。清单源文件见 [`packaging/winget/`](packaging/winget/README.md)。
 
 ## 界面预览
 
@@ -90,6 +94,21 @@ pwsh native-prototype/scripts/build-installer.ps1 `
 
 脚本会调用 `ISCC.exe` 编译 `native-prototype/installer/NanoStat.iss`，并输出安装包和 `.sha256` 校验文件；详细步骤见 [发布流程](<docs/RELEASE.md>)。
 
+### 自动构建与构建溯源
+
+仓库通过两条 GitHub Actions 工作流自动验证和构建：
+
+- [`CI`](.github/workflows/ci.yml)：在推送 `main`、Pull Request 和手动触发时运行类型检查、资源与许可清关检查、Bun 测试、Rust 测试，并构建 release EXE 作为工作流产物。
+- [`Source build and provenance`](.github/workflows/release.yml)：在 `v*` tag 或手动触发时从源码重建 EXE 与 .NET 10 `lhm-bridge`，组装 `NanoStat-<版本>-portable-win-x64.zip`（含许可清单与 x64 VC++ 运行库），并生成 Sigstore 构建溯源证明；带 tag 触发时会将该便携包附加到对应 GitHub Release。
+
+可用 GitHub CLI 校验下载的产物确实来自本仓库的 Actions 工作流：
+
+```powershell
+gh attestation verify .\NanoStat-1.5.0-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
+```
+
+正式安装包仍由本地许可清关流程产出（`build-installer.ps1` 会校验 EXE 的 SHA-256 与清关记录一致）；CI 生成的便携包是从源码重建的未签名版本，不作为正式安装载荷的替代品。`v1.5.0` tag 早于工作流上线，因此该版本的便携包可在 Actions 运行记录中下载，后续 tag 会自动附加到 Release。
+
 ## 运行时数据与设置
 
 - NanoStat 使用独立配置目录：`%LOCALAPPDATA%\NanoStatNativePrototype\`。它不会读取或覆盖旧版 NanoStat 的设置。
@@ -100,15 +119,18 @@ pwsh native-prototype/scripts/build-installer.ps1 `
 ## 项目结构
 
 ```text
+.github/workflows/      CI 与源码构建/构建溯源工作流
 native-prototype/       原生桌面应用的 Rust crate
   src/                  窗口逻辑、硬件接线、设置和 Win32 OSD
   ui/                   Slint 界面与图标
   assets/               程序图标和 Windows 资源
   scripts/              构建、打包和验证脚本
   installer/            Inno Setup 安装脚本
+  licenses/             发行载荷的第三方许可清单与清关记录
   notes/                开发笔记
   Cargo.toml            Rust 依赖与构建配置
 native/app/             复用的硬件采集源码及运行工具
+packaging/winget/       winget 清单与维护说明
 fonts/src/              字体源文件和对应许可
 Licenses/               项目许可文本
 docs/screenshots/       本 README 使用的界面截图

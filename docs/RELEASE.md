@@ -147,3 +147,24 @@ Release 说明中应写明：Windows 10/11 x64、需管理员权限、CPU 温度
 - 安装包和主程序均未签名；如需消除 SmartScreen 警告，需另行配置代码签名证书和时间戳服务。
 - 仓库历史文档与许可证据中保留了一些构建机的绝对路径（例如 `C:/Users/...`）；它们不是凭据，但公开仓库前应知悉。
 - 帧生成识别只依据 PresentMon 官方帧标签或已知配置/状态证据，不靠 FPS 倍数猜测；驱动级/外部帧生成（NVIDIA Smooth Motion、Lossless Scaling 等）尚未可靠接入。
+
+## 9. 自动构建、构建溯源与 winget
+
+仓库新增了两条 GitHub Actions 工作流和两个 CI 构建脚本：
+
+- `.github/workflows/ci.yml`：`main` 推送、Pull Request、`workflow_dispatch` 时运行 `bun run typecheck`、`bun run verify:assets`、`bun test tools/tests`、`cargo test --release --locked ... -- --test-threads=1` 和 release EXE 构建，并上传 EXE 工作流产物。
+- `.github/workflows/release.yml`：`v*` tag 或 `workflow_dispatch` 时构建 release EXE，使用 `native-prototype/scripts/build-bridge-ci.ps1` 从源码在线构建 .NET 10 `lhm-bridge`（使用 `tools/lib/net10-bridge.lock.json`，203 个文件），再用 `native-prototype/scripts/build-portable-ci.ps1` 组装便携 ZIP（884 个文件，含 674 个许可文件与 x64 `vcruntime140.dll`）并输出 `.sha256`，最后用 `actions/attest-build-provenance@v2` 为 EXE 和便携 ZIP 生成 Sigstore 构建溯源证明。
+
+边界说明：
+
+- 正式安装包仍必须走本地许可清关流程；`build-installer.ps1` 要求载荷 EXE 的 SHA-256 等于 `RELEASE-CLEARANCE.json` 中的清关哈希，CI 重建产物的哈希不同，**不得**绕过该门禁或把它冒充为已清关安装载荷。
+- 带 `v*` tag 触发时，工作流会在同名 Release 已存在的情况下把便携 ZIP 与 `.sha256` 附加到 Release；若 Release 尚未创建，则仅作为 Actions 工作流产物保留。
+- `v1.5.0` tag 早于工作流上线，该 tag 不会自动重跑新工作流；可在 `main` 上手动执行 `Source build and provenance` 的 `workflow_dispatch` 验证构建与溯源证明，其产物保留在 Actions 中。后续发版按“先提交并推送 tag，再运行工作流/由 tag 自动触发”即可自动附加便携包。
+
+校验工作流产物的构建溯源证明：
+
+```powershell
+gh attestation verify <下载的产物文件> --repo Natsuki-Hui/nano-stat
+```
+
+winget 清单保存在 `packaging/winget/NanoStat.NanoStat/<版本>/`，`1.5.0` 清单已通过 `winget validate` 并提交 PR [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075)。合并后用户可通过 `winget install --id NanoStat.NanoStat -e` 安装；后续版本更新步骤见 `packaging/winget/README.md`。首次贡献可能需要仓库持有人本人在 GitHub 上签署 Microsoft CLA。

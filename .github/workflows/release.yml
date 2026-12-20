@@ -1,0 +1,84 @@
+name: Source build and provenance
+
+# 正式安装包仍由本地许可清关流程产出（build-installer.ps1 绑定已清关 EXE 的 SHA-256）。
+# 本工作流从源码重建 EXE 与 lhm-bridge，组装便携 ZIP，并为产物生成 Sigstore 构建溯源证明。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  source-build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Enable Git long paths
+        run: git config --global core.longpaths true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native-prototype -> target
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build release executable
+        run: cargo build --release --locked --manifest-path native-prototype/Cargo.toml
+
+      - name: Build lhm-bridge from source
+        shell: pwsh
+        run: ./native-prototype/scripts/build-bridge-ci.ps1 -OutputDir native-prototype/.runtime/ci-bridge/publish
+
+      - name: Assemble portable package
+        id: portable
+        shell: pwsh
+        run: ./native-prototype/scripts/build-portable-ci.ps1 -ExePath native-prototype/target/release/nanostat-native-prototype.exe -BridgeDir native-prototype/.runtime/ci-bridge/publish -OutputDir native-prototype/.runtime/ci-dist
+
+      - name: Generate build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            native-prototype/target/release/nanostat-native-prototype.exe
+            ${{ steps.portable.outputs.zip }}
+
+      - name: Upload source-build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nanostat-source-build-${{ github.ref_name }}
+          path: |
+            ${{ steps.portable.outputs.zip }}
+            ${{ steps.portable.outputs.sha256_file }}
+            native-prototype/target/release/nanostat-native-prototype.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach portable package to existing GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "${{ steps.portable.outputs.zip }}" "${{ steps.portable.outputs.sha256_file }}" --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Release for $tag does not exist yet; portable package left as workflow artifact."
+          }
