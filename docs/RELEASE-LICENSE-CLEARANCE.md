@@ -1,6 +1,6 @@
-# 发行许可清关记录（R146，2026-12-20）
+# 发行许可清关记录（R148，2026-12-21）
 
-本记录对应 **NanoStat 1.5.0 r146**、`x86_64-pc-windows-msvc`，源码基线提交 `7c905fa`，以及重新收集许可后的 release 可执行文件（16,275,968 字节，SHA-256 `C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8`）。它取代 2026-12-18 的 R137 记录，作为当前发行包的清关依据。
+本记录对应 **NanoStat 1.5.0 r148**、`x86_64-pc-windows-msvc`，源码基线提交 `34493e9`（MITNC-1.0 切换），以及重建的 release 可执行文件（16,275,968 字节，SHA-256 `965647AFD4353C71A6F3BB34A94F4344493F904AED982F60E8D84E7BB45E5A12`）。R146 的 2026-12-20 记录与历史哈希保留在仓库和下方说明中用于审计追溯；当前发行包为 r148。
 
 项目所有者已在本会话中委托助手完成全部剩余发行许可工作，并于 2026-12-20 批准按建议完成发行收尾；以下决定按该委托登记，属于工程清关记录，**不是法律意见或独立律师意见**，也不豁免任何第三方许可条款。
 
@@ -27,7 +27,7 @@
 
 ## Microsoft VC++ 运行库
 
-安装包附带一份未修改的 `vcruntime140.dll`（x64，版本 `14.52.37029.0`，176,488 字节，SHA-256 `EB1EE979BF02324712346E5BDBFC59C785388BC50D18CC2688AAE4B0734915A0`），来源于构建机上已安装的 Microsoft Visual C++ 2022 Redistributable (x64)。该文件按 Microsoft Visual C++ Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MIT 范围；随包通知为 [licenses/MSVC-RUNTIME-NOTICE.txt](<../native-prototype/licenses/MSVC-RUNTIME-NOTICE.txt>)，并在机器记录中登记于 `msvc_runtime` 字段。
+安装包附带一份未修改的 `vcruntime140.dll`（x64，版本 `14.52.37029.0`，176,488 字节，SHA-256 `EB1EE979BF02324712346E5BDBFC59C785388BC50D18CC2688AAE4B0734915A0`），来源于构建机上已安装的 Microsoft Visual C++ 2022 Redistributable (x64)。该文件按 Microsoft Visual C++ Redistributable 许可条款分发，不属于 NanoStat 自有代码的 MITNC-1.0 范围；随包通知为 [licenses/MSVC-RUNTIME-NOTICE.txt](<../native-prototype/licenses/MSVC-RUNTIME-NOTICE.txt>)，并在机器记录中登记于 `msvc_runtime` 字段。
 
 ## 字体、图标与 Slint
 
@@ -40,4 +40,4 @@
 - 此记录关闭的是发行许可材料与选择缺口，不声称完成所有硬件传感器、ETW 或前台 GUI 实机验收；这些运行验收按项目原有流程单独记录。
 - 当前主程序与 Inno Setup 安装包均**未进行代码签名**；Windows SmartScreen 可能提示未知发布者。这不影响许可清关，但属于已知发布边界，应在下载页说明。
 - 历史 R137 记录及 2026-12-18 的原始选择/决定文件保留在仓库中用于审计追溯；当前放行以本记录和 `RELEASE-CLEARANCE.json` 为准。
-- **后续许可变更**：2026-12-20 项目所有者要求将 NanoStat 新增与重构的自有代码切换为 MIT + NO CLAUDE（MITNC-1.0）。已发布的 1.5.0 / R146 二进制与安装包仍适用发布时的 MIT 许可；仓库 `main` 与后续构建使用 MITNC-1.0，原上游 Evan Lau 的 MIT 正文继续保留在 `Licenses/NanoStat-MIT.txt` 与 `licenses/NanoStat-MIT.txt`。本次变更不改变本记录中的第三方依赖清关结论。
+- **后续许可变更**：2026-12-20 项目所有者要求将 NanoStat 新增与重构的自有代码切换为 MIT + NO CLAUDE（MITNC-1.0）；2026-12-21 又要求修复 winget 无人值守安装并重建 v1.5.0 安装包为 r148。当前 r148 安装包与 EXE 适用 MITNC-1.0，原上游 Evan Lau 的 MIT 正文继续保留在 `Licenses/NanoStat-MIT.txt` 与 `licenses/NanoStat-MIT.txt`。这些变更不改变本记录中的第三方依赖清关结论。

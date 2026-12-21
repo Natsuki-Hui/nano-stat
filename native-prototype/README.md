@@ -2,7 +2,7 @@
 
 **Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.0；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-20：当前 **1.5.0 r146** 软件渲染候选已完成源码回归、发行许可刷新与 Inno Setup 安装包（`build-installer.ps1`）。最终回归为 205 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
+> 2026-12-21：当前 **1.5.0 r148** 软件渲染构建已完成源码回归、发行许可刷新（MITNC-1.0 自有代码许可）、静默安装修复与 Inno Setup 安装包（`build-installer.ps1`）。最终回归为 205 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
 
 ## 当前实现与限制
 

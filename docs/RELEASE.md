@@ -31,7 +31,7 @@ bun run verify:assets
 
 ## 3. 安装载荷内容
 
-载荷目录（例如 `.runtime/release-r146/payload`）必须平铺放置以下内容：
+载荷目录（例如 `.runtime/release-r148/payload`）必须平铺放置以下内容：
 
 - `native-prototype/target/release/nanostat-native-prototype.exe`；
 - .NET 10 桥发布目录的全部 203 个文件（`lhm-bridge.exe`、`lhm-bridge.dll`、运行时 DLL、PDB 等）；
@@ -49,7 +49,7 @@ bun run verify:assets
 依赖或 Cargo 特性变化后，必须按当前构建重新收集许可并更新清关记录，不能沿用旧候选的摘要：
 
 ```powershell
-$env:EVID = 'native-prototype/.runtime/release-r146/evidence'
+$env:EVID = 'native-prototype/.runtime/release-r148/evidence'
 cargo build --release --locked --manifest-path native-prototype/Cargo.toml --message-format=json 1> "$env:EVID/cargo-build.jsonl" 2> "$env:EVID/cargo-build.stderr.log"
 cargo metadata --manifest-path native-prototype/Cargo.toml --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc 1> "$env:EVID/cargo-metadata.json" 2> "$env:EVID/cargo-metadata.stderr.log"
 ```
@@ -69,7 +69,7 @@ python -B native-prototype/scripts/build-third-party-licenses.py `
   --supplement native-prototype/licenses/review-inputs/RUST-REVIEW-NVML-RSPOLIB-<日期>.json `
   --supplement-root (Resolve-Path native-prototype/licenses).Path `
   --decisions native-prototype/licenses/review-inputs/OWNER-DECISIONS-<日期>.json `
-  --out native-prototype/.runtime/release-r146/license-bundle --write
+  --out native-prototype/.runtime/release-r148/license-bundle --write
 ```
 
 再对新 bundle 执行一次 `--check`，要求 exit 0。将 bundle 内容同步到 `native-prototype/licenses/rust/`，并用 `rust/` 路径前缀重新生成 `licenses/THIRD-PARTY-RUST.md`（把 `components/`、`supplemental/`、`SOURCES.json` 链接改为 `rust/...`）。最后更新 `licenses/RELEASE-CLEARANCE.json` 中 `rust` 的计数与摘要、`release_build.executable` 的大小和 SHA-256，以及 `docs/RELEASE-LICENSE-CLEARANCE.md` 与 `docs/RUST-LICENSE-BASELINE.md`。
@@ -84,7 +84,7 @@ python -B native-prototype/scripts/build-third-party-licenses.py `
 pwsh native-prototype/scripts/build-installer.ps1 `
   -PayloadDir <载荷目录> `
   -OutputDir native-prototype/dist `
-  -Revision r146 `
+  -Revision r148 `
   -OutputBaseName NanoStat-Setup-1.5.0
 ```
 
@@ -99,7 +99,7 @@ pwsh native-prototype/scripts/build-installer.ps1 `
 - 安装前停止 NanoStat 进程并调用旧卸载程序（静默）卸载旧原生版，失败则中止；
 - 不删除 `%LOCALAPPDATA%\NanoStatNativePrototype`，用户配置保留；
 - 需要管理员权限；
-- 不自动安装驱动；未检测到 PawnIO 时在结束时提示到 https://pawnio.eu/ 安装；
+- 不自动安装驱动；未检测到 PawnIO 时在交互式安装结束时提示到 https://pawnio.eu/ 安装，静默安装（如 winget 无人值守验证）跳过该消息框，避免阻塞。
 - 桌面和开始菜单各创建一个 `NanoStat.lnk`。
 
 ## 6. 本机安装验证（可选）

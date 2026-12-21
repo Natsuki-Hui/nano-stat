@@ -1,6 +1,6 @@
 # 原生迁移中的组件与许可记录
 
-> 2026-12-20：发行许可材料已按当前 1.5.0 r146 软件渲染构建重新清关，记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
+> 2026-12-21：发行许可材料已按当前 1.5.0 r148 构建重新清关（MITNC-1.0 自有代码许可 + 静默安装修复），记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
 
 已补齐的直接许可正文与来源哈希见 [licenses/SOURCES.json](<licenses/SOURCES.json>) 与 [Rust SOURCES.json](<licenses/rust/SOURCES.json>)。新桥源码、新字体、Rust 依赖、.NET 10 桥材料、Microsoft VC++ 运行库与图标来源均有可追溯基线和随包正文；运行验收与法律意见不由这些文件代替。
 

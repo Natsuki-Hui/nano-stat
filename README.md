@@ -90,7 +90,7 @@ native-prototype/target/release/nanostat-native-prototype.exe
 pwsh native-prototype/scripts/build-installer.ps1 `
   -PayloadDir <已装配的载荷目录> `
   -OutputDir native-prototype/dist `
-  -Revision r146
+  -Revision r148
 ```
 
 脚本会调用 `ISCC.exe` 编译 `native-prototype/installer/NanoStat.iss`，并输出安装包和 `.sha256` 校验文件；详细步骤见 [发布流程](<docs/RELEASE.md>)。

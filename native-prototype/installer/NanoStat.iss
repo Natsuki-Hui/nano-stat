@@ -8,7 +8,7 @@
   #define MyAppVersion "1.5.0"
 #endif
 #ifndef MyAppRevision
-  #define MyAppRevision "r146"
+  #define MyAppRevision "r148"
 #endif
 #ifndef MyAppExeName
   #define MyAppExeName "nanostat-native-prototype.exe"
@@ -120,7 +120,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
-    if not HasPawnIO() then
+    // 静默安装（winget / 无人值守）不得弹出阻塞式消息框。
+    if (not WizardSilent()) and (not HasPawnIO()) then
       MsgBox('未检测到 PawnIO 驱动。' + #13#10#13#10 +
         'NanoStat 需要安装 PawnIO 才能正常读取 CPU 温度和封装功耗。' + #13#10 +
         '请先安装 PawnIO（https://pawnio.eu/），安装完成后再启动 NanoStat。',

@@ -1,8 +1,8 @@
 {
   "schema": "nano-stat/release-license-clearance/v1",
-  "recorded_on": "2026-12-20",
-  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20",
-  "scope": "Release-license closure for NanoStat 1.5.0 r146 x86_64-pc-windows-msvc, source baseline commit 7c905fa and rebuilt release executable SHA-256 C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8",
+  "recorded_on": "2026-12-21",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild",
+  "scope": "Release-license closure for NanoStat 1.5.0 r148 x86_64-pc-windows-msvc, source baseline commit 34493e9 and rebuilt release executable SHA-256 965647AFD4353C71A6F3BB34A94F4344493F904AED982F60E8D84E7BB45E5A12",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
@@ -57,15 +57,15 @@
     "terms": "https://visualstudio.microsoft.com/license-terms/"
   },
   "release_build": {
-    "source_baseline": "7c905fa",
-    "revision": "r146",
+    "source_baseline": "34493e9",
+    "revision": "r148",
     "executable": {
       "path": "nanostat-native-prototype.exe",
       "bytes": 16275968,
-      "sha256": "C358B0F56E1F927130B8F8001E900E3A174857654CF97DEDA0E6703AA1FE7BA8"
+      "sha256": "965647AFD4353C71A6F3BB34A94F4344493F904AED982F60E8D84E7BB45E5A12"
     },
     "cargo_lock_sha256": "4AC48EF1F94F6F16B2E29D0016F80952A57CE565C57602FBC587F0F7CC227FDB",
-    "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload."
+    "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload. Silent installs skip the PawnIO message box so winget unattended validation completes."
   },
   "legacy_artifacts": {
     "native/app/lhm-bridge.exe": "Historical local artifact, not included in the installer payload; the shipped bridge is built from the current .NET 10 bridge source tree with its notices."
