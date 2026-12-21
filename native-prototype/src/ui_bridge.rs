@@ -387,11 +387,11 @@ pub fn overview(ui: &MainWindow, v: &HardwareOverview) {
 
 /// 把一次实时样本写进界面（数值、颜色、曲线）。
 ///
-/// 参数：`ui` 为主窗口，`v` 为实时样本，`history` 为 CPU/GPU/内存三条历史曲线，
+/// 参数：`ui` 为主窗口，`v` 为实时样本，`history` 为 CPU/GPU 两条历史曲线，
 /// `gpu_available` 表示当前是否有可用独显。
 /// 副作用：更新大量全局属性并重绘曲线；会清掉“样本过期”提示。
 /// 注意：缺测项一律保持 `"--"`，不得用 0 顶替。
-pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 3], gpu_available: bool) {
+pub fn readings(ui: &MainWindow, v: &RealtimeStats, history: [Vec<f32>; 2], gpu_available: bool) {
     let d = ui.global::<AppData>();
     // 帧采集的问题直接给具体原因；原来那行"模式 · 归因 · 采集器状态"的概括已移除。
     ui.global::<MonitorData>()

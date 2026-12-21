@@ -163,20 +163,11 @@ fn pdh_cpu_frequency(base: u64) -> Option<u64> {
     Some((base as f64 * perf_pct / 100.0) as u64)
 }
 
-/// 获取 CPU 温度
-/// 
-/// 优先级：
-/// 1. LHM (LibreHardwareMonitor) —— 需安装 PawnIO 驱动，最准确（含台式机 MSR）
-/// 2. WMI (MSAcpi_ThermalZoneTemperature) —— 无驱动依赖，部分笔记本/主板可读
-/// 3. None —— 均不可用时返回空（UI 显示 N/A）
-pub fn get_cpu_temperature(_sys: &System) -> Option<f32> {
-    // 1. 优先 LHM（驱动已安装时数据最可靠）
-    if let Some(temp) = lhm::get_cpu_temp() {
-        return Some(temp);
-    }
-    
-    // 2. WMI 兜底（带缓存）
-    get_wmi_temperature()
+/// 用已读取的 LHM 温度完成同一次采样，缺失时回退到带缓存的 WMI 温度。
+///
+/// 优先级：LHM（PawnIO 最准确）→ WMI（无驱动依赖）→ 空值（UI 显示 N/A）。
+pub(super) fn get_cpu_temperature_with(lhm_temp: Option<f32>) -> Option<f32> {
+    lhm_temp.or_else(get_wmi_temperature)
 }
 
 /// WMI 温度采集（带缓存：成功 5 秒、失败 60 秒，避免频繁触发慢查询）

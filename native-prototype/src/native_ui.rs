@@ -151,45 +151,55 @@ pub fn system_ui_font_family() -> String {
     }
     String::from_utf16_lossy(&face)
 }
-/// Usable area `(x, y, width, height)` of the primary monitor, excluding the taskbar.
-///
-/// The main window sizes itself against this so it never opens larger than the
-/// screen, even on a 1366×768 laptop with taskbar and title bar accounted for.
-pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
+/// 枚举主显示器并返回选中矩形；`work_area` 为真时扣除任务栏。
+fn primary_bounds(work_area: bool) -> Option<(i32, i32, i32, i32)> {
     use windows::Win32::Foundation::{BOOL, FALSE, LPARAM, RECT, TRUE};
     use windows::Win32::Graphics::Gdi::{
         EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
     };
     use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
+    struct Query {
+        work_area: bool,
+        found: Option<(i32, i32, i32, i32)>,
+    }
     unsafe extern "system" fn callback(
         monitor: HMONITOR,
         _dc: HDC,
         _rect: *mut RECT,
         data: LPARAM,
     ) -> BOOL {
-        let out = &mut *(data.0 as *mut Option<(i32, i32, i32, i32)>);
+        let query = &mut *(data.0 as *mut Query);
         let mut info = MONITORINFO {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
-        if GetMonitorInfoW(monitor, &mut info).as_bool() && info.dwFlags & MONITORINFOF_PRIMARY != 0
+        if GetMonitorInfoW(monitor, &mut info).as_bool()
+            && info.dwFlags & MONITORINFOF_PRIMARY != 0
         {
-            let r = info.rcWork;
-            *out = Some((r.left, r.top, r.right - r.left, r.bottom - r.top));
-            return FALSE;
+            let r = if query.work_area { info.rcWork } else { info.rcMonitor };
+            query.found = Some((r.left, r.top, r.right - r.left, r.bottom - r.top));
+            return FALSE; // Stop enumerating: the primary monitor is found.
         }
         TRUE
     }
-    let mut found: Option<(i32, i32, i32, i32)> = None;
+    let mut query = Query { work_area, found: None };
     unsafe {
         let _ = EnumDisplayMonitors(
             None,
             None,
             Some(callback),
-            LPARAM((&mut found as *mut Option<(i32, i32, i32, i32)>) as isize),
+            LPARAM((&mut query as *mut Query) as isize),
         );
     }
-    found
+    query.found
+}
+
+/// Usable area `(x, y, width, height)` of the primary monitor, excluding the taskbar.
+///
+/// The main window sizes itself against this so it never opens larger than the
+/// screen, even on a 1366×768 laptop with taskbar and title bar accounted for.
+pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
+    primary_bounds(true)
 }
 
 /// Physical bounds `(x, y, width, height)` of the primary monitor.
@@ -198,40 +208,7 @@ pub fn primary_work_area() -> Option<(i32, i32, i32, i32)> {
 /// window is centred in `primary_work_area()` so left/right and top/bottom
 /// margins are symmetrical and the taskbar is never covered.
 pub fn primary_monitor_rect() -> Option<(i32, i32, i32, i32)> {
-    use windows::Win32::Foundation::{BOOL, FALSE, LPARAM, RECT, TRUE};
-    use windows::Win32::Graphics::Gdi::{
-        EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
-    };
-    use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
-    unsafe extern "system" fn callback(
-        monitor: HMONITOR,
-        _dc: HDC,
-        _rect: *mut RECT,
-        data: LPARAM,
-    ) -> BOOL {
-        let out = &mut *(data.0 as *mut Option<(i32, i32, i32, i32)>);
-        let mut info = MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        if GetMonitorInfoW(monitor, &mut info).as_bool() && info.dwFlags & MONITORINFOF_PRIMARY != 0
-        {
-            let r = info.rcMonitor;
-            *out = Some((r.left, r.top, r.right - r.left, r.bottom - r.top));
-            return FALSE; // Stop enumerating: the primary monitor is found.
-        }
-        TRUE
-    }
-    let mut found: Option<(i32, i32, i32, i32)> = None;
-    unsafe {
-        let _ = EnumDisplayMonitors(
-            None,
-            None,
-            Some(callback),
-            LPARAM((&mut found as *mut Option<(i32, i32, i32, i32)>) as isize),
-        );
-    }
-    found
+    primary_bounds(false)
 }
 
 /// 把文本写入 Windows 剪贴板（UTF-16）。

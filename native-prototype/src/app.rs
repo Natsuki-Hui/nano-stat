@@ -167,15 +167,18 @@ fn plan_sample_tick(
         config: impl FnOnce(Option<&RealtimeStats>) -> osd::OverlayConfig,
         clear_osd: impl FnOnce(osd::OverlayConfig),
     ) -> (Option<RealtimeStats>, Option<String>) {
-        let snapshot = latest
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
-        let fresh = snapshot.as_ref().map(|stats| {
-            presentation::snapshot_is_fresh(stats, settings.refresh_interval, now_ms)
-        });
-        let message = stale_message(fresh, failure).map(str::to_owned);
-        if message.is_some() && osd_visible() {
+        let osd_visible = osd_visible();
+        let (snapshot, message) = {
+            let guard = latest.lock().unwrap_or_else(|p| p.into_inner());
+            let fresh = guard.as_ref().map(|stats| {
+                presentation::snapshot_is_fresh(stats, settings.refresh_interval, now_ms)
+            });
+            let message = stale_message(fresh, failure).map(str::to_owned);
+            // 仅硬件页或实际要清理可见 OSD 时才复制快照；隐藏后台暂停采样时零克隆。
+            let keep = monitor_page || (message.is_some() && osd_visible);
+            (keep.then(|| guard.clone()).flatten(), message)
+        };
+        if message.is_some() && osd_visible {
             clear_osd(config(snapshot.as_ref()));
         }
         let stats = if monitor_page { snapshot } else { None };
@@ -723,7 +726,10 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let reload = refresh.clone();
     let sender = editor.sender.clone();
     let runtime_osd = force_osd.clone();
+    let runtime_ui = force_osd.clone();
     let failure_worker = sampler_failure.clone();
+    let sampling_demand = Arc::new(AtomicBool::new(true));
+    let demand_worker = sampling_demand.clone();
     let worker = std::thread::Builder::new().name("native-hardware-sampler".into()).spawn(move || -> Result<(), String> {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), String> {
             let info = collector::start(&resources, game_capture);
@@ -732,9 +738,16 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             let mut gpu_available = overview.gpu.is_some();
             *info_cache.lock().unwrap_or_else(|p| p.into_inner()) = Some(overview.clone());
             weak.upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview)).map_err(|e| e.to_string())?;
-            let mut history: [VecDeque<f32>; 3] = std::array::from_fn(|_| VecDeque::new());
+            let mut history: [VecDeque<f32>; 2] = std::array::from_fn(|_| VecDeque::new());
             loop {
                 if *signal_worker.0.lock().unwrap_or_else(|p| p.into_inner()) { break; }
+                // 主窗口隐藏且 OSD 关闭时没有消费者：暂停硬件轮询，显示窗口/打开 OSD 时由 UI 立即唤醒。
+                if !demand_worker.load(Ordering::Acquire) {
+                    let guard = signal_worker.0.lock().unwrap_or_else(|p| p.into_inner());
+                    if *guard { break; }
+                    let _ = signal_worker.1.wait_timeout(guard, Duration::from_secs(5)).unwrap_or_else(|p| p.into_inner());
+                    continue;
+                }
                 if reload.swap(false, Ordering::AcqRel) {
                     let overview = hardware::get_hardware_overview();
                     gpu_available = overview.gpu.is_some();
@@ -760,7 +773,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                 if let Err(e) = update {
                     let _ = weak.upgrade_in_event_loop(move |ui| ui.global::<MonitorData>().set_save_error(format!("窗口更新失败：{e}").into()));
                 }
-                for (h, v) in history.iter_mut().zip([stats.cpu_usage, stats.gpu_usage, stats.memory_usage]) {
+                for (h, v) in history.iter_mut().zip([stats.cpu_usage, stats.gpu_usage]) {
                     if v.is_finite() && (0.0..=100.0).contains(&v) {
                         if h.len() >= 60 { h.pop_front(); }
                         h.push_back(v);
@@ -806,6 +819,8 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let osd_owner = overlay.clone();
     let editing = editor.clone();
     let failure_ui = sampler_failure.clone();
+    let demand_ui = sampling_demand.clone();
+    let last_demand = Cell::new(true);
     let date_minute = Cell::new(i64::MIN);
     let theme_ticks = Cell::new(0u8);
     let last_preview_ts = Cell::new(i64::MIN);
@@ -818,6 +833,20 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             if let Some(ui) = weak.upgrade() {
                 let visible = ui.window().is_visible() && !ui.window().is_minimized();
                 let page = ui.get_page();
+                let demand_now = visible
+                    || runtime_ui.load(Ordering::Acquire)
+                    || editing
+                        .active
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .enabled;
+                if last_demand.get() != demand_now {
+                    last_demand.set(demand_now);
+                    demand_ui.store(demand_now, Ordering::Release);
+                    if demand_now {
+                        editing.wake.1.notify_all();
+                    }
+                }
                 if visible {
                     let maximized = ui.window().is_maximized();
                     if ui.get_window_maximized() != maximized {
@@ -842,7 +871,6 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     }
                 }
                 let monitor_page = visible && page == 1;
-                let current = monitor_page.then(|| editing.draft.borrow().clone());
                 let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
                 let (stats, message) = publish_settings(&editing.active, None, |settings| {
                     plan_sample_tick(
@@ -866,14 +894,15 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                         ui_bridge::clear_stale(&ui, &message);
                         ui.global::<AppData>().set_loading(false);
                     }
-                    if let Some(current) = current.as_ref() {
+                    if monitor_page {
                         // 预览模型每次重建都会触发 Slint 重新排版；只在进入监控页
                         // 或样本时间戳变化时同步（用户改设置时由 edit.sync 立即刷新）。
                         let ts = stats.as_ref().map(|s| s.timestamp).unwrap_or(i64::MIN);
                         if !was_monitor_visible.get() || ts != last_preview_ts.get() {
                             was_monitor_visible.set(true);
                             last_preview_ts.set(ts);
-                            ui_bridge::sync_preview(&ui, current, stats.as_ref());
+                            let current = editing.draft.borrow().clone();
+                            ui_bridge::sync_preview(&ui, &current, stats.as_ref());
                         }
                     } else {
                         was_monitor_visible.set(false);
@@ -1222,6 +1251,26 @@ mod tests {
                 true
             )
         );
+    }
+
+    /// 隐藏且无可见 OSD 时，过期样本不应触发配置回调和整份快照复制。
+    #[test]
+    fn hidden_stale_tick_skips_config_when_osd_not_visible() {
+        let latest = Arc::new(Mutex::new(Some(presentation::fixture_stats())));
+        latest.lock().unwrap().as_mut().unwrap().timestamp = 1_000;
+        let settings = configuration(true);
+        let (stats, message) = plan_sample_tick(
+            &latest,
+            &settings,
+            None,
+            10_000,
+            false,
+            || false,
+            |_| panic!("hidden OSD must not request config"),
+            |_| panic!("hidden OSD must not be cleared"),
+        );
+        assert!(stats.is_none());
+        assert_eq!(message.as_deref(), Some("样本过期，等待采集恢复"));
     }
 
     #[test]

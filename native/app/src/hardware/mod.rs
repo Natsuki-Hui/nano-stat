@@ -90,22 +90,23 @@ pub fn get_realtime_stats() -> RealtimeStats {
         None
     };
     lhm::ensure_alive();
+    let lhm = lhm::telemetry();
     let gpu_realtime = gpu::get_realtime();
-    let gpu_temp = lhm::get_gpu_temp().or(gpu_realtime.temperature);
+    let gpu_temp = lhm.gpu_temp.or(gpu_realtime.temperature);
     let disk_rates = disk::get_disk_rates();
     let memory_info = memory::get_memory_info(&sys);
     let fps_raw = raw_snapshot.and_then(|raw| raw.0);
     let fps_display = if is_game_active { displayed.fps } else { None };
     let mut stats = RealtimeStats {
         cpu_usage: cpu::get_cpu_usage(&sys),
-        cpu_temp: cpu::get_cpu_temperature(&sys),
+        cpu_temp: cpu::get_cpu_temperature_with(lhm.cpu_temp),
         cpu_frequency: cpu::get_cpu_frequency(&sys),
-        cpu_power: lhm::get_cpu_power(),
+        cpu_power: lhm.cpu_power,
         gpu_usage: gpu_realtime.usage,
         gpu_temp,
         gpu_clock: gpu_realtime.core_clock,
         gpu_power: gpu_realtime.power_usage,
-        igpu_power: lhm::get_igpu_power(),
+        igpu_power: lhm.igpu_power,
         vram_used: gpu_realtime.vram_used,
         vram_total: gpu_realtime.vram_total,
         memory_usage: memory::get_memory_usage(&sys),

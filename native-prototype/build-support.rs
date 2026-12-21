@@ -1188,7 +1188,7 @@ mod tests {
         let sensor_contract = original_lhm.split_once("struct TempSnapshot {").unwrap().1
             .split_once("/// LHM 桥接状态").unwrap().0;
         assert!(lhm.contains(sensor_contract));
-        let unchanged_sensors = original_lhm.split_once("pub fn get_gpu_temp()").unwrap().1;
+        let unchanged_sensors = original_lhm.split_once("pub fn get_cpu_temp()").unwrap().1;
         assert!(lhm.contains(unchanged_sensors));
         let pm = fixture.generated("presentmon_native.rs");
         assert!(!pm.contains("pub fn configure(app:"));

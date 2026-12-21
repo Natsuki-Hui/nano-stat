@@ -405,26 +405,30 @@ fn spawn_bridge(path: PathBuf) {
     }
 }
 
+/// 一次加锁读取的完整 LHM 遥测快照；同一次硬件采样只取一次。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LhmTelemetry {
+    pub cpu_temp: Option<f32>,
+    pub gpu_temp: Option<f32>,
+    pub cpu_power: Option<f32>,
+    pub igpu_power: Option<f32>,
+}
+
+/// 原子读取全部 LHM 指标；超过 3 秒或桥未运行时整组为空。
+pub fn telemetry() -> LhmTelemetry {
+    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
+    let Some(snapshot) = fresh_snapshot(&state, Instant::now()) else {
+        return LhmTelemetry::default();
+    };
+    LhmTelemetry {
+        cpu_temp: snapshot.cpu_temp,
+        gpu_temp: snapshot.gpu_temp,
+        cpu_power: snapshot.cpu_power,
+        igpu_power: snapshot.igpu_power,
+    }
+}
+
 /// 获取 CPU 温度（来自 LHM），数据超过 3 秒视为过期返回 None
 pub fn get_cpu_temp() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
-    fresh_snapshot(&state, Instant::now())?.cpu_temp
-}
-
-/// 获取 GPU 温度（来自 LHM，NVML 不可用时的补充数据源）
-pub fn get_gpu_temp() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
-    fresh_snapshot(&state, Instant::now())?.gpu_temp
-}
-
-/// 获取 CPU 封装功耗（W，来自 LHM Package Power 传感器）
-pub fn get_cpu_power() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
-    fresh_snapshot(&state, Instant::now())?.cpu_power
-}
-
-/// 获取集显 Graphics 域功耗；只消费同名传感器，不借用独显或 CPU 总功耗。
-pub fn get_igpu_power() -> Option<f32> {
-    let state = LHM_STATE.lock().unwrap_or_else(|p| p.into_inner());
-    fresh_snapshot(&state, Instant::now())?.igpu_power
+    telemetry().cpu_temp
 }

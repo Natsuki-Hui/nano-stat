@@ -17,7 +17,7 @@
 - **需要管理员权限：** 程序使用管理员清单启动，安装和运行都可能出现 UAC 提示。
 - **CPU 温度需要 PawnIO：** 安装程序会检测 PawnIO，未安装时提示前往 [https://pawnio.eu/](https://pawnio.eu/) 安装；安装器不会自动下载或安装驱动。
 - **未签名提示：** 当前主程序和安装包没有代码签名，Windows SmartScreen 可能显示“未知发布者”；请核对 Release 页公布的 SHA-256 后选择“仍要运行”。
-- **winget：** 清单已提交到 [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075) 审核；合并后可使用 `winget install --id NanoStat.NanoStat -e` 安装。清单源文件见 [`packaging/winget/`](packaging/winget/README.md)。
+- **winget：** 清单源文件见 [`packaging/winget/`](packaging/winget/README.md)；此前提交的 [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075) 已关闭且未合并，目前未收录到 winget 公共源，请通过上面的 GitHub Releases 安装。
 
 ## 界面预览
 
