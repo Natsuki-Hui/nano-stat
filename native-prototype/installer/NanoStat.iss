@@ -5,10 +5,10 @@
   #define MyAppName "NanoStat"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "1.5.0"
+  #define MyAppVersion "1.5.1"
 #endif
 #ifndef MyAppRevision
-  #define MyAppRevision "r148"
+  #define MyAppRevision "r149"
 #endif
 #ifndef MyAppExeName
   #define MyAppExeName "nanostat-native-prototype.exe"
@@ -50,7 +50,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-VersionInfoVersion=1.5.0.0
+VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductName=NanoStat
 VersionInfoDescription=NanoStat Setup
 VersionInfoProductTextVersion={#MyAppVersion}-{#MyAppRevision}
