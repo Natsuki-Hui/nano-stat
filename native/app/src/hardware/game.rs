@@ -6,7 +6,7 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
+    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
     IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
 };
 
@@ -15,12 +15,14 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "explorer",
     "chrome",
     "msedge",
+    "electron",
     "firefox",
     "opera",
     "brave",
     "vivaldi",
     "iexplore",
     "safari",
+    "thunderbird",
     "code",
     "devenv",
     "idea",
@@ -30,6 +32,8 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "atom",
     "notepad",
     "notepad++",
+    "notepad3",
+    "wordpad",
     "powershell",
     "pwsh",
     "cmd",
@@ -40,9 +44,17 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "bash",
     "sh",
     "discord",
+    "discordcanary",
+    "doubao",
+    "doubaoapp",
+    "bytedance",
     "qq",
+    "qqnt",
+    "tim",
     "wechat",
     "weixin",
+    "wecom",
+    "wxwork",
     "telegram",
     "slack",
     "dingtalk",
@@ -50,22 +62,46 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "lark",
     "zoom",
     "teams",
+    "ms-teams",
     "skype",
+    "wemeetapp",
+    "tencentmeeting",
     "spotify",
+    "qqmusic",
+    "cloudmusic",
+    "netease",
+    "kugou",
+    "kuwo",
+    "bilibili",
+    "douyin",
+    "kuaishou",
+    "iqiyi",
+    "youku",
     "steam",
     "wegame",
     "gamepp",
     "gamepplite",
+    "overwolf",
+    "curseforge",
     "deepseek harness",
     "deepseek",
     "harness",
     "dsh",
     "agent",
+    "githubdesktop",
     "python",
     "pythonw",
     "node",
     "magpie",
     "fairy",
+    "clash",
+    "clash-verge",
+    "verge-mihomo",
+    "mihomo",
+    "v2rayn",
+    "v2ray",
+    "sing-box",
+    "nekoray",
     "taskmgr",
     "regedit",
     "mmc",
@@ -76,6 +112,85 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "shellexperiencehost",
     "searchhost",
     "startmenuexperiencehost",
+    "wps",
+    "wpspdf",
+    "winword",
+    "excel",
+    "powerpnt",
+    "outlook",
+    "onenote",
+    "msaccess",
+    "visio",
+    "obs64",
+    "obs32",
+    "streamlabs",
+    "vlc",
+    "potplayer",
+    "potplayermini64",
+    "mpv",
+    "foobar2000",
+    "aimp",
+    "blender",
+    "unity",
+    "unrealeditor",
+    "3dsmax",
+    "maya",
+    "houdini",
+    "cinema 4d",
+    "c4d",
+    "substance_painter",
+    "krita",
+    "gimp",
+    "photoshop",
+    "illustrator",
+    "premiere",
+    "afterfx",
+    "resolve",
+    "davinci",
+    "fusion",
+    "wallpaper64",
+    "wallpaper32",
+    "lively",
+    "translucenttb",
+    "everything",
+    "quicker",
+    "utools",
+    "snipaste",
+    "sharex",
+    "bandizip",
+    "7zfm",
+    "winrar",
+    "honeyview",
+    "obsidian",
+    "notion",
+    "typora",
+    "sumatrapdf",
+    "acrobat",
+    "acrord32",
+    "mspaint",
+    "photos",
+    "calculator",
+    "calc",
+    "vmware",
+    "virtualbox",
+    "vbox",
+];
+
+/// 常见桌面应用框架的窗口类名；命中后即使进程名未知也不按游戏贴靠。
+const NON_GAME_WINDOW_CLASSES: &[&str] = &[
+    "cabinetwclass",
+    "applicationframewindow",
+    "windows.ui.core.corewindow",
+    "shell_traywnd",
+    "progman",
+    "workerw",
+    "mozillawindowclass",
+    "sunawtframe",
+    "sunawtdialog",
+    "potplayer",
+    "potplayermini64",
+    "vlc",
+    "notepad",
 ];
 
 /// 同一前台窗口的身份及游戏判定。
@@ -163,6 +278,22 @@ fn is_non_game_name(stem: &str) -> bool {
     })
 }
 
+/// 常见桌面应用/浏览器/编辑器框架的窗口类名：不把它们的合成器 D3D 活动当成游戏。
+fn is_non_game_window_class(class_name: &str) -> bool {
+    let lower = class_name.to_ascii_lowercase();
+    NON_GAME_WINDOW_CLASSES.iter().any(|known| lower == *known)
+        || lower.starts_with("chrome_widgetwin_")
+        || lower.starts_with("hwndwrapper[")
+        || lower.starts_with("windowsforms10.")
+        || (lower.starts_with("qt") && (lower.contains("qwindow") || lower.contains("qwidget")))
+}
+
+unsafe fn window_class_name(hwnd: HWND) -> Option<String> {
+    let mut buf = [0u16; 256];
+    let len = GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+    (len > 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
+}
+
 /// 只读取一次前台 HWND；基于同一个 PID、可见性与窗口矩形判断覆盖率。
 pub fn foreground_snapshot() -> ForegroundSnapshot {
     unsafe {
@@ -222,6 +353,9 @@ fn classify_window_size(
 
 fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
     unsafe {
+        if window_class_name(hwnd).is_some_and(|class| is_non_game_window_class(&class)) {
+            return (false, false);
+        }
         match process_name(pid) {
             Some(name) if !is_non_game_name(&name) => {}
             _ => return (false, false),
@@ -270,6 +404,11 @@ mod tests {
             "windowsterminal",
             "GamePPLite",
             "chrome-1234",
+            "doubao",
+            "Doubao.exe",
+            "blender",
+            "potplayermini64",
+            "wps-123",
         ] {
             assert!(is_non_game_name(name));
         }
@@ -277,6 +416,36 @@ mod tests {
             assert!(!is_non_game_name(name));
         }
     }
+    /// 桌面应用常见窗口类是否被排除：浏览器/Electron、WPF、WinForms、Qt、UWP 等。
+    #[test]
+    fn non_game_window_class_filter() {
+        for class in [
+            "Chrome_WidgetWin_1",
+            "Chrome_WidgetWin_0",
+            "CabinetWClass",
+            "ApplicationFrameWindow",
+            "Windows.UI.Core.CoreWindow",
+            "HwndWrapper[Doubao.exe;;1234]",
+            "WindowsForms10.Window.8.app.0.123",
+            "Qt5QWindowIcon",
+            "Qt6QWindowToolSaveBits",
+            "SunAwtFrame",
+            "PotPlayer",
+        ] {
+            assert!(is_non_game_window_class(class), "{class} should be excluded");
+        }
+        for class in [
+            "UnityWndClass",
+            "UnrealWindow",
+            "SDL_app",
+            "GLFW30",
+            "Valve001",
+            "GameWindow",
+        ] {
+            assert!(!is_non_game_window_class(class), "{class} should remain a game candidate");
+        }
+    }
+
     /// 渲染模式不消失的覆盖率语义：分母与窗口矩形同源（同为 DPI 逻辑坐标）。
     /// 125% 缩放下全屏独占游戏窗口矩形为逻辑值（1536×864 对逻辑桌面 1536×864），
     /// 应判定为覆盖全屏（旧实现拿物理 1920×1080 作分母得 0.80 误判为非全屏，
