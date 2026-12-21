@@ -13,7 +13,7 @@ winget install --id NanoStat.NanoStat -e
 ```text
 packaging/winget/NanoStat.NanoStat/1.5.0/
   NanoStat.NanoStat.yaml                 版本清单（ManifestVersion 1.28.0）
-  NanoStat.NanoStat.installer.yaml       安装器：Inno Setup / user scope / x64 / 管理员提权 / 静默参数
+  NanoStat.NanoStat.installer.yaml       安装器：Inno Setup / machine scope / x64 / 管理员提权 / 静默参数
   NanoStat.NanoStat.locale.en-US.yaml    英文默认区域信息、描述与标签
 ```
 
@@ -21,7 +21,7 @@ packaging/winget/NanoStat.NanoStat/1.5.0/
 
 - URL：`https://github.com/Natsuki-Hui/nano-stat/releases/download/v1.5.0/NanoStat-Setup-1.5.0.exe`
 - SHA-256：`C660F4992F9EC8103763BB6150879926D3C5DA830F99ADD725748680CA9B9C0B`
-- 安装目录：`%LOCALAPPDATA%\NanoStatNative`（`Scope: user`；因 Inno Setup `PrivilegesRequired=admin` 仍声明 `ElevationRequirement: elevationRequired`）
+- 安装目录：`%LOCALAPPDATA%\NanoStatNative`（`Scope: machine`；卸载信息实际写入 HKLM，与 Inno Setup `PrivilegesRequired=admin` 及清单中的 `ElevationRequirement: elevationRequired` 一致）
 
 清单声明的 Inno Setup `ProductCode` 来自 `native-prototype/installer/NanoStat.iss` 的 AppId：`{1A09431A-66FA-47FD-800B-B9639FE441A1}_is1`，与安装后的卸载注册表项一致，便于 winget 正确识别已安装版本。
 
@@ -46,4 +46,4 @@ winget validate --manifest packaging\winget\NanoStat.NanoStat\1.5.0 --disable-in
 
 注意：首次向 `microsoft/winget-pkgs` 提交 PR 时，Microsoft CLA 机器人可能要求 GitHub 账号 `Natsuki-Hui` 的持有人本人签署 CLA；这是 GitHub 账号侧的确认，无法由 CI 或脚本代替签署。
 
-当前 `1.5.0` 安装包已重建为 r148：`License: MITNC-1.0`、版权行同时注明 Hui 与原上游 Evan Lau，并指向 `main` 的 `LICENSE`；安装包内置同一份 MITNC-1.0 与上游 MIT 许可文本。
+当前 `1.5.0` 安装包已重建为 r148：`License: LicenseRef-MITNC-1.0`、版权行同时注明 Hui 与原上游 Evan Lau，并指向 `main` 的 `LICENSE`；安装包内置同一份 MITNC-1.0 与上游 MIT 许可文本。

@@ -8,7 +8,7 @@ PublisherUrl: https://github.com/Natsuki-Hui/nano-stat
 PublisherSupportUrl: https://github.com/Natsuki-Hui/nano-stat/issues
 PackageName: NanoStat
 PackageUrl: https://github.com/Natsuki-Hui/nano-stat
-License: MITNC-1.0
+License: LicenseRef-MITNC-1.0
 LicenseUrl: https://github.com/Natsuki-Hui/nano-stat/blob/main/LICENSE
 Copyright: Copyright (c) 2026 Hui; upstream portions Copyright (c) 2026 Evan Lau
 CopyrightUrl: https://github.com/Natsuki-Hui/nano-stat/blob/main/LICENSE

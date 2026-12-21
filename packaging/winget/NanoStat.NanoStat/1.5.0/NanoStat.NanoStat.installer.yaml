@@ -4,7 +4,7 @@ PackageIdentifier: NanoStat.NanoStat
 PackageVersion: 1.5.0
 InstallerLocale: en-US
 InstallerType: inno
-Scope: user
+Scope: machine
 InstallModes:
 - interactive
 - silent
@@ -12,7 +12,6 @@ InstallModes:
 InstallerSwitches:
   Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
   SilentWithProgress: /SILENT /SUPPRESSMSGBOXES /NORESTART
-  Custom: /NORESTART
 UpgradeBehavior: install
 ElevationRequirement: elevationRequired
 ReleaseDate: 2026-12-21
