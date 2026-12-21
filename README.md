@@ -137,7 +137,7 @@ NanoStat 新增与重构的自有代码采用 **MIT + NO CLAUDE（MITNC-1.0，SP
 
 该许可允许非 Anthropic 主体使用、修改、分发和销售本项目，但明确排除 **Anthropic, PBC** 及其关联方、代表其行事的人员、爬虫、训练 / 评估管线、产品和内部研究模型。它是 **source-available（源代码可用）** 许可，不是 OSI 开源许可。
 
-原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.0` 的 r148 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；早期 r146 构建的 MIT 许可版本仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
+原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.1` 的 r149 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；早期 `v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 相关文档
 
