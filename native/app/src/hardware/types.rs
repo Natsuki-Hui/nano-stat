@@ -255,8 +255,8 @@ pub struct MonitorSettings {
     pub style_version: u32,
 }
 
-/// 当前视觉规格版本：纯黑 30% 背景、14px 常规字重、默认 CPU/GPU 排序。
-pub const STYLE_VERSION: u32 = 4;
+/// 当前视觉规格版本：纯黑 70% 背景、13px 常规字重、字段间距 5px、默认 CPU/GPU 排序。
+pub const STYLE_VERSION: u32 = 5;
 
 impl MonitorSettings {
     /// 老配置只有一次机会对齐官方默认样式；之后用户手改的值必须原地保留。
@@ -264,10 +264,10 @@ impl MonitorSettings {
         if self.style_version >= STYLE_VERSION {
             return false;
         }
-        self.opacity = 30;
-        self.font_size = 14;
-        self.item_gap = 10;
-        // 默认顺序即“温度 → 频率 → 占用 → 功耗”，清空自定义顺序才回到它。
+        self.opacity = 70;
+        self.font_size = 13;
+        self.item_gap = 5;
+        // 默认顺序即“CPU → GPU → 内存 → 显存”，清空自定义顺序才回到它。
         self.item_order.clear();
         self.style_version = STYLE_VERSION;
         true
@@ -370,25 +370,24 @@ fn default_true() -> bool {
     true
 }
 
-/// serde 默认值辅助：字段间距缺省 10px（与游戏加加默认布局一致）
+/// serde 默认值辅助：字段间距缺省 5px（与默认布局一致）
 fn default_item_gap() -> u8 {
-    10
+    5
 }
 
 impl Default for DisplayItems {
     fn default() -> Self {
         DisplayItems {
             cpu: true,
-            cpu_temp: false,
+            cpu_temp: true,
             cpu_power: true,
             gpu: true,
             gpu_temp: true,
-            memory: true,
+            memory: false,
             memory_cap: true,
-            network: true,
-            fps: false,
-            // 游戏加加核心指标默认开启（频率/功耗默认关，避免悬浮窗过长）
-            fps_1pct: true,
+            network: false,
+            fps: true,
+            fps_1pct: false,
             fps_01pct: false,
             igpu_power: false,
             current_time: false,
@@ -396,12 +395,12 @@ impl Default for DisplayItems {
             fps_raw: true,
             api: true,
             fg_type: true,
-            vram: true,
+            vram: false,
             vram_cap: true,
-            disk: true,
-            cpu_freq: false,
-            gpu_freq: false,
-            gpu_power: false,
+            disk: false,
+            cpu_freq: true,
+            gpu_freq: true,
+            gpu_power: true,
         }
     }
 }
@@ -409,13 +408,13 @@ impl Default for DisplayItems {
 impl Default for MonitorSettings {
     fn default() -> Self {
         MonitorSettings {
-            enabled: false,
+            enabled: true,
             position: MonitorPosition::default(),
             display_items: DisplayItems::default(),
             refresh_interval: 1000,
-            opacity: 30,
-            font_size: 14,
-            item_gap: 10,
+            opacity: 70,
+            font_size: 13,
+            item_gap: 5,
             item_order: Vec::new(),
             item_rows: std::collections::BTreeMap::new(),
             style_version: STYLE_VERSION,
@@ -442,7 +441,7 @@ mod tests {
         }"#;
         let mut old: MonitorSettings = serde_json::from_str(legacy).unwrap();
         assert!(old.migrate_style());
-        assert_eq!((old.opacity, old.font_size), (30, 14));
+        assert_eq!((old.opacity, old.font_size, old.item_gap), (70, 13, 5));
         assert!(old.item_order.is_empty());
         assert_eq!(old.style_version, STYLE_VERSION);
 

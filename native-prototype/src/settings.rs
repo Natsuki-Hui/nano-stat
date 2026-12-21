@@ -243,7 +243,15 @@ mod tests {
         let fixture = Fixture::new();
         let (store, warning) = SettingsStore::open(&fixture.0);
         assert!(warning.is_none());
-        assert_eq!(store.current.item_gap, 10);
+        assert_eq!(
+            (
+                store.current.enabled,
+                store.current.opacity,
+                store.current.font_size,
+                store.current.item_gap,
+            ),
+            (true, 70, 13, 5)
+        );
         assert!(!store.path.exists());
     }
     /// 提交后重新载入，顺序、行分配与显示项都必须完整保留。
@@ -381,9 +389,9 @@ mod tests {
             assert!(warning.is_none());
             assert_eq!(fs::read(&path).unwrap(), original);
             if version != Some(STYLE_VERSION) {
-                settings.opacity = 30;
-                settings.font_size = 14;
-                settings.item_gap = 10;
+                settings.opacity = 70;
+                settings.font_size = 13;
+                settings.item_gap = 5;
                 settings.item_order.clear();
             }
             assert_eq!(
@@ -407,9 +415,10 @@ mod tests {
         fs::write(&bad_parent, "sentinel").unwrap();
         let (mut store, _) = SettingsStore::open(&bad_parent);
         let mut candidate = store.current.clone();
-        candidate.enabled = true;
+        let original_enabled = store.current.enabled;
+        candidate.enabled = !original_enabled;
         assert!(store.commit(candidate).is_err());
-        assert!(!store.current.enabled);
+        assert_eq!(store.current.enabled, original_enabled);
         assert_eq!(fs::read_to_string(bad_parent).unwrap(), "sentinel");
     }
     /// 归一化只收敛越界数值，不得重置用户已选的项目与顺序。

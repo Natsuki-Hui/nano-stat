@@ -102,11 +102,11 @@ export global AppData {
     callback open-link(string);
 }
 export global MonitorData {
-    in-out property <bool> enabled: false;
+    in-out property <bool> enabled: true;
     in-out property <int> position: 0; // 0 topcenter 1 bottomcenter 2 topleft 3 topright 4 bottomleft 5 bottomright 6 leftcenter 7 rightcenter
-    in-out property <int> font-size: 14;
-    in-out property <int> gap: 10;
-    in-out property <int> opacity: 30;
+    in-out property <int> font-size: 13;
+    in-out property <int> gap: 5;
+    in-out property <int> opacity: 70;
     in-out property <int> refresh: 1000;
     in-out property <[SensorView]> sensors;
     in-out property <[PreviewRow]> preview;

@@ -18,7 +18,7 @@
 | [osd.rs](<../native-prototype/src/osd.rs>) | 独立 Win32 HWND、no-input、客户区/显示器锚定、DPI、背景 alpha、异步渲染与关闭。 |
 | [main.rs](<../native-prototype/src/main.rs>)、[collector.rs](<../native-prototype/src/collector.rs>) | 实际 CLI、绝对资源/状态路径、诊断副作用、固定工具布局、硬件模式与正常模式区别。 |
 | [ui_bridge.rs](<../native-prototype/src/ui_bridge.rs>)、[presentation.rs](<../native-prototype/src/presentation.rs>) | 芯片可见索引与完整顺序转换、预览合成数据、真实帧选择/缺测/新鲜度。 |
-| [types.rs](<../native/app/src/hardware/types.rs>)、[mod.rs](<../native/app/src/hardware/mod.rs>)、[frame_stats.rs](<../native/app/src/hardware/frame_stats.rs>)、[presentmon_data.rs](<../native/app/src/hardware/presentmon_data.rs>) | `style_version = 4`、PID Present/显示帧字段、目标切换、帧率过期和 FG 标签语义。 |
+| [types.rs](<../native/app/src/hardware/types.rs>)、[mod.rs](<../native/app/src/hardware/mod.rs>)、[frame_stats.rs](<../native/app/src/hardware/frame_stats.rs>)、[presentmon_data.rs](<../native/app/src/hardware/presentmon_data.rs>) | `style_version = 5`、PID Present/显示帧字段、目标切换、帧率过期和 FG 标签语义。 |
 | [etw_reap.rs](<../native-prototype/src/etw_reap.rs>) | Alive/Dead/Unknown、严格会话语法、不完整查询/停止错误必须保留并报告。 |
 | [Program.cs](<../native/app/lhm-bridge/Program.cs>)、[桥项目](<../native/app/lhm-bridge/lhm-bridge.csproj>)、[lhm.rs](<../native/app/src/hardware/lhm.rs>) | 恢复桥源的 JSONL/EOF/缺驱动路径、NativeAOT/锁依赖，以及 Rust 消费端协议。 |
 | [evidence.ts](<../tools/evidence.ts>)、[evidence.test.ts](<../tools/tests/evidence.test.ts>)、[paths.ts](<../tools/lib/paths.ts>) | 本文 17 个 ID、当前报告字段、输入/制品/运行绑定和失败关闭规则。 |
@@ -221,8 +221,8 @@ Get-FileHash -LiteralPath $exe -Algorithm SHA256
 
 ### 07 `future-settings-readonly`
 
-- **输入**：独占 state 中显式创建的未来版本测试文件：当前 `STYLE_VERSION=4`，至少测试 5，保留未知字段、特殊空白/换行；再测不兼容字段类型及超过 u32 的版本头。夹具不冒充用户配置。
-- **操作**：留原始字节/hash，打开 GUI；尝试 enabled、步进与拖拽提交，刷新和重启；确认错误反馈与文件。不得通过将草稿版本改回 4 绕过只读保护。
+- **输入**：独占 state 中显式创建的未来版本测试文件：当前 `STYLE_VERSION=5`，至少测试 6，保留未知字段、特殊空白/换行；再测不兼容字段类型及超过 u32 的版本头。夹具不冒充用户配置。
+- **操作**：留原始字节/hash，打开 GUI；尝试 enabled、步进与拖拽提交，刷新和重启；确认错误反馈与文件。不得通过将草稿版本改回 5 绕过只读保护。
 - **可观察通过标准**：打开提示「只读保护，原文件未覆盖」，后续 commit 被拒绝；原始文件逐字节不变、未知字段不丢失、无成功保存。能够解析的未来设置可作为只读值；不兼容结构可显示默认/归一化内存值，但不能把默认值写回。ThemeStore 是独立偏好文件，本项不虚构其也受 style_version 保护。
 - **证据**：夹具原始副本和前/后 hash、警告/失败 UI、每次提交/刷新/重启操作记录及目录内容变化。
 - **失败/blocked**：覆盖未来文件、将读取失败退回可写默认为 failed；缺少原字节或没有提交/重启验证为 blocked。

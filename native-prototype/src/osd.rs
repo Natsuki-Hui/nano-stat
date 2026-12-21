@@ -66,14 +66,14 @@ pub struct OverlayConfig {
 }
 
 impl Default for OverlayConfig {
-        /// 默认关闭、顶部居中、字号 14、间距 10、背景 30% 不透明。
-fn default() -> Self {
+    /// 默认启用、顶部居中、字号 13、间距 5、背景 70% 不透明。
+    fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             position: OverlayPosition::TopCenter,
-            font_size: 14,
-            gap: 10,
-            opacity: 30,
+            font_size: 13,
+            gap: 5,
+            opacity: 70,
             anchor: None,
         }
     }
