@@ -1,8 +1,8 @@
 {
   "schema": "nano-stat/release-license-clearance/v1",
   "recorded_on": "2026-12-22",
-  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing the current 1.5.1 release refresh",
-  "scope": "Release-license closure for NanoStat 1.5.1 r149 x86_64-pc-windows-msvc, source baseline commit 7f0bf61 and release executable SHA-256 C06B9533254040E8F8CF90218BF217DD17097D7867D6267E757EAEA76604995A",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing the current 1.5.1 release refresh and a 1.5.2 fix excluding desktop app windows from OSD docking",
+  "scope": "Release-license closure for NanoStat 1.5.2 r150 x86_64-pc-windows-msvc, source baseline commit 3db0678 and release executable SHA-256 AE772F2675290F8E90094F0E7E76A4113C7CA616CC71EA255C9C6428385DBB51",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
@@ -57,14 +57,14 @@
     "terms": "https://visualstudio.microsoft.com/license-terms/"
   },
   "release_build": {
-    "source_baseline": "7f0bf61",
-    "revision": "r149",
+    "source_baseline": "3db0678",
+    "revision": "r150",
     "executable": {
       "path": "nanostat-native-prototype.exe",
-      "bytes": 16274944,
-      "sha256": "C06B9533254040E8F8CF90218BF217DD17097D7867D6267E757EAEA76604995A"
+      "bytes": 16279552,
+      "sha256": "AE772F2675290F8E90094F0E7E76A4113C7CA616CC71EA255C9C6428385DBB51"
     },
-    "cargo_lock_sha256": "DC8792E3A3C07CE2FC9E410A4C4D6F78D9D38B3D12CCAC4C21002300F2968A57",
+    "cargo_lock_sha256": "5F60E1BE0042A4FE7AE3CB2A4ABE754048547AB67D69076BF278C41C1019141F",
     "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload. Silent installs skip the PawnIO message box so winget unattended validation completes."
   },
   "legacy_artifacts": {
