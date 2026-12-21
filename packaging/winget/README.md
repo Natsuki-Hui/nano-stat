@@ -2,7 +2,7 @@
 
 这里保存 [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) 中 `NanoStat.NanoStat` 包的清单源文件与维护说明。
 
-当前 1.5.0 清单已通过本地 `winget validate`，并提交为 [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075)。PR 合并前，用户侧暂时还搜不到 `NanoStat.NanoStat`；合并后安装命令：
+当前 1.5.0 清单已通过本地 `winget validate`；曾提交为 [microsoft/winget-pkgs#512075](https://github.com/microsoft/winget-pkgs/pull/512075)，该 PR 已关闭且未合并，目前未收录到 winget 公共源。未来若重新提交并合并，安装命令：
 
 ```powershell
 winget install --id NanoStat.NanoStat -e
