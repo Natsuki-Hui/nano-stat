@@ -224,7 +224,7 @@ N063 是另一格式的 TTF；只能确认原生 OSD 源码引用它，不能由
 | N003 | [docs/PROGRESS.md][n003] | 旧 WebView 进展与历史证据索引；不要当作当前机器/当前 HEAD 的验证结果 | 需归档 |
 | N004 | [docs/screenshots/game-monitor.png][n004] | README 游戏页示意；不证明真实游戏指标/当前完整功能 | 复用改写 |
 | N005 | [docs/screenshots/overview.png][n005] | README 总览示意；未在本轮复核图像来源或数据 | 复用改写 |
-| N006 | [docs/screenshots/settings.png][n006] | 历史详细设置示意；应与当前弹窗已移除的状态一起说明 | 复用改写 |
+| N006 | 历史 `docs/screenshots/settings.png`（已删除） | 历史详细设置弹窗示意；当前界面已改为内联设置，旧弹窗与旧截图已在 2026-12-22 README 改版时移除，当前效果见 `docs/screenshots/game-monitor.png` | 已归档删除 |
 | N007 | [fonts/src/LICENSE][n007] | SIL OFL 1.1 正文；字体来源/分发映射不可丢弃，不能因 NOTICE 旧说法删除 | 复用改写 |
 | N008 | [fonts/src/package/files/noto-sans-sc-chinese-simplified-400-normal.woff2][n008] | 中文 400 源候选；与 D063 字节不同，来源/子集关系待查 | 需核查 |
 | N009 | [fonts/src/package/files/noto-sans-sc-chinese-simplified-500-normal.woff2][n009] | 中文 500 源候选；与 D064 字节不同 | 需核查 |
@@ -479,7 +479,6 @@ scripts/deliver.ps1
 [n003]: <C:/Users/16781/Documents/GitHub/nano-stat/docs/PROGRESS.md>
 [n004]: <C:/Users/16781/Documents/GitHub/nano-stat/docs/screenshots/game-monitor.png>
 [n005]: <C:/Users/16781/Documents/GitHub/nano-stat/docs/screenshots/overview.png>
-[n006]: <C:/Users/16781/Documents/GitHub/nano-stat/docs/screenshots/settings.png>
 [n007]: <C:/Users/16781/Documents/GitHub/nano-stat/fonts/src/LICENSE>
 [n008]: <C:/Users/16781/Documents/GitHub/nano-stat/fonts/src/package/files/noto-sans-sc-chinese-simplified-400-normal.woff2>
 [n009]: <C:/Users/16781/Documents/GitHub/nano-stat/fonts/src/package/files/noto-sans-sc-chinese-simplified-500-normal.woff2>
