@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.5；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.6；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-22：当前 **1.5.5 r153** 软件渲染构建已完成源码回归：外观与位置新增「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口），普通软件/应用与桌面内的 OSD 留 16px 逻辑边距悬浮不贴边，游戏内仍贴靠窗口顶部。最终回归为 210 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
+> 2026-12-22：当前 **1.5.6 r154** 软件渲染构建已完成源码回归：外观与位置支持「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口）；只有真正覆盖整屏的非最大化全屏游戏才贴靠顶部，桌面、普通软件/应用与窗口化游戏都按 16px 逻辑边距悬浮不贴边，最大化窗口与 Tauri 窗口类不再被误判为游戏。最终回归为 211 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
 
 ## 当前实现与限制
 
@@ -29,7 +29,7 @@ bun run verify:assets
 
 缓存齐全时可给 Cargo 加 `--offline`。构建脚本严格检查 `rc.exe`、图标、版本和管理员/DPI manifest；缺失或资源编译失败会终止构建，不再只是告警。构建输出位于本目录的 `target/release`。
 
-本轮锁定回归（R153，源码基线 `eec859b`）：主测试 **210 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,313,856 字节，SHA-256 `ECCC5DFFB365762368684A57AA1112475A54AC159C9F2ABB59686F9913125EAC`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
+本轮锁定回归（R154，源码基线 `b76ca8c`）：主测试 **211 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,313,856 字节，SHA-256 `C832C8AAD61DACF90AE66F81DAA9F61F073B44DFA304ADA9749A85180EAE7178`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 启动与资源合同
 

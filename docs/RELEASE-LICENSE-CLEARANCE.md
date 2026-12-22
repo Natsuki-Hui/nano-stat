@@ -1,6 +1,6 @@
-# 发行许可清关记录（R153，2026-12-22）
+# 发行许可清关记录（R154，2026-12-22）
 
-本记录对应 **NanoStat 1.5.5 r153**、`x86_64-pc-windows-msvc`，源码基线提交 `eec859b`（沿用 1.5.0 的 MITNC-1.0 许可与依赖清关），以及本次 release 可执行文件（16,313,856 字节，SHA-256 `ECCC5DFFB365762368684A57AA1112475A54AC159C9F2ABB59686F9913125EAC`）。R152（1.5.4）、R151（1.5.3）、R150（1.5.2）、R149（1.5.1）、R148（1.5.0）与 R146 的历史记录和哈希保留在仓库及下方说明中用于审计追溯；当前发行包为 r153。
+本记录对应 **NanoStat 1.5.6 r154**、`x86_64-pc-windows-msvc`，源码基线提交 `b76ca8c`（沿用 1.5.0 的 MITNC-1.0 许可与依赖清关），以及本次 release 可执行文件（16,313,856 字节，SHA-256 `C832C8AAD61DACF90AE66F81DAA9F61F073B44DFA304ADA9749A85180EAE7178`）。R153（1.5.5）、R152（1.5.4）、R151（1.5.3）、R150（1.5.2）、R149（1.5.1）、R148（1.5.0）与 R146 的历史记录和哈希保留在仓库及下方说明中用于审计追溯；当前发行包为 r154。
 
 项目所有者已在本会话中委托助手完成全部剩余发行许可工作，并于 2026-12-20 批准按建议完成发行收尾；以下决定按该委托登记，属于工程清关记录，**不是法律意见或独立律师意见**，也不豁免任何第三方许可条款。
 
@@ -9,7 +9,7 @@
 ## Rust 依赖（2026-12-20 刷新）
 
 - 当前 release 构建的第三方组件上界为 **299** 个（R137 为 307 个）。切换 Slint 软件渲染后，依赖图移除了 `femtovg`、`glow`、`glutin`、`glutin-winit`、`glutin_egl_sys`、`glutin_wgl_sys`、`xml-rs`、`gl_generator`、`khronos_api` 和 `i-slint-renderer-femtovg`，新增 `i-slint-renderer-software 1.19.1`（按既有的 Slint Royalty-free 2.0 决定处理）和 `softbuffer 0.4.8`（新增 MIT 选择）。
-- 新库存为 [licenses/rust/SOURCES.json](<../native-prototype/licenses/rust/SOURCES.json>)，1,409,520 字节，SHA-256 `343BFCC7B633047F1E2F79E66FB6201A8A7ECBEEC7F0355A36F2240BEB50B4BC`，阻塞为 **0**。清单同时绑定当前 `Cargo.lock`（SHA-256 `D5B2D53BE039B9FF597E0B61195FD9E950732B12BAAC7521F9524EF1C4FCDC80`）、当前 Cargo metadata 与 build JSON、以及当前 release EXE。
+- 新库存为 [licenses/rust/SOURCES.json](<../native-prototype/licenses/rust/SOURCES.json>)，1,409,520 字节，SHA-256 `343BFCC7B633047F1E2F79E66FB6201A8A7ECBEEC7F0355A36F2240BEB50B4BC`，阻塞为 **0**。清单同时绑定当前 `Cargo.lock`（SHA-256 `BBD07C0F8533C6D82F9008DDC85B7D797997DA739C2054B5A4CE7EC07741936A`）、当前 Cargo metadata 与 build JSON、以及当前 release EXE。
 - 统一原则不变：优先 MIT；MIT 不可用或缺失时选 Apache-2.0；AND 义务完整保留；保留全部上游通知与固定提交来源链接。
 - 本次过滤后的选择与决定输入保存在 [native-prototype/licenses/review-inputs](<../native-prototype/licenses/review-inputs>)：
   - [CHOICES-COMPLETE-20261220.json](<../native-prototype/licenses/review-inputs/CHOICES-COMPLETE-20261220.json>)：205 项 OR 选择（从 206 项中移除 2 项失效选择，并新增 `softbuffer` 的 MIT 选择）；
@@ -40,4 +40,4 @@
 - 此记录关闭的是发行许可材料与选择缺口，不声称完成所有硬件传感器、ETW 或前台 GUI 实机验收；这些运行验收按项目原有流程单独记录。
 - 当前主程序与 Inno Setup 安装包均**未进行代码签名**；Windows SmartScreen 可能提示未知发布者。这不影响许可清关，但属于已知发布边界，应在下载页说明。
 - 历史 R137 记录及 2026-12-18 的原始选择/决定文件保留在仓库中用于审计追溯；当前放行以本记录和 `RELEASE-CLEARANCE.json` 为准。
-- **后续许可变更**：2026-12-20 项目所有者要求将 NanoStat 新增与重构的自有代码切换为 MIT + NO CLAUDE（MITNC-1.0）；2026-12-21 又要求修复 winget 无人值守安装并重建 v1.5.0 安装包为 r148；2026-12-22 发布 1.5.1 r149（默认 OSD 设置、性能优化与 README 更新）、1.5.2 r150（桌面软件/应用窗口不再触发 OSD 贴靠）、1.5.3 r151（排除 GPUI/Argus 等桌面窗口类并隐藏普通软件前台 OSD）、1.5.4 r152（桌面与游戏显示 OSD 硬件监控，普通软件与应用前台完全隐藏）及 1.5.5 r153（外观与位置新增显示范围按钮：仅游戏 / 游戏+桌面 / 全部窗口；普通软件、应用与桌面内的 OSD 按 16px 逻辑边距悬浮不贴边，游戏内仍贴靠窗口顶部；依赖与第三方许可清关结论不变）。当前 r153 安装包与 EXE 适用 MITNC-1.0，原上游 Evan Lau 的 MIT 正文继续保留在 `Licenses/NanoStat-MIT.txt` 与 `licenses/NanoStat-MIT.txt`。这些变更不改变本记录中的第三方依赖清关结论。
+- **后续许可变更**：2026-12-20 项目所有者要求将 NanoStat 新增与重构的自有代码切换为 MIT + NO CLAUDE（MITNC-1.0）；2026-12-21 又要求修复 winget 无人值守安装并重建 v1.5.0 安装包为 r148；2026-12-22 发布 1.5.1 r149（默认 OSD 设置、性能优化与 README 更新）、1.5.2 r150（桌面软件/应用窗口不再触发 OSD 贴靠）、1.5.3 r151（排除 GPUI/Argus 等桌面窗口类并隐藏普通软件前台 OSD）、1.5.4 r152（桌面与游戏显示 OSD 硬件监控，普通软件与应用前台完全隐藏）、1.5.5 r153（外观与位置新增显示范围按钮：仅游戏 / 游戏+桌面 / 全部窗口；普通软件、应用与桌面内的 OSD 按 16px 逻辑边距悬浮不贴边）及 1.5.6 r154（修正非游戏最大化窗口与 Tauri 等桌面窗口被误判为游戏导致 OSD 仍贴边的问题；只有真正覆盖整屏的全屏游戏才贴靠顶部，窗口化游戏与所有软件/应用均留 16px 边距悬浮；依赖与第三方许可清关结论不变）。当前 r154 安装包与 EXE 适用 MITNC-1.0，原上游 Evan Lau 的 MIT 正文继续保留在 `Licenses/NanoStat-MIT.txt` 与 `licenses/NanoStat-MIT.txt`。这些变更不改变本记录中的第三方依赖清关结论。
