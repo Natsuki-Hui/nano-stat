@@ -675,7 +675,7 @@ fn measured_block_size(
 }
 
 #[cfg(windows)]
-pub use win32::{window_client_rect, NativeOverlay, OverlaySender};
+pub use win32::{foreground_window_client_rect, window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(windows)]
 mod win32 {
@@ -1304,6 +1304,36 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         // Continue enumeration; FALSE also denotes deliberate termination and
         // would make distinguishing a real EnumDisplayMonitors error awkward.
         BOOL(1)
+    }
+
+    /// 取当前前台窗口的**客户区**屏幕矩形（不限定进程，NanoStat 自身窗口也包含）。
+    ///
+    /// 非游戏程序与桌面内的 OSD 用它做顶部居中锚点，再由渲染层内缩 16px，
+    /// 避免固定到屏幕顶端而浮在窗口之外。前台窗口不可见/最小化或客户区无效时返回 `None`。
+    pub fn foreground_window_client_rect() -> Option<Anchor> {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                return None;
+            }
+            let mut client = RECT::default();
+            GetClientRect(hwnd, &mut client).ok()?;
+            let width = client.right - client.left;
+            let height = client.bottom - client.top;
+            if width <= 0 || height <= 0 {
+                return None;
+            }
+            let mut origin = POINT { x: 0, y: 0 };
+            if !ClientToScreen(hwnd, &mut origin).as_bool() {
+                return None;
+            }
+            Some(Anchor {
+                left: origin.x,
+                top: origin.y,
+                right: origin.x + width,
+                bottom: origin.y + height,
+            })
+        }
     }
 
     /// 找出某个进程最值得贴住的顶层窗口，返回它的**客户区**屏幕矩形。
@@ -2861,6 +2891,11 @@ mod unsupported {
     use super::*;
     use std::time::Duration;
 
+    /// 非 Windows 平台没有前台窗口客户区。
+    pub fn foreground_window_client_rect() -> Option<Anchor> {
+        None
+    }
+
     /// 非 Windows 平台没有可贴住的窗口。
     pub fn window_client_rect(_pid: u32) -> Option<Anchor> {
         None
@@ -2904,7 +2939,7 @@ mod unsupported {
     }
 }
 #[cfg(not(windows))]
-pub use unsupported::{window_client_rect, NativeOverlay, OverlaySender};
+pub use unsupported::{foreground_window_client_rect, window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(test)]
 mod tests {
