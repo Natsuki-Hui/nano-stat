@@ -1,6 +1,6 @@
 # 原生迁移中的组件与许可记录
 
-> 2026-12-22：发行许可材料已按当前 1.5.3 r151 构建复核（MITNC-1.0 自有代码许可；OSD 仅在前台游戏显示、普通桌面软件不显示监控；依赖与第三方许可清关结论不变），记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
+> 2026-12-22：发行许可材料已按当前 1.5.4 r152 构建复核（MITNC-1.0 自有代码许可；OSD 在桌面与前台游戏显示，普通软件与应用前台隐藏监控；依赖与第三方许可清关结论不变），记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
 
 已补齐的直接许可正文与来源哈希见 [licenses/SOURCES.json](<licenses/SOURCES.json>) 与 [Rust SOURCES.json](<licenses/rust/SOURCES.json>)。新桥源码、新字体、Rust 依赖、.NET 10 桥材料、Microsoft VC++ 运行库与图标来源均有可追溯基线和随包正文；运行验收与法律意见不由这些文件代替。
 

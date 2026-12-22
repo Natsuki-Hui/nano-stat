@@ -1,8 +1,8 @@
 {
   "schema": "nano-stat/release-license-clearance/v1",
   "recorded_on": "2026-12-22",
-  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing the current release refresh, excluding desktop app windows from OSD docking, and hiding OSD monitoring completely outside games",
-  "scope": "Release-license closure for NanoStat 1.5.3 r151 x86_64-pc-windows-msvc, source baseline commit fe5fcc0 and release executable SHA-256 CBA3653251577EF234098E2EB5F2C553FBEE088F101474AD5613D8584143E9AD",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing 1.5.3, excluding desktop app windows from OSD docking, hiding OSD over normal apps, and keeping OSD monitoring visible on the desktop",
+  "scope": "Release-license closure for NanoStat 1.5.4 r152 x86_64-pc-windows-msvc, source baseline commit 1103b60 and release executable SHA-256 96A03BEABE7A611A8957609FC8C9B022A1D6DE30FA8DA892BA7CFEB29001AFCF",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
@@ -57,15 +57,15 @@
     "terms": "https://visualstudio.microsoft.com/license-terms/"
   },
   "release_build": {
-    "source_baseline": "fe5fcc0",
-    "revision": "r151",
+    "source_baseline": "1103b60",
+    "revision": "r152",
     "executable": {
       "path": "nanostat-native-prototype.exe",
-      "bytes": 16280064,
-      "sha256": "CBA3653251577EF234098E2EB5F2C553FBEE088F101474AD5613D8584143E9AD"
+      "bytes": 16282112,
+      "sha256": "96A03BEABE7A611A8957609FC8C9B022A1D6DE30FA8DA892BA7CFEB29001AFCF"
     },
-    "cargo_lock_sha256": "4E77D751E18B752C8EC1358B55C2EEDB54C69E834B1DACD6C04BDAE79B37381B",
-    "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload. Silent installs skip the PawnIO message box so winget unattended validation completes."
+    "cargo_lock_sha256": "2ACE0D462CBC89E30F44EB1D284292D427131CAE1B3024043AE9DD36EDCCF598",
+    "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload. Silent installs skip the PawnIO message box."
   },
   "legacy_artifacts": {
     "native/app/lhm-bridge.exe": "Historical local artifact, not included in the installer payload; the shipped bridge is built from the current .NET 10 bridge source tree with its notices."
