@@ -165,8 +165,9 @@ pub fn overlay_config(settings: &MonitorSettings) -> OverlayConfig {
         font_size: settings.font_size,
         gap: settings.item_gap,
         opacity: settings.opacity,
-        // 贴哪个窗口由调用方按当前游戏进程决定，纯设置映射里不涉及。
+        // 贴哪个窗口由调用方按当前前台窗口决定，纯设置映射里不涉及。
         anchor: None,
+        docked: false,
     }
 }
 
@@ -540,6 +541,7 @@ pub fn fixture_stats() -> RealtimeStats {
         disk_write_rate: None,
         is_game_active: false,
         desktop_active: false,
+        foreground_pid: None,
         game_pid: None,
         fps: None,
         fps_raw: None,

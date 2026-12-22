@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 const EXPECTED_ICON = "e75250148d3f6dec31d16b238ac236d632321dad7d42e3d857ab6df845f3aa65";
 const EXPECTED_MANIFEST = "43037548c5cb1d7603eba6067ac6869d34cd543d312f3e8ace21c09cd451ed16";
-const EXPECTED_VERSION_RESOURCE = "8be48f0817975cb999f3e7dbe639fe6d904e1281d69ad99fb2573907e59e956f";
-const VERSION = [1, 5, 4, 0] as const;
+const EXPECTED_VERSION_RESOURCE = "79cd76ae18679fff0cfa84fc27526a80283fde6b99e3641083716d15ef2f4634";
+const VERSION = [1, 5, 5, 0] as const;
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -26,7 +26,7 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
   check(hash(ico) === EXPECTED_ICON, "unexpected source icon");
   const iconCount = ico.readUInt16LE(4);
   check(hash(manifestTemplate) === EXPECTED_MANIFEST, "unexpected source manifest");
-  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.4.0"));
+  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.5.0"));
   check(renderedManifest.includes(Buffer.from('level="requireAdministrator" uiAccess="false"'))
     && renderedManifest.includes(Buffer.from(">PerMonitorV2<")), "source manifest policy");
   check(image.length >= 256, "truncated PE image");

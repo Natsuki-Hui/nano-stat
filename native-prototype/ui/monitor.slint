@@ -162,7 +162,7 @@ export component MonitorPage inherits Rectangle {
 
             // Preview + appearance card pair
             Rectangle {
-                height: 310px; vertical-stretch: 0;
+                height: 356px; vertical-stretch: 0;
                 preview-card := FluentCard {
                     x: 0px; y: 0px; width: root.left-w; height: parent.height;
                     CardHeader { x: 0px; y: 0px; width: parent.width; icon: "monitor"; title: "悬浮面板预览"; note: "示例帧率 · 非实测"; }
@@ -207,9 +207,26 @@ export component MonitorPage inherits Rectangle {
                             TouchArea { x: -6px; y: -6px; width: parent.width + 12px; height: parent.height + 12px; mouse-cursor: pointer; clicked => { MonitorData.change("enabled", MonitorData.enabled ? 0 : 1); } }
                         }
                     }
+                    // Display scope chips
+                    Rectangle {
+                        x: 18px; y: 90px; width: max(0px, parent.width - 36px); height: 32px;
+                        ControlLabel { x: 0px; y: 0px; height: 32px; text: "显示范围"; }
+                        for scope[index] in [0, 1, 2]: Rectangle {
+                            x: 90px + index * ((parent.width - 90px - 18px - 12px) / 3 + 6px);
+                            y: 0px; width: (parent.width - 90px - 18px - 12px) / 3; height: 32px;
+                            border-radius: 6px; border-width: 1px;
+                            border-color: scope == MonitorData.scope ? Theme.accent : Theme.border-light;
+                            background: scope == MonitorData.scope ? Theme.accent : Theme.input;
+                            accessible-role: button;
+                            accessible-label: "显示范围 " + ["仅游戏", "游戏+桌面", "全部窗口"][scope];
+                            accessible-action-default => { MonitorData.change("osd_scope", scope); }
+                            UiText { x: 0px; y: 0px; width: parent.width; height: parent.height; text: ["仅游戏", "游戏+桌面", "全部窗口"][scope]; color: scope == MonitorData.scope ? Theme.accent-ink : Theme.secondary; font-size: 11px; font-weight: scope == MonitorData.scope ? 600 : 400; horizontal-alignment: center; }
+                            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { MonitorData.change("osd_scope", scope); } }
+                        }
+                    }
                     // Position picker
                     Rectangle {
-                        x: 18px; y: 88px; width: max(0px, parent.width - 36px); height: 54px;
+                        x: 18px; y: 132px; width: max(0px, parent.width - 36px); height: 54px;
                         ControlLabel { x: 0px; y: 0px; height: 54px; text: "显示位置"; }
                         PositionPicker { x: 90px; y: 0px; enabled: true; }
                         UiText {
@@ -220,7 +237,7 @@ export component MonitorPage inherits Rectangle {
                     }
                     // Font size slider
                     Rectangle {
-                        x: 18px; y: 150px; width: max(0px, parent.width - 36px); height: 30px;
+                        x: 18px; y: 194px; width: max(0px, parent.width - 36px); height: 30px;
                         ControlLabel { x: 0px; y: 0px; height: 30px; text: "字号"; }
                         FluidSlider {
                             x: 90px; y: 6px; width: max(40px, parent.width - 90px - 60px);
@@ -231,7 +248,7 @@ export component MonitorPage inherits Rectangle {
                     }
                     // Field gap slider
                     Rectangle {
-                        x: 18px; y: 186px; width: max(0px, parent.width - 36px); height: 30px;
+                        x: 18px; y: 230px; width: max(0px, parent.width - 36px); height: 30px;
                         ControlLabel { x: 0px; y: 0px; height: 30px; text: "字段间距"; }
                         FluidSlider {
                             x: 90px; y: 6px; width: max(40px, parent.width - 90px - 60px);
@@ -242,7 +259,7 @@ export component MonitorPage inherits Rectangle {
                     }
                     // Opacity slider
                     Rectangle {
-                        x: 18px; y: 222px; width: max(0px, parent.width - 36px); height: 30px;
+                        x: 18px; y: 266px; width: max(0px, parent.width - 36px); height: 30px;
                         ControlLabel { x: 0px; y: 0px; height: 30px; text: "背景不透明度"; }
                         FluidSlider {
                             x: 90px; y: 6px; width: max(40px, parent.width - 90px - 60px);
@@ -253,7 +270,7 @@ export component MonitorPage inherits Rectangle {
                     }
                     // Refresh interval chips
                     Rectangle {
-                        x: 18px; y: 264px; width: max(0px, parent.width - 36px); height: 32px;
+                        x: 18px; y: 308px; width: max(0px, parent.width - 36px); height: 32px;
                         ControlLabel { x: 0px; y: 0px; height: 32px; text: "采样刷新"; }
                         for interval[index] in [500, 1000, 2000, 5000]: Rectangle {
                             x: 90px + index * ((parent.width - 90px - 18px) / 4 + 6px);
@@ -268,7 +285,7 @@ export component MonitorPage inherits Rectangle {
                         }
                     }
                     if MonitorData.save-error != "": UiText {
-                        x: 18px; y: 296px; width: max(0px, parent.width - 36px); height: 12px;
+                        x: 18px; y: 340px; width: max(0px, parent.width - 36px); height: 12px;
                         text: MonitorData.save-error; color: Theme.danger; font-size: 9px; overflow: elide;
                     }
                 }

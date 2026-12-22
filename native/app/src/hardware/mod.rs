@@ -117,6 +117,11 @@ pub fn get_realtime_stats() -> RealtimeStats {
         disk_write_rate: disk_rates.map(|(_, write)| write),
         is_game_active,
         desktop_active: foreground.desktop_active,
+        foreground_pid: if !is_game_active && !foreground.desktop_active {
+            foreground_pid
+        } else {
+            None
+        },
         game_pid: if is_game_active { foreground_pid } else { None },
         fps: fps_display.or(fps_raw),
         fps_raw,
@@ -177,6 +182,7 @@ pub fn get_realtime_stats() -> RealtimeStats {
         // 必须单独复核桌面窗口类，避免普通软件前台仍保留桌面 OSD。
         stats.is_game_active = false;
         stats.desktop_active = false;
+        stats.foreground_pid = None;
         stats.game_pid = None;
         stats.fps = None;
         stats.fps_raw = None;

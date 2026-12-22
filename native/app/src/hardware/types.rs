@@ -175,6 +175,8 @@ pub struct RealtimeStats {
     pub is_game_active: bool,
     /// 前台是否为桌面（无应用窗口，或桌面/任务栏壳体）；普通软件前台为 false
     pub desktop_active: bool,
+    /// 前台普通软件/应用窗口的 PID（非游戏、非桌面、非本进程）；其他场景为 None
+    pub foreground_pid: Option<u32>,
     /// 常规 FPS：优先使用实际显示帧率，缺测时回退到目标进程的 Present 速率。
     pub fps: Option<f64>,
     /// 目标游戏自身 Present 速率；不能无条件等同于所有 FG 管线的生成前帧率
@@ -255,6 +257,24 @@ pub struct MonitorSettings {
     /// 视觉规格版本；缺失（旧配置）表示需要按游戏加加默认样式迁移一次
     #[serde(default)]
     pub style_version: u32,
+    /// OSD 显示范围：仅游戏 / 游戏与桌面 / 全部窗口（默认全部窗口）
+    #[serde(default)]
+    pub osd_scope: OsdScope,
+}
+
+/// OSD 在哪些前台场景显示。
+///
+/// 游戏始终贴靠游戏窗口客户区顶部；桌面与普通软件/应用只显示硬件读数，
+/// 并在目标区域内留出边距悬浮，不与窗口边缘贴合。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum OsdScope {
+    /// 仅前台游戏显示
+    GameOnly,
+    /// 前台游戏或桌面显示，普通软件/应用隐藏
+    GameAndDesktop,
+    /// 桌面、普通软件/应用与游戏全部显示
+    #[default]
+    Always,
 }
 
 /// 当前视觉规格版本：纯黑 70% 背景、13px 常规字重、字段间距 5px、默认 CPU/GPU 排序。
@@ -420,6 +440,7 @@ impl Default for MonitorSettings {
             item_order: Vec::new(),
             item_rows: std::collections::BTreeMap::new(),
             style_version: STYLE_VERSION,
+            osd_scope: OsdScope::default(),
         }
     }
 }
@@ -489,5 +510,11 @@ mod tests {
         let restored: MonitorSettings = serde_json::from_value(value).unwrap();
         assert_eq!(restored.item_rows.get("cpu_temp"), Some(&2));
         assert!(restored.display_items.fps_01pct);
+        assert_eq!(restored.osd_scope, OsdScope::Always);
+
+        // 旧配置没有 osd_scope 时默认全部窗口显示。
+        let legacy = r#"{"enabled":true,"position":"TopCenter","refresh_interval":1000,"opacity":70,"font_size":13,"item_gap":5,"display_items":{"cpu":true,"cpu_temp":true,"cpu_power":true,"gpu":true,"gpu_temp":true,"memory":true,"memory_cap":true,"network":false,"fps":true,"fps_1pct":false,"fps_01pct":false,"igpu_power":false,"current_time":false,"run_time":false,"fps_raw":true,"api":true,"fg_type":true,"vram":false,"vram_cap":true,"disk":false,"cpu_freq":true,"gpu_freq":true,"gpu_power":true}}"#;
+        let old: MonitorSettings = serde_json::from_str(legacy).unwrap();
+        assert_eq!(old.osd_scope, OsdScope::Always);
     }
 }

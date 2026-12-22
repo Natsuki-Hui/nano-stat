@@ -585,6 +585,7 @@ pub const SENSOR_META: [(&str, &str, &str); 21] = [
 pub fn sync_settings(ui: &MainWindow, s: &MonitorSettings, latest: Option<&RealtimeStats>) {
     let m = ui.global::<MonitorData>();
     m.set_enabled(s.enabled);
+    m.set_scope(crate::settings::scope_index(s.osd_scope));
     m.set_position(crate::settings::position_index(&s.position));
     m.set_font_size(s.font_size as i32);
     m.set_gap(s.item_gap as i32);
@@ -689,6 +690,7 @@ fn preview_stats(latest: Option<&RealtimeStats>) -> RealtimeStats {
         disk_write_rate: Some(0.0),
         is_game_active: true,
         desktop_active: false,
+        foreground_pid: None,
         game_pid: Some(1),
         fps: None,
         fps_raw: None,
@@ -738,6 +740,13 @@ pub fn mutate(s: &MonitorSettings, field: &str, value: i32) -> Result<MonitorSet
     let mut next = s.clone();
     match field {
         "enabled" => next.enabled = value != 0,
+        "osd_scope" => {
+            if (0..=2).contains(&value) {
+                next.osd_scope = crate::settings::scope_from_index(value);
+            } else {
+                return Err("无效的 OSD 显示范围".into());
+            }
+        }
         "position" => next.position = crate::settings::position_from_index(value),
         "font_size" => next.font_size = value.clamp(10, i32::from(crate::osd::MAX_FONT_SIZE)) as u8,
         "item_gap" => next.item_gap = value.clamp(0, 20) as u8,
@@ -911,6 +920,10 @@ mod tests {
         assert!(!n.display_items.gpu);
         assert!(mutate(&s, "bad", 2).is_err());
         assert!(mutate(&s, "refresh_interval", 777).is_err());
+        assert!(mutate(&s, "osd_scope", 3).is_err());
+        assert_eq!(mutate(&s, "osd_scope", 0).unwrap().osd_scope, crate::hardware::types::OsdScope::GameOnly);
+        assert_eq!(mutate(&s, "osd_scope", 1).unwrap().osd_scope, crate::hardware::types::OsdScope::GameAndDesktop);
+        assert_eq!(mutate(&s, "osd_scope", 2).unwrap().osd_scope, crate::hardware::types::OsdScope::Always);
     }
     /// 自动项与已移除项都不可手动切换。
     #[test]

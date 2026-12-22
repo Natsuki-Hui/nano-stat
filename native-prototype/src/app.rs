@@ -1,4 +1,4 @@
-use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
+use crate::hardware::types::{HardwareOverview, MonitorSettings, OsdScope, RealtimeStats};
 use crate::{
     collector, hardware, launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData,
     MainWindow, MonitorData, NativeTray, Options, Theme,
@@ -116,25 +116,39 @@ fn stale_message(fresh: Option<bool>, failure: Option<&str>) -> Option<&str> {
     }
 }
 
-/// 前台是游戏或桌面时显示 OSD 监控；普通软件和应用即使开启 OSD 也保持隐藏。
+/// 按用户选择的显示范围决定是否显示 OSD。
 ///
 /// `requested` 对应用户设置里的 OSD 开关；`forced` 为诊断用强制显示
 /// （`--show-osd` / `--osd-anchor-pid`），不写回用户配置。
-fn osd_enabled_for(stats: Option<&RealtimeStats>, requested: bool, forced: bool) -> bool {
-    forced || (requested && stats.is_some_and(|s| s.is_game_active || s.desktop_active))
+fn osd_enabled_for(
+    stats: Option<&RealtimeStats>,
+    requested: bool,
+    forced: bool,
+    scope: OsdScope,
+) -> bool {
+    forced
+        || (requested
+            && stats.is_some_and(|s| match scope {
+                OsdScope::GameOnly => s.is_game_active,
+                OsdScope::GameAndDesktop => s.is_game_active || s.desktop_active,
+                OsdScope::Always => true,
+            }))
 }
 
-/// 悬浮面板要贴住的窗口客户区。
+/// 返回 OSD 要摆进去的窗口客户区。
 ///
-/// `forced` 是 `--osd-anchor-pid` 指定的诊断窗口，用来在没有游戏时验证贴合效果；
-/// 正常运行时为 `None`，只认采集层归因到的游戏进程，且必须处于游戏激活状态。
+/// 游戏贴靠游戏窗口客户区；普通软件/应用前台时锚定到其前台窗口客户区，
+/// 再由 OSD 渲染层留出边距悬浮（不贴边）；桌面或无法取得窗口时返回 `None`，
+/// 按整块显示器留白摆位。`forced` 是 `--osd-anchor-pid` 诊断目标。
 fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd::Anchor> {
-    let pid = forced.or_else(|| {
-        stats
-            .filter(|s| s.is_game_active)
-            .and_then(|s| s.game_pid)
-    })?;
-    osd::window_client_rect(pid)
+    if let Some(pid) = forced {
+        return osd::window_client_rect(pid);
+    }
+    let stats = stats?;
+    if stats.is_game_active {
+        return stats.game_pid.and_then(osd::window_client_rect);
+    }
+    stats.foreground_pid.and_then(osd::foreground_client_rect_for)
 }
 
 /// 当前激活的游戏是否已识别出受支持的图形渲染模式。
@@ -215,12 +229,10 @@ impl Editor {
     /// 允许调用方在同一作用域内使用已读取的样本，避免同线程重复加锁死锁。
     fn config(&self, s: &MonitorSettings, stats: Option<&RealtimeStats>) -> osd::OverlayConfig {
         let mut c = presentation::overlay_config(s);
-        c.enabled = osd_enabled_for(
-            stats,
-            c.enabled,
-            self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some(),
-        );
+        let forced = self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some();
+        c.enabled = osd_enabled_for(stats, c.enabled, forced, s.osd_scope);
         c.anchor = anchor_for(stats, self.forced_anchor);
+        c.docked = self.forced_anchor.is_some() || stats.is_some_and(|s| s.is_game_active);
         dock_into_window_top(&mut c, stats);
         c
     }
@@ -776,9 +788,11 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                         Some(&stats),
                         config.enabled,
                         runtime_osd.load(Ordering::Acquire) || forced_anchor.is_some(),
+                        settings.osd_scope,
                     );
-                    // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
+                    // 每个采样周期重新取一次目标窗口位置：窗口被拖动/缩放时面板能跟上。
                     config.anchor = anchor_for(Some(&stats), forced_anchor);
+                    config.docked = forced_anchor.is_some() || stats.is_game_active;
                     dock_into_window_top(&mut config, Some(&stats));
                     let update = sender.update(
                         presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
@@ -1226,21 +1240,29 @@ mod tests {
         );
     }
 
-    /// 桌面和游戏显示 OSD，普通软件/应用前台隐藏；诊断参数仍可强制显示。
+    /// 显示范围按钮控制非游戏场景是否显示；诊断参数仍可强制显示。
     #[test]
-    fn osd_hidden_for_non_game_apps_unless_diagnostic() {
+    fn osd_visibility_follows_selected_scope_for_apps_and_desktop() {
         let mut stats = presentation::fixture_stats();
         stats.is_game_active = false;
         stats.desktop_active = false;
-        assert!(!osd_enabled_for(Some(&stats), true, false));
-        assert!(!osd_enabled_for(None, true, false));
-        assert!(osd_enabled_for(Some(&stats), true, true));
+        // 普通软件/应用前台：仅「全部窗口」显示。
+        assert!(!osd_enabled_for(Some(&stats), true, false, OsdScope::GameOnly));
+        assert!(!osd_enabled_for(Some(&stats), true, false, OsdScope::GameAndDesktop));
+        assert!(osd_enabled_for(Some(&stats), true, false, OsdScope::Always));
+        assert!(!osd_enabled_for(Some(&stats), false, false, OsdScope::Always));
+        assert!(osd_enabled_for(None, true, true, OsdScope::GameOnly));
+        // 桌面：仅「仅游戏」隐藏。
         stats.desktop_active = true;
-        assert!(osd_enabled_for(Some(&stats), true, false));
+        assert!(!osd_enabled_for(Some(&stats), true, false, OsdScope::GameOnly));
+        assert!(osd_enabled_for(Some(&stats), true, false, OsdScope::GameAndDesktop));
+        assert!(osd_enabled_for(Some(&stats), true, false, OsdScope::Always));
+        // 游戏：三种范围都显示。
         stats.desktop_active = false;
         stats.is_game_active = true;
-        assert!(osd_enabled_for(Some(&stats), true, false));
-        assert!(!osd_enabled_for(Some(&stats), false, false));
+        for scope in [OsdScope::GameOnly, OsdScope::GameAndDesktop, OsdScope::Always] {
+            assert!(osd_enabled_for(Some(&stats), true, false, scope));
+        }
     }
 
     /// 回归锁：样本过期且 OSD 可见时，清空 OSD 必须复用已复制的样本，

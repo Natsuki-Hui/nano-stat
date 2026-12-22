@@ -1,5 +1,5 @@
 //! Isolated native-prototype settings. Never writes the installed NanoStat config.
-use crate::hardware::types::{MonitorPosition, MonitorSettings, STYLE_VERSION};
+use crate::hardware::types::{MonitorPosition, MonitorSettings, OsdScope, STYLE_VERSION};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -198,6 +198,30 @@ pub fn position_from_index(index: i32) -> MonitorPosition {
         6 => MonitorPosition::LeftCenter,
         7 => MonitorPosition::RightCenter,
         _ => MonitorPosition::TopCenter,
+    }
+}
+
+/// 把 OSD 显示范围枚举转成界面按钮索引。
+///
+/// 返回：0 仅游戏、1 游戏与桌面、2 全部窗口。
+/// 注意：索引顺序必须与 `MonitorData.scope` 及 Slint 按钮数组一致。
+pub fn scope_index(scope: OsdScope) -> i32 {
+    match scope {
+        OsdScope::GameOnly => 0,
+        OsdScope::GameAndDesktop => 1,
+        OsdScope::Always => 2,
+    }
+}
+
+/// 把界面按钮索引还原成 OSD 显示范围枚举。
+///
+/// 参数：`index` 为界面传来的选项索引。
+/// 返回：仅接受 0/1/2；越界或非法值退回默认的 `Always`，绝不 panic。
+pub fn scope_from_index(index: i32) -> OsdScope {
+    match index {
+        0 => OsdScope::GameOnly,
+        1 => OsdScope::GameAndDesktop,
+        _ => OsdScope::Always,
     }
 }
 
@@ -450,5 +474,18 @@ mod tests {
         for index in 0..8 {
             assert_eq!(position_index(&position_from_index(index)), index);
         }
+    }
+
+    /// 三个显示范围按钮与枚举一一对应，越界值退回默认的全部窗口。
+    #[test]
+    fn display_scopes_round_trip_and_default_to_always() {
+        for scope in [OsdScope::GameOnly, OsdScope::GameAndDesktop, OsdScope::Always] {
+            assert_eq!(scope_from_index(scope_index(scope)), scope);
+        }
+        assert_eq!(scope_index(OsdScope::GameOnly), 0);
+        assert_eq!(scope_index(OsdScope::GameAndDesktop), 1);
+        assert_eq!(scope_index(OsdScope::Always), 2);
+        assert_eq!(scope_from_index(-1), OsdScope::Always);
+        assert_eq!(scope_from_index(99), OsdScope::Always);
     }
 }

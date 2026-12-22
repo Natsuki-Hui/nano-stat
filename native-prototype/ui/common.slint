@@ -103,6 +103,7 @@ export global AppData {
 }
 export global MonitorData {
     in-out property <bool> enabled: true;
+    in-out property <int> scope: 2; // 0 仅游戏 1 游戏与桌面 2 全部窗口
     in-out property <int> position: 0; // 0 topcenter 1 bottomcenter 2 topleft 3 topright 4 bottomleft 5 bottomright 6 leftcenter 7 rightcenter
     in-out property <int> font-size: 13;
     in-out property <int> gap: 5;

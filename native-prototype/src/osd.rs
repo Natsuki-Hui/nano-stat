@@ -61,8 +61,10 @@ pub struct OverlayConfig {
     pub gap: u8,
     /// Black background opacity percentage. Text is not faded by this value.
     pub opacity: u8,
-    /// 要贴住的游戏窗口客户区；`None` 表示按整块显示器摆位。
+    /// 要贴住的窗口客户区；`None` 表示按整块显示器摆位。
     pub anchor: Option<Anchor>,
+    /// `true`：贴靠目标顶部（游戏/诊断）；`false`：在目标区域或屏幕内留白悬浮（桌面/软件/应用）。
+    pub docked: bool,
 }
 
 impl Default for OverlayConfig {
@@ -75,6 +77,7 @@ impl Default for OverlayConfig {
             gap: 5,
             opacity: 70,
             anchor: None,
+            docked: false,
         }
     }
 }
@@ -398,6 +401,38 @@ fn anchor_bounds(anchor: Option<Anchor>, monitor: MonitorBounds) -> MonitorBound
     }
 }
 
+/// 桌面、普通软件和应用中的悬浮面板与区域边缘保持的逻辑间距（96 DPI 下的像素）。
+const FLOATING_EDGE_MARGIN_LOGICAL: u32 = 16;
+
+/// 把摆位区域四边向内收缩 `margin` 物理像素，避免 OSD 贴边。
+///
+/// 区域太小放不下双边距时保持原区域，绝不产生负宽高或把面板推到屏幕外。
+fn inset_bounds(bounds: MonitorBounds, margin: i32) -> MonitorBounds {
+    if margin <= 0 {
+        return bounds;
+    }
+    let left = bounds.left.saturating_add(margin);
+    let top = bounds.top.saturating_add(margin);
+    let right = bounds.right.saturating_sub(margin);
+    let bottom = bounds.bottom.saturating_sub(margin);
+    if right > left && bottom > top {
+        MonitorBounds {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    } else {
+        bounds
+    }
+}
+
+/// 非贴靠场景（桌面、软件、应用）按当前 DPI 内缩后的摆位区域。
+fn floating_bounds(bounds: MonitorBounds, dpi: u32) -> Result<MonitorBounds, String> {
+    let margin = scale_logical(FLOATING_EDGE_MARGIN_LOGICAL, dpi)?;
+    Ok(inset_bounds(bounds, margin))
+}
+
 /// 按九宫格位置计算面板在给定区域内的物理坐标。`参数`：`bounds` 为摆位基准，`content_width`/`content_height` 为内容尺寸，`position` 为九宫格位置。`返回`：含坐标、尺寸与是否被裁切的 `Placement`；内容超出屏幕时会被夹紧。
 fn place_overlay(
     bounds: MonitorBounds,
@@ -640,7 +675,7 @@ fn measured_block_size(
 }
 
 #[cfg(windows)]
-pub use win32::{window_client_rect, NativeOverlay, OverlaySender};
+pub use win32::{foreground_client_rect_for, window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(windows)]
 mod win32 {
@@ -1331,6 +1366,41 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
             )
         };
         ok.ok().and_then(|()| search.best).map(|(_, anchor)| anchor)
+    }
+
+    /// 返回当前前台窗口的**客户区**屏幕矩形，并校验它确实属于指定 PID。
+    ///
+    /// 普通软件/应用前台时用它把 OSD 放进窗口内部（再由渲染层留出边距，不贴边）。
+    /// 前台不是该进程、窗口隐藏/最小化或没有有效客户区时返回 `None`，退回屏幕摆位。
+    pub fn foreground_client_rect_for(pid: u32) -> Option<Anchor> {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                return None;
+            }
+            let mut owner = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut owner));
+            if owner != pid {
+                return None;
+            }
+            let mut client = RECT::default();
+            GetClientRect(hwnd, &mut client).ok()?;
+            let width = client.right - client.left;
+            let height = client.bottom - client.top;
+            if width <= 0 || height <= 0 {
+                return None;
+            }
+            let mut origin = POINT { x: 0, y: 0 };
+            if !ClientToScreen(hwnd, &mut origin).as_bool() {
+                return None;
+            }
+            Some(Anchor {
+                left: origin.x,
+                top: origin.y,
+                right: origin.x + width,
+                bottom: origin.y + height,
+            })
+        }
     }
 
     /// 取主显示器的物理边界。`返回`：找不到主屏或尺寸非法时返回错误文本。
@@ -2045,8 +2115,14 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
                 self.monitor = monitor;
             }
             let dpi = unsafe { GetDpiForWindow(hwnd) };
+            // 游戏/诊断贴靠目标顶部；桌面、软件与应用在目标区域内留出边距悬浮，不贴边。
+            let placement_bounds = if request.config.docked {
+                bounds
+            } else {
+                floating_bounds(bounds, dpi)?
+            };
             if let Some(presented) = self.presented.as_ref().filter(|cache| {
-                cache.bounds == bounds && cache.dpi == dpi
+                cache.bounds == placement_bounds && cache.dpi == dpi
                     && previous.is_some_and(|last| last.config == request.config && last.frame == request.frame)
             }) {
                 let p = presented.placement;
@@ -2130,7 +2206,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
                 drop(mask_selection);
                 return self.hide(hwnd, shared);
             };
-            let placement = place_overlay(bounds, content_width, content_height, request.config.position)?;
+            let placement = place_overlay(placement_bounds, content_width, content_height, request.config.position)?;
             surface_pixels(placement.width, placement.height)?;
             if !self
                 .output
@@ -2824,6 +2900,11 @@ mod unsupported {
         None
     }
 
+    /// 非 Windows 平台没有前台应用客户区。
+    pub fn foreground_client_rect_for(_pid: u32) -> Option<Anchor> {
+        None
+    }
+
     pub struct NativeOverlay;
     #[derive(Clone)]
     pub struct OverlaySender;
@@ -2861,11 +2942,42 @@ mod unsupported {
     }
 }
 #[cfg(not(windows))]
-pub use unsupported::{window_client_rect, NativeOverlay, OverlaySender};
+pub use unsupported::{foreground_client_rect_for, window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 桌面/软件场景按 16 逻辑像素内缩悬浮；游戏贴靠锚点保持贴齐顶部。
+    #[test]
+    fn floating_bounds_keep_osd_away_from_window_and_screen_edges() {
+        let monitor = MonitorBounds { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let desktop = floating_bounds(monitor, 96).unwrap();
+        assert_eq!(desktop, MonitorBounds { left: 16, top: 16, right: 1904, bottom: 1064 });
+        let placed = place_overlay(desktop, 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!((placed.x, placed.y), (760, 16));
+
+        // 高 DPI 下边距按物理像素等比放大。
+        let high_dpi = floating_bounds(monitor, 144).unwrap();
+        assert_eq!(high_dpi.top, 24);
+
+        // 普通软件/应用窗口：锚定到窗口客户区后再内缩，不贴窗口顶边。
+        let app = Anchor { left: 200, top: 100, right: 1400, bottom: 900 };
+        let app_bounds = anchor_bounds(Some(app), monitor);
+        let placed = place_overlay(floating_bounds(app_bounds, 96).unwrap(), 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!(placed.y, 116);
+        assert!(placed.x >= app_bounds.left + 16);
+
+        // 游戏贴靠不使用内缩，仍紧贴游戏客户区顶部中间。
+        let game = Anchor { left: 100, top: 80, right: 1600, bottom: 900 };
+        let game_bounds = anchor_bounds(Some(game), monitor);
+        let placed = place_overlay(game_bounds, 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!(placed.y, 80);
+
+        // 极小区域放不下双边距时退回原区域，避免负尺寸。
+        let tiny = MonitorBounds { left: 0, top: 0, right: 20, bottom: 10 };
+        assert_eq!(floating_bounds(tiny, 96).unwrap(), tiny);
+    }
 
     /// 有可见的窗口客户区就贴窗，只有不可见的锚点才回退。
     #[test]
