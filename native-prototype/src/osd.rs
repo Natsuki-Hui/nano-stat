@@ -61,9 +61,9 @@ pub struct OverlayConfig {
     pub gap: u8,
     /// Black background opacity percentage. Text is not faded by this value.
     pub opacity: u8,
-    /// 要贴住的目标矩形：游戏窗口客户区；`None` 表示贴整块显示器的屏幕顶部。
+    /// 要贴住的目标矩形：游戏窗口客户区；`None` 表示使用整块显示器定位。
     pub anchor: Option<Anchor>,
-    /// `true`：贴齐目标顶部（游戏贴游戏窗口、非游戏贴屏幕顶部）；`false`：内缩悬浮。
+    /// `true`：贴齐目标顶部（检测到游戏或诊断锚点）；`false`：在目标区域内缩留白，不贴边。
     pub docked: bool,
 }
 
@@ -77,7 +77,7 @@ impl Default for OverlayConfig {
             gap: 5,
             opacity: 70,
             anchor: None,
-            docked: true,
+            docked: false,
         }
     }
 }
@@ -2941,13 +2941,16 @@ mod tests {
         assert_eq!(floating_bounds(tiny, 96).unwrap(), tiny);
     }
 
-    /// 非游戏默认锚定整屏并贴齐屏幕顶部居中；软件窗口不参与摆位。
+    /// 非游戏默认锚定整屏，顶部居中并保留 16px 内缩边距；只有游戏窗口锚点贴边。
     #[test]
-    fn screen_top_center_is_flush_to_screen_top_edge() {
+    fn non_game_screen_top_center_keeps_inset_margin() {
         let monitor = MonitorBounds { left: 0, top: 0, right: 1920, bottom: 1080 };
-        let bounds = anchor_bounds(None, monitor);
-        let placed = place_overlay(bounds, 400, 21, OverlayPosition::TopCenter).unwrap();
-        assert_eq!((placed.x, placed.y), (760, 0));
+        let non_game = floating_bounds(anchor_bounds(None, monitor), 96).unwrap();
+        let placed = place_overlay(non_game, 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!((placed.x, placed.y), (760, 16));
+        let game = Anchor { left: 100, top: 0, right: 1600, bottom: 900 };
+        let docked = place_overlay(anchor_bounds(Some(game), monitor), 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!(docked.y, 0);
     }
 
     /// 有可见的窗口客户区就贴窗，只有不可见的锚点才回退。

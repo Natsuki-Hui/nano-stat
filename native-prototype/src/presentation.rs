@@ -165,9 +165,9 @@ pub fn overlay_config(settings: &MonitorSettings) -> OverlayConfig {
         font_size: settings.font_size,
         gap: settings.item_gap,
         opacity: settings.opacity,
-        // 非游戏锚定整屏顶部居中；游戏由调用方填入游戏窗口锚点。
+        // 非游戏锚定整屏顶部居中并留内缩边距；游戏由调用方填入游戏窗口锚点并贴边。
         anchor: None,
-        docked: true,
+        docked: false,
     }
 }
 
