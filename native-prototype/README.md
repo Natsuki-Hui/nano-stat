@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.11；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.12；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-22：当前 **1.5.11 r159** 软件渲染构建已完成源码回归：外观与位置支持「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口）；只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示；普通软件、应用与桌面一律不再锚定任何软件窗口，直接固定在显示器屏幕顶部居中并保留 16px 内缩边距（不贴边）；打开托盘溢出、开始菜单、任务视图等系统壳层浮窗时位置保持不变，不会缩进托盘弹窗。最终回归为 212 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
+> 2026-12-22：当前 **1.5.12 r160** 软件渲染构建已完成源码回归：外观与位置支持「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口）；只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示；普通软件、应用与桌面一律不再锚定任何软件窗口，直接紧贴显示器屏幕顶部居中（无顶边距）；打开托盘溢出、开始菜单、任务视图等系统壳层浮窗时位置保持不变，不会缩进托盘弹窗。最终回归为 212 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
 
 ## 当前实现与限制
 
@@ -29,7 +29,7 @@ bun run verify:assets
 
 缓存齐全时可给 Cargo 加 `--offline`。构建脚本严格检查 `rc.exe`、图标、版本和管理员/DPI manifest；缺失或资源编译失败会终止构建，不再只是告警。构建输出位于本目录的 `target/release`。
 
-本轮锁定回归（R159，源码基线 `bf8f1bd`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,314,880 字节，SHA-256 `B6203270F67F5F2F557FF2265B472A0E14008DB63EEEE8C050CEDF51C2512144`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
+本轮锁定回归（R160，源码基线 `2557d62`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,315,392 字节，SHA-256 `8EFA72AFBA79F916FBE0B6060DCDEC020D4360DE9BE01152B3C6C072D60A5462`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 启动与资源合同
 

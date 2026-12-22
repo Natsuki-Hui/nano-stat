@@ -1,8 +1,8 @@
 {
   "schema": "nano-stat/release-license-clearance/v1",
   "recorded_on": "2026-12-22",
-  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing 1.5.3, excluding desktop app windows from OSD docking, hiding OSD over normal apps, keeping OSD monitoring visible on the desktop, a selectable OSD display-scope control with inset OSD placement in software, and a 1.5.6 fix so non-game maximized/Tauri apps are never docked flush to the edge; on 2026-12-22 the owner additionally requested that non-game software windows, including NanoStat itself, keep the OSD top-center inside the foreground window with a 16px inset instead of floating at the screen top outside the window (1.5.7 r155); and that opening the system-tray overflow or other Windows shell surfaces must not anchor the OSD inside the tray popup (1.5.8 r156); and on 2026-12-22 that only games may dock flush while non-game OSD must stay top-center inside the visible application window with a 16px inset even while tray/shell surfaces are open (1.5.9 r157); and on 2026-12-22 that finally only games dock tightly to the game program window while software and desktop no longer anchor to any app window and stay directly top-center flush to the screen top edge (1.5.10 r158); and on 2026-12-22 clarified that only a detected game window docks to the edge, while software, apps and desktop no longer anchor any window and instead stay top-center with the normal inset margin, not flush to the edge (1.5.11 r159)",
-  "scope": "Release-license closure for NanoStat 1.5.11 r159 x86_64-pc-windows-msvc, source baseline commit bf8f1bd and release executable SHA-256 B6203270F67F5F2F557FF2265B472A0E14008DB63EEEE8C050CEDF51C2512144",
+  "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing 1.5.3, excluding desktop app windows from OSD docking, hiding OSD over normal apps, keeping OSD monitoring visible on the desktop, a selectable OSD display-scope control with inset OSD placement in software, and a 1.5.6 fix so non-game maximized/Tauri apps are never docked flush to the edge; on 2026-12-22 the owner additionally requested that non-game software windows, including NanoStat itself, keep the OSD top-center inside the foreground window with a 16px inset instead of floating at the screen top outside the window (1.5.7 r155); and that opening the system-tray overflow or other Windows shell surfaces must not anchor the OSD inside the tray popup (1.5.8 r156); and on 2026-12-22 that only games may dock flush while non-game OSD must stay top-center inside the visible application window with a 16px inset even while tray/shell surfaces are open (1.5.9 r157); and on 2026-12-22 that finally only games dock tightly to the game program window while software and desktop no longer anchor to any app window and stay directly top-center flush to the screen top edge (1.5.10 r158); and on 2026-12-22 clarified that only a detected game window docks to the edge, while software, apps and desktop no longer anchor any window and instead stay top-center with the normal inset margin, not flush to the edge (1.5.11 r159); and on 2026-12-22 the owner corrected that final expectation: only detected game windows dock to the game window top edge, while software, apps and desktop do not anchor any window and stay flush to the screen top edge, top-center with no inset margin (1.5.12 r160)",
+  "scope": "Release-license closure for NanoStat 1.5.12 r160 x86_64-pc-windows-msvc, source baseline commit 2557d62 and release executable SHA-256 8EFA72AFBA79F916FBE0B6060DCDEC020D4360DE9BE01152B3C6C072D60A5462",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
@@ -57,14 +57,14 @@
     "terms": "https://visualstudio.microsoft.com/license-terms/"
   },
   "release_build": {
-    "source_baseline": "bf8f1bd",
-    "revision": "r159",
+    "source_baseline": "2557d62",
+    "revision": "r160",
     "executable": {
       "path": "nanostat-native-prototype.exe",
-      "bytes": 16314880,
-      "sha256": "B6203270F67F5F2F557FF2265B472A0E14008DB63EEEE8C050CEDF51C2512144"
+      "bytes": 16315392,
+      "sha256": "8EFA72AFBA79F916FBE0B6060DCDEC020D4360DE9BE01152B3C6C072D60A5462"
     },
-    "cargo_lock_sha256": "4CC5282C37BF981644E1C4D1A3C81A5935741B5FAD26445FFB99E6DD70EB521A",
+    "cargo_lock_sha256": "58534D6AC99D9F7D9A3A26D2CE81BD1DE97EF22D5853FADF93E3943DC200DE20",
     "note": "Unsigned release build; installer assembled by native-prototype/scripts/build-installer.ps1 from a prepared payload. Silent installs skip the PawnIO message box."
   },
   "legacy_artifacts": {
