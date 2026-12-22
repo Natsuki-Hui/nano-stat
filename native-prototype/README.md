@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.8；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.9；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-22：当前 **1.5.8 r156** 软件渲染构建已完成源码回归：外观与位置支持「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口）；只有真正覆盖整屏的非最大化全屏游戏才贴靠顶部，桌面与所有非游戏软件/应用（含 NanoStat 自身窗口、窗口化游戏、最大化窗口与 Tauri 窗口类）都锚定当前前台窗口客户区顶部居中并留 16px 逻辑边距；托盘溢出、开始菜单、任务视图等系统壳层浮窗不再作为锚点，OSD 留在桌面顶部居中并留 16px，不会缩进托盘弹窗。最终回归为 212 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
+> 2026-12-22：当前 **1.5.9 r157** 软件渲染构建已完成源码回归：外观与位置支持「显示范围」选择（仅游戏 / 游戏+桌面 / 全部窗口）；只有真正覆盖整屏的非最大化全屏游戏才贴靠顶部，桌面与所有非游戏软件/应用（含 NanoStat 自身窗口、窗口化游戏、最大化窗口与 Tauri 窗口类）都锚定当前可见应用窗口客户区顶部居中并留 16px 逻辑边距；打开托盘溢出、开始菜单、任务视图等系统壳层浮窗时，OSD 继续锚定浮窗后方仍在显示的应用窗口并留在窗口内顶部居中，不缩进托盘弹窗也不跳到屏幕顶端贴边；纯桌面无应用窗口时才按屏幕顶部居中留 16px。最终回归为 212 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；资产门禁 `verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
 
 ## 当前实现与限制
 
@@ -29,7 +29,7 @@ bun run verify:assets
 
 缓存齐全时可给 Cargo 加 `--offline`。构建脚本严格检查 `rc.exe`、图标、版本和管理员/DPI manifest；缺失或资源编译失败会终止构建，不再只是告警。构建输出位于本目录的 `target/release`。
 
-本轮锁定回归（R156，源码基线 `7503531`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,317,440 字节，SHA-256 `D280B383D7AEE7891023603816FA8DAE86A8AEFEBBF5D7E715DDFFCD0D9CF158`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
+本轮锁定回归（R157，源码基线 `f73e5e8`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,317,440 字节，SHA-256 `AEA44EF6D238295CAB560B86A4417F6F666BC80BB58238B7CEB4B2400F7169AC`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 启动与资源合同
 
