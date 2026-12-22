@@ -2081,7 +2081,8 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
                 self.monitor = monitor;
             }
             let dpi = unsafe { GetDpiForWindow(hwnd) };
-            // 游戏/诊断贴靠目标顶部；桌面、软件与应用在目标区域内留出边距悬浮，不贴边。
+            // 当前运行配置固定贴齐目标顶部（游戏贴游戏窗口、非游戏贴屏幕顶部）；
+            // `docked = false` 的内缩悬浮只保留为底层能力与测试用途。
             let placement_bounds = if request.config.docked {
                 bounds
             } else {

@@ -6,13 +6,14 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
-    IsWindowVisible, IsZoomed, SM_CXSCREEN, SM_CYSCREEN,
+    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongW, GetWindowRect,
+    GetWindowThreadProcessId, IsWindowVisible, IsZoomed, GWL_STYLE, SM_CXSCREEN, SM_CYSCREEN,
 };
 
 /// 已知非游戏进程；名单外仍依赖窗口覆盖率，不宣称完整游戏识别。
 const NON_GAME_PROCESSES: &[&str] = &[
     "explorer",
+    "arke",
     "chrome",
     "msedge",
     "electron",
@@ -181,6 +182,7 @@ const NON_GAME_PROCESSES: &[&str] = &[
 /// 常见桌面应用框架的窗口类名；命中后即使进程名未知也不按游戏贴靠。
 const NON_GAME_WINDOW_CLASSES: &[&str] = &[
     "cabinetwclass",
+    "arkewindow",
     "applicationframewindow",
     "windows.ui.core.corewindow",
     "shell_traywnd",
@@ -224,8 +226,6 @@ const DESKTOP_WINDOW_CLASSES: &[&str] = &[
 pub struct ForegroundSnapshot {
     pub pid: Option<u32>,
     pub is_game_active: bool,
-    /// 窗口本身已覆盖整块屏幕（未最大化）的全屏游戏；窗口化游戏不会置位。
-    pub fullscreen_game: bool,
     /// 前台是桌面/任务栏（没有普通应用窗口）；普通软件与游戏前台均为 false。
     pub desktop_active: bool,
     /// 非全屏但属于未知/游戏类进程的可见窗口：允许采集层继续按实际渲染活动识别。
@@ -349,7 +349,6 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
         let mut snapshot = ForegroundSnapshot {
             pid: None,
             is_game_active: false,
-            fullscreen_game: false,
             desktop_active: false,
             api_candidate: false,
             hwnd,
@@ -368,7 +367,6 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             .is_some_and(|class| is_desktop_window_class(&class));
         let (is_game_active, api_candidate) = classify_window(hwnd, pid);
         snapshot.is_game_active = is_game_active;
-        snapshot.fullscreen_game = is_game_active;
         snapshot.api_candidate = api_candidate;
         snapshot
     }
@@ -392,9 +390,22 @@ fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32)
     width as f32 / screen_width as f32 >= 0.98 && height as f32 / screen_height as f32 >= 0.98
 }
 
+/// 标准桌面窗口框架（标题栏 + 可调整边框）。
+///
+/// 现代桌面应用即使自绘标题栏，也通常保留 `WS_CAPTION | WS_THICKFRAME` 以获得
+/// 系统阴影、贴靠与圆角；而游戏的全屏/无边框窗口通常是 `WS_POPUP` 且没有这组样式。
+/// 只凭 D3D11/D3D12 活动或窗口铺满屏幕判断，会把 Arke 这类 DirectComposition
+/// 文件管理器等桌面应用误判成游戏并贴到软件窗口顶边。
+fn has_standard_desktop_frame(style: u32) -> bool {
+    const WS_CAPTION_BITS: u32 = 0x00C0_0000;
+    const WS_THICKFRAME_BITS: u32 = 0x0004_0000;
+    style & WS_CAPTION_BITS == WS_CAPTION_BITS && style & WS_THICKFRAME_BITS != 0
+}
+
 /// 前台可见窗口的尺寸分类：返回（是否按全屏游戏激活，是否可交给渲染探针判定）。
-/// 窗口化游戏不满足 95% 全屏覆盖时，只要窗口足够大且进程不在非游戏名单，
-/// 仍允许采集层用实际 D3D/Vulkan/Present 证据把它识别为游戏并贴靠其窗口顶部。
+/// 窗口化/无边框游戏不满足 98% 全屏覆盖时，只要窗口足够大、进程不在非游戏名单，
+/// 且不具备标准桌面标题栏与可调整边框，仍允许采集层用实际 D3D/Vulkan/Present
+/// 证据把它识别为游戏并贴靠其窗口顶部。
 fn classify_window_size(
     width: i32,
     height: i32,
@@ -428,6 +439,12 @@ fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
         // 最大化窗口属于桌面程序窗口形态（占据工作区、保留标题栏/边框），
         // 即使进程名未知且带 D3D 合成也不当成游戏，避免把 OSD 贴到普通程序顶边。
         if IsZoomed(hwnd) != 0 {
+            return (false, false);
+        }
+        // 未最大化但保留标准标题栏与可调整边框的窗口同样是桌面软件（例如
+        // 自绘标题栏的 DirectComposition 桌面应用被拉大到接近全屏），
+        // 不进入全屏判定或渲染探针，防止其 D3D 活动被误判成窗口化游戏。
+        if has_standard_desktop_frame(GetWindowLongW(hwnd, GWL_STYLE) as u32) {
             return (false, false);
         }
         let width = rect.right - rect.left;
@@ -472,6 +489,7 @@ mod tests {
             "argus",
             "argus-admin.exe",
             "wps-123",
+            "Arke.exe",
         ] {
             assert!(is_non_game_name(name));
         }
@@ -486,6 +504,7 @@ mod tests {
             "Chrome_WidgetWin_1",
             "Chrome_WidgetWin_0",
             "CabinetWClass",
+            "ArkeWindow",
             "ApplicationFrameWindow",
             "Windows.UI.Core.CoreWindow",
             "HwndWrapper[Doubao.exe;;1234]",
@@ -564,5 +583,22 @@ mod tests {
         assert_eq!(classify_window_size(320, 199, 1920, 1080), (false, false));
         assert_eq!(classify_window_size(320, 200, 1920, 1080), (false, true));
         assert_eq!(classify_window_size(0, 0, 1920, 1080), (false, false));
+    }
+
+    /// 标准桌面框架（标题栏 + 可调整边框）绝不能被渲染探针误判为游戏；
+    /// 全屏/无边框游戏常见的 WS_POPUP 样式仍保留游戏候选资格。
+    #[test]
+    fn standard_desktop_frame_is_never_a_game_candidate() {
+        // Arke 实测窗口样式（最小化时含 WS_MINIMIZE）与普通可调整窗口。
+        assert!(has_standard_desktop_frame(0x34C7_0000));
+        assert!(has_standard_desktop_frame(0x16CF_0000));
+        // 原神全屏：WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN。
+        assert!(!has_standard_desktop_frame(0x9602_0000));
+        // 无边框窗口（WS_POPUP + WS_VISIBLE）与无标题栏工具窗。
+        assert!(!has_standard_desktop_frame(0x9000_0000));
+        assert!(!has_standard_desktop_frame(0x1000_0000));
+        // 只有标题栏或只有可调整边框都不算标准桌面窗口。
+        assert!(!has_standard_desktop_frame(0x10C0_0000));
+        assert!(!has_standard_desktop_frame(0x1004_0000));
     }
 }

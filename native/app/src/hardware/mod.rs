@@ -63,9 +63,6 @@ pub fn get_realtime_stats() -> RealtimeStats {
     let foreground = game::foreground_snapshot();
     let foreground_pid = foreground.pid;
     let mut is_game_active = foreground.is_game_active;
-    // 只有窗口本身覆盖整屏且未最大化的全屏游戏才允许贴靠顶部；
-    // 后续 ETW 识别出的窗口化游戏/软件仍可显示 OSD，但只按非贴边悬浮摆位。
-    let fullscreen_game = foreground.fullscreen_game;
     // 仍为前台应用设置目标，诊断可观察应用渲染；非游戏数据不进入 OSD 契约。
     fps::set_target_pid(foreground_pid);
     fps::settle_fps();
@@ -119,7 +116,6 @@ pub fn get_realtime_stats() -> RealtimeStats {
         disk_read_rate: disk_rates.map(|(read, _)| read),
         disk_write_rate: disk_rates.map(|(_, write)| write),
         is_game_active,
-        fullscreen_game,
         desktop_active: foreground.desktop_active,
         foreground_pid: if !is_game_active && !foreground.desktop_active {
             foreground_pid
@@ -185,7 +181,6 @@ pub fn get_realtime_stats() -> RealtimeStats {
         // 桌面切到同一 explorer.exe 进程下的文件资源管理器窗口时 PID 不变，
         // 必须单独复核桌面窗口类，避免普通软件前台仍保留桌面 OSD。
         stats.is_game_active = false;
-        stats.fullscreen_game = false;
         stats.desktop_active = false;
         stats.foreground_pid = None;
         stats.game_pid = None;
