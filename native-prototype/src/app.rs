@@ -135,23 +135,14 @@ fn osd_enabled_for(
             }))
 }
 
-/// 只有真正全屏游戏（或诊断指定的锚点窗口）才贴靠顶部；窗口化游戏、普通软件、
-/// 应用与桌面一律在内缩边距后悬浮，避免把 OSD 贴到普通程序窗口边缘。
-fn osd_docked_for(stats: Option<&RealtimeStats>, forced: bool) -> bool {
-    forced || stats.is_some_and(|s| s.fullscreen_game)
-}
-
 /// 返回 OSD 要摆进去的窗口客户区。
 ///
-/// 全屏游戏贴靠游戏窗口客户区；非游戏程序（包括 NanoStat 自身窗口）始终锚定到
-/// 当前可见应用窗口的客户区，由 OSD 渲染层内缩边距并顶部居中，只有游戏才贴边。
-/// 托盘溢出等壳层浮窗前台时，`foreground` 已是其后方应用窗口的客户区，OSD 继续
-/// 留在那个窗口里；纯桌面（没有任何应用窗口）返回 `None`，按整块显示器顶部居中
-/// 并留边距。`forced` 是 `--osd-anchor-pid` 诊断目标。
+/// 只有游戏锚定到游戏程序窗口客户区并紧贴其顶部；普通软件、应用与桌面一律
+/// 返回 `None`，直接锚定整块显示器并在屏幕顶部居中贴边。`forced` 是
+/// `--osd-anchor-pid` 诊断目标。
 fn anchor_for(
     stats: Option<&RealtimeStats>,
     forced: Option<u32>,
-    foreground: Option<osd::Anchor>,
 ) -> Option<osd::Anchor> {
     if let Some(pid) = forced {
         return osd::window_client_rect(pid);
@@ -160,7 +151,7 @@ fn anchor_for(
     if stats.is_game_active {
         return stats.game_pid.and_then(osd::window_client_rect);
     }
-    foreground
+    None
 }
 
 /// 非游戏程序与桌面始终把 OSD 固定在屏幕顶部居中，不随位置设置或前台窗口漂移。
@@ -253,8 +244,9 @@ impl Editor {
         let mut c = presentation::overlay_config(s);
         let forced = self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some();
         c.enabled = osd_enabled_for(stats, c.enabled, forced, s.osd_scope);
-        c.anchor = anchor_for(stats, self.forced_anchor, osd::foreground_window_client_rect());
-        c.docked = osd_docked_for(stats, self.forced_anchor.is_some());
+        c.anchor = anchor_for(stats, self.forced_anchor);
+        // 游戏贴齐游戏窗口顶部；非游戏锚定整屏，贴齐屏幕顶部居中。
+        c.docked = true;
         dock_into_window_top(&mut c, stats);
         force_top_center_for_non_game(&mut c, stats);
         c
@@ -813,13 +805,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                         runtime_osd.load(Ordering::Acquire) || forced_anchor.is_some(),
                         settings.osd_scope,
                     );
-                    // 每个采样周期重新取一次目标窗口位置：窗口被拖动/缩放时面板能跟上。
-                    config.anchor = anchor_for(
-                        Some(&stats),
-                        forced_anchor,
-                        osd::foreground_window_client_rect(),
-                    );
-                    config.docked = osd_docked_for(Some(&stats), forced_anchor.is_some());
+                    // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
+                    config.anchor = anchor_for(Some(&stats), forced_anchor);
+                    config.docked = true;
                     dock_into_window_top(&mut config, Some(&stats));
                     force_top_center_for_non_game(&mut config, Some(&stats));
                     let update = sender.update(
@@ -1268,41 +1256,18 @@ mod tests {
         );
     }
 
-    /// 窗口化/误识别的软件即使 is_game_active=true 也不得贴边；只有全屏游戏或诊断强制。
+    /// 非游戏软件与桌面都不锚定应用窗口，直接使用整块显示器并固定屏幕顶部居中；
+    /// 只有游戏才锚定到游戏程序窗口。
     #[test]
-    fn osd_docking_requires_fullscreen_game_or_diagnostic() {
-        let mut stats = presentation::fixture_stats();
-        assert!(!osd_docked_for(Some(&stats), false));
-        stats.is_game_active = true;
-        stats.fullscreen_game = false;
-        assert!(!osd_docked_for(Some(&stats), false));
-        assert!(osd_docked_for(Some(&stats), true));
-        stats.fullscreen_game = true;
-        assert!(osd_docked_for(Some(&stats), false));
-        assert!(!osd_docked_for(None, false));
-    }
-
-    /// 非游戏程序（含 NanoStat 自身窗口）锚定前台窗口顶部居中；桌面退回整屏顶部居中。
-    #[test]
-    fn non_game_osd_is_anchored_to_foreground_window_top_center() {
+    fn non_game_osd_uses_screen_top_center_without_window_anchor() {
         let mut stats = presentation::fixture_stats();
         stats.is_game_active = false;
         stats.desktop_active = false;
-        let window = osd::Anchor {
-            left: 50,
-            top: 80,
-            right: 900,
-            bottom: 700,
-        };
-        assert_eq!(anchor_for(Some(&stats), None, Some(window)), Some(window));
-        // 托盘溢出等壳层浮窗前台（desktop_active=true）但后方仍有应用窗口时，
-        // OSD 继续锚定那个应用窗口，不能跳到屏幕顶端贴边。
+        assert_eq!(anchor_for(Some(&stats), None), None);
+        // 桌面或托盘溢出等壳层浮窗在前台时同样直接贴屏幕顶部居中。
         stats.desktop_active = true;
-        assert_eq!(anchor_for(Some(&stats), None, Some(window)), Some(window));
-        // 纯桌面（后方没有任何应用窗口）退回整屏，顶部居中并留 16px 边距。
-        assert_eq!(anchor_for(Some(&stats), None, None), None);
-        stats.desktop_active = false;
-        assert_eq!(anchor_for(None, None, Some(window)), None);
+        assert_eq!(anchor_for(Some(&stats), None), None);
+        assert_eq!(anchor_for(None, None), None);
         let mut config = osd::OverlayConfig {
             position: osd::OverlayPosition::BottomLeft,
             ..Default::default()

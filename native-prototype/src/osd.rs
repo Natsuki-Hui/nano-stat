@@ -61,9 +61,9 @@ pub struct OverlayConfig {
     pub gap: u8,
     /// Black background opacity percentage. Text is not faded by this value.
     pub opacity: u8,
-    /// 要贴住的窗口客户区；`None` 表示按整块显示器摆位。
+    /// 要贴住的目标矩形：游戏窗口客户区；`None` 表示贴整块显示器的屏幕顶部。
     pub anchor: Option<Anchor>,
-    /// `true`：贴靠目标顶部（游戏/诊断）；`false`：在目标区域或屏幕内留白悬浮（桌面/软件/应用）。
+    /// `true`：贴齐目标顶部（游戏贴游戏窗口、非游戏贴屏幕顶部）；`false`：内缩悬浮。
     pub docked: bool,
 }
 
@@ -77,7 +77,7 @@ impl Default for OverlayConfig {
             gap: 5,
             opacity: 70,
             anchor: None,
-            docked: false,
+            docked: true,
         }
     }
 }
@@ -675,7 +675,7 @@ fn measured_block_size(
 }
 
 #[cfg(windows)]
-pub use win32::{foreground_window_client_rect, window_client_rect, NativeOverlay, OverlaySender};
+pub use win32::{window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(windows)]
 mod win32 {
@@ -1304,130 +1304,6 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         // Continue enumeration; FALSE also denotes deliberate termination and
         // would make distinguishing a real EnumDisplayMonitors error awkward.
         BOOL(1)
-    }
-
-    /// 系统壳层浮窗（托盘溢出、开始菜单、任务视图、输入法/菜单弹窗等）不属于应用窗口，
-    /// 不能作为 OSD 的窗口内锚点，否则会缩进托盘弹窗里。
-    fn is_shell_surface_class(class_name: &str) -> bool {
-        let lower = class_name.to_ascii_lowercase();
-        matches!(
-            lower.as_str(),
-            "notifyiconoverflowwindow"
-                | "toplevelwindowforoverflowxamlisland"
-                | "xamlexplorerhostislandwindow"
-                | "windows.ui.core.corewindow"
-                | "xaml_windowedpopupclass"
-                | "popuphost"
-                | "multitaskingviewframe"
-                | "tasklistthumbnailwnd"
-                | "taskswitcherwnd"
-                | "foregroundstaging"
-                | "shell_traywnd"
-                | "shell_secondarytraywnd"
-                | "progman"
-                | "workerw"
-        )
-    }
-
-    /// 读取窗口类名；读取失败返回 `None`。
-    fn window_class_name(hwnd: HWND) -> Option<String> {
-        unsafe {
-            let mut buf = [0u16; 256];
-            let len = GetClassNameW(hwnd, &mut buf);
-            (len > 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
-        }
-    }
-
-    /// 取指定顶层窗口的客户区屏幕矩形；不可见、最小化或客户区为空时返回 `None`。
-    fn client_rect_of(hwnd: HWND) -> Option<Anchor> {
-        unsafe {
-            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
-                return None;
-            }
-            let mut client = RECT::default();
-            GetClientRect(hwnd, &mut client).ok()?;
-            let width = client.right - client.left;
-            let height = client.bottom - client.top;
-            if width <= 0 || height <= 0 {
-                return None;
-            }
-            let mut origin = POINT { x: 0, y: 0 };
-            if !ClientToScreen(hwnd, &mut origin).as_bool() {
-                return None;
-            }
-            Some(Anchor {
-                left: origin.x,
-                top: origin.y,
-                right: origin.x + width,
-                bottom: origin.y + height,
-            })
-        }
-    }
-
-    /// 前台是系统壳层浮窗时，沿 Z 序往下找第一个仍可见的普通应用窗口。
-    ///
-    /// 托盘溢出、开始菜单等壳层浮窗弹出时，原来的应用窗口仍在它后面显示；
-    /// OSD 应继续留在那个应用窗口内顶部居中，而不是跳到屏幕顶端贴边或缩进浮窗。
-    /// 跳过壳层窗口、本程序自己的 OSD 浮层、工具窗、无标题辅助窗和过小窗口。
-    fn application_window_behind_shell(shell: HWND) -> Option<Anchor> {
-        unsafe {
-            let mut current = match GetWindow(shell, GW_HWNDNEXT) {
-                Ok(hwnd) => hwnd,
-                Err(_) => return None,
-            };
-            for _ in 0..512 {
-                if current.0.is_null() {
-                    break;
-                }
-                let next = GetWindow(current, GW_HWNDNEXT).ok();
-                let class_name = window_class_name(current);
-                let is_shell = class_name
-                    .as_deref()
-                    .is_some_and(is_shell_surface_class);
-                let is_own_osd = class_name
-                    .as_deref()
-                    .is_some_and(|name| name.starts_with("NanoStat.Native.OSD."));
-                let ex_style = GetWindowLongW(current, GWL_EXSTYLE) as u32;
-                let is_tool = ex_style & WS_EX_TOOLWINDOW.0 != 0;
-                let mut title = [0u16; 2];
-                let has_title = GetWindowTextW(current, &mut title) > 0;
-                if !is_shell && !is_own_osd && !is_tool && has_title {
-                    if let Some(anchor) = client_rect_of(current) {
-                        if anchor.right - anchor.left >= 64 && anchor.bottom - anchor.top >= 64 {
-                            return Some(anchor);
-                        }
-                    }
-                }
-                match next {
-                    Some(hwnd) if !hwnd.0.is_null() => current = hwnd,
-                    _ => break,
-                }
-            }
-            None
-        }
-    }
-
-    /// 取当前前台窗口的**客户区**屏幕矩形（不限定进程，NanoStat 自身窗口也包含）。
-    ///
-    /// 非游戏程序内的 OSD 用它做顶部居中锚点，再由渲染层内缩 16px，避免贴边。
-    /// 当前前台是系统壳层浮窗（如托盘溢出弹窗）时，改为锚定其后方仍在显示的应用
-    /// 窗口，这样打开托盘时 OSD 继续留在原应用窗口内，不会跳到屏幕顶端或缩进托盘；
-    /// 后方没有应用窗口（纯桌面）时返回 `None`，由桌面顶部居中并留边距。
-    pub fn foreground_window_client_rect() -> Option<Anchor> {
-        unsafe {
-            let hwnd = GetForegroundWindow();
-            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
-                return None;
-            }
-            if window_class_name(hwnd)
-                .as_deref()
-                .is_some_and(is_shell_surface_class)
-            {
-                application_window_behind_shell(hwnd)
-            } else {
-                client_rect_of(hwnd)
-            }
-        }
     }
 
     /// 找出某个进程最值得贴住的顶层窗口，返回它的**客户区**屏幕矩形。
@@ -2985,11 +2861,6 @@ mod unsupported {
     use super::*;
     use std::time::Duration;
 
-    /// 非 Windows 平台没有前台窗口客户区。
-    pub fn foreground_window_client_rect() -> Option<Anchor> {
-        None
-    }
-
     /// 非 Windows 平台没有可贴住的窗口。
     pub fn window_client_rect(_pid: u32) -> Option<Anchor> {
         None
@@ -3033,13 +2904,13 @@ mod unsupported {
     }
 }
 #[cfg(not(windows))]
-pub use unsupported::{foreground_window_client_rect, window_client_rect, NativeOverlay, OverlaySender};
+pub use unsupported::{window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// 桌面/软件场景按 16 逻辑像素内缩悬浮；游戏贴靠锚点保持贴齐顶部。
+    /// 内缩悬浮仅作为内缩模式能力保留；当前应用固定贴齐锚点顶部。
     #[test]
     fn floating_bounds_keep_osd_away_from_window_and_screen_edges() {
         let monitor = MonitorBounds { left: 0, top: 0, right: 1920, bottom: 1080 };
@@ -3068,6 +2939,15 @@ mod tests {
         // 极小区域放不下双边距时退回原区域，避免负尺寸。
         let tiny = MonitorBounds { left: 0, top: 0, right: 20, bottom: 10 };
         assert_eq!(floating_bounds(tiny, 96).unwrap(), tiny);
+    }
+
+    /// 非游戏默认锚定整屏并贴齐屏幕顶部居中；软件窗口不参与摆位。
+    #[test]
+    fn screen_top_center_is_flush_to_screen_top_edge() {
+        let monitor = MonitorBounds { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let bounds = anchor_bounds(None, monitor);
+        let placed = place_overlay(bounds, 400, 21, OverlayPosition::TopCenter).unwrap();
+        assert_eq!((placed.x, placed.y), (760, 0));
     }
 
     /// 有可见的窗口客户区就贴窗，只有不可见的锚点才回退。

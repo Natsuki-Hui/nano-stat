@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 const EXPECTED_ICON = "e75250148d3f6dec31d16b238ac236d632321dad7d42e3d857ab6df845f3aa65";
 const EXPECTED_MANIFEST = "43037548c5cb1d7603eba6067ac6869d34cd543d312f3e8ace21c09cd451ed16";
-const EXPECTED_VERSION_RESOURCE = "eb78cd9caf01fefe8d8ffdaefec1fbda5c9b45f727217a2bd04b7201c5d4f9c2";
-const VERSION = [1, 5, 9, 0] as const;
+const EXPECTED_VERSION_RESOURCE = "da8993e0480de7e0506258e3d35e051dc4c49495bfb40ba5453e148e2520121f";
+const VERSION = [1, 5, 10, 0] as const;
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -26,7 +26,7 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
   check(hash(ico) === EXPECTED_ICON, "unexpected source icon");
   const iconCount = ico.readUInt16LE(4);
   check(hash(manifestTemplate) === EXPECTED_MANIFEST, "unexpected source manifest");
-  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.9.0"));
+  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.10.0"));
   check(renderedManifest.includes(Buffer.from('level="requireAdministrator" uiAccess="false"'))
     && renderedManifest.includes(Buffer.from(">PerMonitorV2<")), "source manifest policy");
   check(image.length >= 256, "truncated PE image");
@@ -98,7 +98,7 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
   check(manifest.equals(renderedManifest), "embedded manifest differs from policy template");
 
   const version = get(16, 1), fixed = 40;
-  check(version.length >= 92 && version.length === 648 && hash(version) === EXPECTED_VERSION_RESOURCE
+  check(version.length >= 92 && version.length === 656 && hash(version) === EXPECTED_VERSION_RESOURCE
     && version.readUInt16LE(0) === version.length && version.readUInt16LE(2) === 52
     && version.toString("utf16le", 6, 38) === "VS_VERSION_INFO\0"
     && version.readUInt32LE(fixed) === 0xfeef04bd, "invalid VS_VERSION_INFO structure");
