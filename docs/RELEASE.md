@@ -27,7 +27,7 @@ bun test tools/tests
 bun run verify:assets
 ```
 
-发布前要求：Rust 测试全部通过（当前 211 passed / 3 ignored + 集成 12 / 5 / 11），`verify:assets` 通过且 `release = "license-cleared"`。
+发布前要求：Rust 测试全部通过（当前 212 passed / 3 ignored + 集成 12 / 5 / 11），`verify:assets` 通过且 `release = "license-cleared"`。
 
 ## 3. 安装载荷内容
 
