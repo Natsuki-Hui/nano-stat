@@ -143,9 +143,9 @@ fn osd_docked_for(stats: Option<&RealtimeStats>, forced: bool) -> bool {
 
 /// 返回 OSD 要摆进去的窗口客户区。
 ///
-/// 游戏贴靠游戏窗口客户区；普通软件/应用前台时锚定到其前台窗口客户区，
-/// 再由 OSD 渲染层留出边距悬浮（不贴边）；桌面或无法取得窗口时返回 `None`，
-/// 按整块显示器留白摆位。`forced` 是 `--osd-anchor-pid` 诊断目标。
+/// 游戏贴靠游戏窗口客户区；普通软件/应用与桌面始终返回 `None`，固定按整块
+/// 显示器顶部居中并留出边距悬浮，不随前台窗口左右移动。`forced` 是
+/// `--osd-anchor-pid` 诊断目标。
 fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd::Anchor> {
     if let Some(pid) = forced {
         return osd::window_client_rect(pid);
@@ -154,7 +154,17 @@ fn anchor_for(stats: Option<&RealtimeStats>, forced: Option<u32>) -> Option<osd:
     if stats.is_game_active {
         return stats.game_pid.and_then(osd::window_client_rect);
     }
-    stats.foreground_pid.and_then(osd::foreground_client_rect_for)
+    None
+}
+
+/// 非游戏程序与桌面始终把 OSD 固定在屏幕顶部居中，不随位置设置或前台窗口漂移。
+fn force_top_center_for_non_game(
+    config: &mut osd::OverlayConfig,
+    stats: Option<&RealtimeStats>,
+) {
+    if stats.is_some_and(|s| !s.is_game_active) {
+        config.position = osd::OverlayPosition::TopCenter;
+    }
 }
 
 /// 当前激活的游戏是否已识别出受支持的图形渲染模式。
@@ -240,6 +250,7 @@ impl Editor {
         c.anchor = anchor_for(stats, self.forced_anchor);
         c.docked = osd_docked_for(stats, self.forced_anchor.is_some());
         dock_into_window_top(&mut c, stats);
+        force_top_center_for_non_game(&mut c, stats);
         c
     }
     /// 把草稿设置与最新样本同步到界面控件。
@@ -800,6 +811,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     config.anchor = anchor_for(Some(&stats), forced_anchor);
                     config.docked = osd_docked_for(Some(&stats), forced_anchor.is_some());
                     dock_into_window_top(&mut config, Some(&stats));
+                    force_top_center_for_non_game(&mut config, Some(&stats));
                     let update = sender.update(
                         presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
                         config,
@@ -1258,6 +1270,29 @@ mod tests {
         stats.fullscreen_game = true;
         assert!(osd_docked_for(Some(&stats), false));
         assert!(!osd_docked_for(None, false));
+    }
+
+    /// 非游戏程序与桌面：OSD 不锚定任何应用窗口，始终固定在屏幕顶部居中。
+    #[test]
+    fn non_game_osd_is_always_screen_top_center() {
+        let mut stats = presentation::fixture_stats();
+        stats.is_game_active = false;
+        stats.foreground_pid = Some(4321);
+        assert_eq!(anchor_for(Some(&stats), None), None);
+        let mut config = osd::OverlayConfig {
+            position: osd::OverlayPosition::BottomLeft,
+            ..Default::default()
+        };
+        force_top_center_for_non_game(&mut config, Some(&stats));
+        assert_eq!(config.position, osd::OverlayPosition::TopCenter);
+        // 游戏状态不改写位置设置，沿用游戏自身的位置逻辑。
+        stats.is_game_active = true;
+        let mut game_config = osd::OverlayConfig {
+            position: osd::OverlayPosition::BottomLeft,
+            ..Default::default()
+        };
+        force_top_center_for_non_game(&mut game_config, Some(&stats));
+        assert_eq!(game_config.position, osd::OverlayPosition::BottomLeft);
     }
 
     /// 显示范围按钮控制非游戏场景是否显示；诊断参数仍可强制显示。

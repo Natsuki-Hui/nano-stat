@@ -675,7 +675,7 @@ fn measured_block_size(
 }
 
 #[cfg(windows)]
-pub use win32::{foreground_client_rect_for, window_client_rect, NativeOverlay, OverlaySender};
+pub use win32::{window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(windows)]
 mod win32 {
@@ -1368,41 +1368,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         ok.ok().and_then(|()| search.best).map(|(_, anchor)| anchor)
     }
 
-    /// 返回当前前台窗口的**客户区**屏幕矩形，并校验它确实属于指定 PID。
-    ///
-    /// 普通软件/应用前台时用它把 OSD 放进窗口内部（再由渲染层留出边距，不贴边）。
-    /// 前台不是该进程、窗口隐藏/最小化或没有有效客户区时返回 `None`，退回屏幕摆位。
-    pub fn foreground_client_rect_for(pid: u32) -> Option<Anchor> {
-        unsafe {
-            let hwnd = GetForegroundWindow();
-            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
-                return None;
-            }
-            let mut owner = 0u32;
-            GetWindowThreadProcessId(hwnd, Some(&mut owner));
-            if owner != pid {
-                return None;
-            }
-            let mut client = RECT::default();
-            GetClientRect(hwnd, &mut client).ok()?;
-            let width = client.right - client.left;
-            let height = client.bottom - client.top;
-            if width <= 0 || height <= 0 {
-                return None;
-            }
-            let mut origin = POINT { x: 0, y: 0 };
-            if !ClientToScreen(hwnd, &mut origin).as_bool() {
-                return None;
-            }
-            Some(Anchor {
-                left: origin.x,
-                top: origin.y,
-                right: origin.x + width,
-                bottom: origin.y + height,
-            })
-        }
-    }
-
+    
     /// 取主显示器的物理边界。`返回`：找不到主屏或尺寸非法时返回错误文本。
     fn primary_monitor() -> Result<MonitorBounds, String> {
         let mut search = MonitorSearch::default();
@@ -2900,11 +2866,7 @@ mod unsupported {
         None
     }
 
-    /// 非 Windows 平台没有前台应用客户区。
-    pub fn foreground_client_rect_for(_pid: u32) -> Option<Anchor> {
-        None
-    }
-
+    
     pub struct NativeOverlay;
     #[derive(Clone)]
     pub struct OverlaySender;
@@ -2942,7 +2904,7 @@ mod unsupported {
     }
 }
 #[cfg(not(windows))]
-pub use unsupported::{foreground_client_rect_for, window_client_rect, NativeOverlay, OverlaySender};
+pub use unsupported::{window_client_rect, NativeOverlay, OverlaySender};
 
 #[cfg(test)]
 mod tests {
