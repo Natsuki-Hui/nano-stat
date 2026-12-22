@@ -173,6 +173,8 @@ pub struct RealtimeStats {
     pub disk_write_rate: Option<f64>,
     /// 前台是否检测到游戏（全屏窗口或窗口化渲染游戏）
     pub is_game_active: bool,
+    /// 是否为真正覆盖整块屏幕的全屏游戏；只有它为 true 时 OSD 才贴靠目标顶部
+    pub fullscreen_game: bool,
     /// 前台是否为桌面（无应用窗口，或桌面/任务栏壳体）；普通软件前台为 false
     pub desktop_active: bool,
     /// 前台普通软件/应用窗口的 PID（非游戏、非桌面、非本进程）；其他场景为 None

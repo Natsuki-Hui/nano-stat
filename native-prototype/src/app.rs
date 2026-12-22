@@ -135,6 +135,12 @@ fn osd_enabled_for(
             }))
 }
 
+/// 只有真正全屏游戏（或诊断指定的锚点窗口）才贴靠顶部；窗口化游戏、普通软件、
+/// 应用与桌面一律在内缩边距后悬浮，避免把 OSD 贴到普通程序窗口边缘。
+fn osd_docked_for(stats: Option<&RealtimeStats>, forced: bool) -> bool {
+    forced || stats.is_some_and(|s| s.fullscreen_game)
+}
+
 /// 返回 OSD 要摆进去的窗口客户区。
 ///
 /// 游戏贴靠游戏窗口客户区；普通软件/应用前台时锚定到其前台窗口客户区，
@@ -232,7 +238,7 @@ impl Editor {
         let forced = self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some();
         c.enabled = osd_enabled_for(stats, c.enabled, forced, s.osd_scope);
         c.anchor = anchor_for(stats, self.forced_anchor);
-        c.docked = self.forced_anchor.is_some() || stats.is_some_and(|s| s.is_game_active);
+        c.docked = osd_docked_for(stats, self.forced_anchor.is_some());
         dock_into_window_top(&mut c, stats);
         c
     }
@@ -792,7 +798,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     );
                     // 每个采样周期重新取一次目标窗口位置：窗口被拖动/缩放时面板能跟上。
                     config.anchor = anchor_for(Some(&stats), forced_anchor);
-                    config.docked = forced_anchor.is_some() || stats.is_game_active;
+                    config.docked = osd_docked_for(Some(&stats), forced_anchor.is_some());
                     dock_into_window_top(&mut config, Some(&stats));
                     let update = sender.update(
                         presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
@@ -1238,6 +1244,20 @@ mod tests {
             stale_message(Some(true), Some("trace write failed")),
             Some("trace write failed")
         );
+    }
+
+    /// 窗口化/误识别的软件即使 is_game_active=true 也不得贴边；只有全屏游戏或诊断强制。
+    #[test]
+    fn osd_docking_requires_fullscreen_game_or_diagnostic() {
+        let mut stats = presentation::fixture_stats();
+        assert!(!osd_docked_for(Some(&stats), false));
+        stats.is_game_active = true;
+        stats.fullscreen_game = false;
+        assert!(!osd_docked_for(Some(&stats), false));
+        assert!(osd_docked_for(Some(&stats), true));
+        stats.fullscreen_game = true;
+        assert!(osd_docked_for(Some(&stats), false));
+        assert!(!osd_docked_for(None, false));
     }
 
     /// 显示范围按钮控制非游戏场景是否显示；诊断参数仍可强制显示。

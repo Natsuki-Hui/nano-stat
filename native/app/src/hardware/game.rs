@@ -7,7 +7,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
-    IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
+    IsWindowVisible, IsZoomed, SM_CXSCREEN, SM_CYSCREEN,
 };
 
 /// 已知非游戏进程；名单外仍依赖窗口覆盖率，不宣称完整游戏识别。
@@ -193,6 +193,7 @@ const NON_GAME_WINDOW_CLASSES: &[&str] = &[
     "winuidesktopwin32windowclass",
     "flutter_runner_win32_window",
     "avalonia_window",
+    "tauri window",
     "potplayer",
     "potplayermini64",
     "vlc",
@@ -212,6 +213,8 @@ const DESKTOP_WINDOW_CLASSES: &[&str] = &[
 pub struct ForegroundSnapshot {
     pub pid: Option<u32>,
     pub is_game_active: bool,
+    /// 窗口本身已覆盖整块屏幕（未最大化）的全屏游戏；窗口化游戏不会置位。
+    pub fullscreen_game: bool,
     /// 前台是桌面/任务栏（没有普通应用窗口）；普通软件与游戏前台均为 false。
     pub desktop_active: bool,
     /// 非全屏但属于未知/游戏类进程的可见窗口：允许采集层继续按实际渲染活动识别。
@@ -335,6 +338,7 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
         let mut snapshot = ForegroundSnapshot {
             pid: None,
             is_game_active: false,
+            fullscreen_game: false,
             desktop_active: false,
             api_candidate: false,
             hwnd,
@@ -353,6 +357,7 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             .is_some_and(|class| is_desktop_window_class(&class));
         let (is_game_active, api_candidate) = classify_window(hwnd, pid);
         snapshot.is_game_active = is_game_active;
+        snapshot.fullscreen_game = is_game_active;
         snapshot.api_candidate = api_candidate;
         snapshot
     }
@@ -367,11 +372,13 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
 ///
 /// 分母与 `GetWindowRect` 必须同源（同为 DPI 逻辑坐标）：125%/150% 缩放下全屏
 /// 独占游戏窗口矩形是逻辑值，与 `MonitorInfo.rcMonitor` 物理值不同源会误判。
+/// 真正全屏游戏应覆盖整块物理屏幕；最大化桌面窗口只覆盖工作区（不含任务栏，
+/// 高度通常约 96%），因此阈值必须高于 96% 而低于 100%，避免把普通最大化程序误判成游戏。
 fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32) -> bool {
     if width <= 0 || height <= 0 || screen_width <= 0 || screen_height <= 0 {
         return false;
     }
-    width as f32 / screen_width as f32 >= 0.95 && height as f32 / screen_height as f32 >= 0.95
+    width as f32 / screen_width as f32 >= 0.98 && height as f32 / screen_height as f32 >= 0.98
 }
 
 /// 前台可见窗口的尺寸分类：返回（是否按全屏游戏激活，是否可交给渲染探针判定）。
@@ -405,6 +412,11 @@ fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
             bottom: 0,
         };
         if GetWindowRect(hwnd, &mut rect) == 0 {
+            return (false, false);
+        }
+        // 最大化窗口属于桌面程序窗口形态（占据工作区、保留标题栏/边框），
+        // 即使进程名未知且带 D3D 合成也不当成游戏，避免把 OSD 贴到普通程序顶边。
+        if IsZoomed(hwnd) != 0 {
             return (false, false);
         }
         let width = rect.right - rect.left;
@@ -475,6 +487,7 @@ mod tests {
             "WinUIDesktopWin32WindowClass",
             "FLUTTER_RUNNER_WIN32_WINDOW",
             "Avalonia_Window",
+            "Tauri Window",
         ] {
             assert!(is_non_game_window_class(class), "{class} should be excluded");
         }
@@ -508,6 +521,9 @@ mod tests {
         assert!(!covers_screen(1536, 864, 1920, 1080));
         // 100% DPI 正常全屏。
         assert!(covers_screen(1920, 1080, 1920, 1080));
+        // 最大化桌面窗口（含不可见边框）只覆盖工作区：约 96% 高度不算全屏游戏。
+        assert!(!covers_screen(1938, 1038, 1920, 1080));
+        assert!(!covers_screen(1920, 1017, 1920, 1080));
         // 非全屏窗口（半屏）不覆盖。
         assert!(!covers_screen(960, 540, 1920, 1080));
         // 零/负值一律不覆盖，不把未知硬判成游戏。
@@ -521,6 +537,7 @@ mod tests {
         assert_eq!(classify_window_size(1536, 864, 1536, 864), (true, false));
         assert_eq!(classify_window_size(1280, 720, 1920, 1080), (false, true));
         assert_eq!(classify_window_size(1920, 1017, 1920, 1080), (false, true));
+        assert_eq!(classify_window_size(1938, 1038, 1920, 1080), (false, true));
         assert_eq!(classify_window_size(319, 200, 1920, 1080), (false, false));
         assert_eq!(classify_window_size(320, 199, 1920, 1080), (false, false));
         assert_eq!(classify_window_size(320, 200, 1920, 1080), (false, true));
