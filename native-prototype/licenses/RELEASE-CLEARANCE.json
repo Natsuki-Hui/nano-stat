@@ -2,7 +2,7 @@
   "schema": "nano-stat/release-license-clearance/v1",
   "recorded_on": "2026-12-22",
   "authority": "NanoStat project owner delegated all remaining release-license work to the assistant in this session and approved the final release wrap-up on 2026-12-20; on 2026-12-21 the owner requested MITNC-1.0 adoption and a winget-ready silent installer rebuild; on 2026-12-22 the owner requested publishing 1.5.3, excluding desktop app windows from OSD docking, hiding OSD over normal apps, keeping OSD monitoring visible on the desktop, a selectable OSD display-scope control with inset OSD placement in software, and a 1.5.6 fix so non-game maximized/Tauri apps are never docked flush to the edge and non-game OSD stays fixed top-center on screen with a 16px inset",
-  "scope": "Release-license closure for NanoStat 1.5.6 r154 x86_64-pc-windows-msvc, source baseline commit bcd5241 and release executable SHA-256 1E441F007E964B21727EB8CE5C26C87E2D01648FD2E72B2B2FB12CA6F0F45EB5",
+  "scope": "Release-license closure for NanoStat 1.5.6 r154 x86_64-pc-windows-msvc, source baseline commit 5935d50 and release executable SHA-256 1E441F007E964B21727EB8CE5C26C87E2D01648FD2E72B2B2FB12CA6F0F45EB5",
   "decision": "license-cleared",
   "limitations": [
     "This is an engineering record of owner-delegated license elections and third-party review acceptance, not legal advice or an independent counsel opinion.",
@@ -57,7 +57,7 @@
     "terms": "https://visualstudio.microsoft.com/license-terms/"
   },
   "release_build": {
-    "source_baseline": "bcd5241",
+    "source_baseline": "5935d50",
     "revision": "r154",
     "executable": {
       "path": "nanostat-native-prototype.exe",

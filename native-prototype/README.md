@@ -29,7 +29,7 @@ bun run verify:assets
 
 缓存齐全时可给 Cargo 加 `--offline`。构建脚本严格检查 `rc.exe`、图标、版本和管理员/DPI manifest；缺失或资源编译失败会终止构建，不再只是告警。构建输出位于本目录的 `target/release`。
 
-本轮锁定回归（R154，源码基线 `bcd5241`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,313,856 字节，SHA-256 `1E441F007E964B21727EB8CE5C26C87E2D01648FD2E72B2B2FB12CA6F0F45EB5`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
+本轮锁定回归（R154，源码基线 `5935d50`）：主测试 **212 通过、3 ignored**，另有集成测试 12 / 5 / 11 全部通过；`bun run verify:assets` 通过并输出 `release = "license-cleared"`。三个 ignored 是既有性能用例和会创建 HWND 的生命周期 smoke，未擅自启用。发行可执行文件 16,313,856 字节，SHA-256 `1E441F007E964B21727EB8CE5C26C87E2D01648FD2E72B2B2FB12CA6F0F45EB5`；输入哈希、命令和许可清关见 [RELEASE-LICENSE-CLEARANCE.md](../docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 启动与资源合同
 
