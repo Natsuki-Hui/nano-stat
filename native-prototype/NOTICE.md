@@ -1,6 +1,6 @@
 # 原生迁移中的组件与许可记录
 
-> 2026-12-22：发行许可材料已按当前 1.5.7 r155 构建复核（MITNC-1.0 自有代码许可；OSD 支持在设置中选择显示范围，非游戏程序含 NanoStat 自身窗口内顶部居中并留 16px 边距悬浮不贴边，桌面在屏幕顶部居中留 16px 边距，只有真正全屏游戏贴靠窗口顶部；最大化窗口、Tauri 等桌面窗口不会再被误判为游戏；依赖与第三方许可清关结论不变），记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
+> 2026-12-22：发行许可材料已按当前 1.5.8 r156 构建复核（MITNC-1.0 自有代码许可；OSD 支持在设置中选择显示范围，非游戏程序含 NanoStat 自身窗口内顶部居中并留 16px 边距悬浮不贴边，桌面与托盘溢出等系统壳层浮窗在桌面顶部居中留 16px 边距、不会缩进托盘弹窗，只有真正全屏游戏贴靠窗口顶部；最大化窗口、Tauri 等桌面窗口不会再被误判为游戏；依赖与第三方许可清关结论不变），记录见 [RELEASE-CLEARANCE.json](<licenses/RELEASE-CLEARANCE.json>) 与 [清关说明](<../docs/RELEASE-LICENSE-CLEARANCE.md>)。本页不是法律意见；所有第三方许可正文与通知条款继续优先适用。
 
 已补齐的直接许可正文与来源哈希见 [licenses/SOURCES.json](<licenses/SOURCES.json>) 与 [Rust SOURCES.json](<licenses/rust/SOURCES.json>)。新桥源码、新字体、Rust 依赖、.NET 10 桥材料、Microsoft VC++ 运行库与图标来源均有可追溯基线和随包正文；运行验收与法律意见不由这些文件代替。
 
