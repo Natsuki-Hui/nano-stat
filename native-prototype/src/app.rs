@@ -116,12 +116,12 @@ fn stale_message(fresh: Option<bool>, failure: Option<&str>) -> Option<&str> {
     }
 }
 
-/// 只有前台为游戏时才显示 OSD 监控；普通软件和应用即使开启 OSD 也保持隐藏。
+/// 前台是游戏或桌面时显示 OSD 监控；普通软件和应用即使开启 OSD 也保持隐藏。
 ///
 /// `requested` 对应用户设置里的 OSD 开关；`forced` 为诊断用强制显示
 /// （`--show-osd` / `--osd-anchor-pid`），不写回用户配置。
 fn osd_enabled_for(stats: Option<&RealtimeStats>, requested: bool, forced: bool) -> bool {
-    forced || (requested && stats.is_some_and(|s| s.is_game_active))
+    forced || (requested && stats.is_some_and(|s| s.is_game_active || s.desktop_active))
 }
 
 /// 悬浮面板要贴住的窗口客户区。
@@ -1226,14 +1226,18 @@ mod tests {
         );
     }
 
-    /// 普通软件/桌面无游戏时隐藏 OSD；诊断参数仍可强制显示。
+    /// 桌面和游戏显示 OSD，普通软件/应用前台隐藏；诊断参数仍可强制显示。
     #[test]
     fn osd_hidden_for_non_game_apps_unless_diagnostic() {
         let mut stats = presentation::fixture_stats();
         stats.is_game_active = false;
+        stats.desktop_active = false;
         assert!(!osd_enabled_for(Some(&stats), true, false));
         assert!(!osd_enabled_for(None, true, false));
         assert!(osd_enabled_for(Some(&stats), true, true));
+        stats.desktop_active = true;
+        assert!(osd_enabled_for(Some(&stats), true, false));
+        stats.desktop_active = false;
         stats.is_game_active = true;
         assert!(osd_enabled_for(Some(&stats), true, false));
         assert!(!osd_enabled_for(Some(&stats), false, false));

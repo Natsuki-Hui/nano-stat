@@ -6,7 +6,7 @@
 
 **Windows 硬件监控 + 游戏内 OSD。** 平时打开总览看 CPU、显卡、内存、磁盘和网络；游戏时把 FPS、渲染模式和硬件读数直接贴到屏幕上，不用来回切窗口。
 
-> 当前版本：**NanoStat 1.5.3** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
+> 当前版本：**NanoStat 1.5.4** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
 
 ## 界面预览
 
@@ -38,14 +38,14 @@ CPU、GPU、内存、存储与网络集中在一页；有传感器的数据才�
 
 - **硬件总览**：CPU / GPU / 内存 / 显存 / 磁盘 / 网络状态；提供 CPU、GPU 近 60 秒变化曲线，以及温度、频率、功耗、显存占用等可用传感器数据。
 - **游戏内 OSD**：显示 FPS、1% Low、0.1% Low、渲染 API、帧生成类型、CPU / GPU / 内存 / 显存 / 网络 / 硬盘等指标，可按行自由组合。
-- **检测到渲染模式就贴顶居中**：识别到 D3D9、D3D11、D3D12、Vulkan、DXGI 或 OpenGL 渲染模式后，OSD 紧贴游戏窗口客户区顶部居中；窗口化游戏同样适用。浏览器、Electron、聊天/办公/编辑类软件等桌面应用不会触发游戏识别，前台是普通软件或桌面时完全不显示 OSD 监控。
+- **桌面与游戏显示 OSD**：识别到 D3D9、D3D11、D3D12、Vulkan、DXGI 或 OpenGL 渲染模式后，OSD 紧贴游戏窗口客户区顶部居中；窗口化游戏同样适用。回到桌面时保留硬件监控；前台是浏览器、Electron、聊天/办公/编辑等普通软件时，OSD 完全隐藏。
 - **不靠猜帧生成**：帧生成类型优先取 PresentMon 实测标签或已知配置中明确开启的技术选择；没有可靠信号时不显示标签，不用 FPS 倍数反推。
 - **不注入、不抢焦点**：OSD 是独立的 Windows 分层窗口，保持置顶并支持鼠标穿透，不向游戏进程注入代码，也不会抢走游戏焦点。
 - **原生轻量**：界面使用 Slint 软件渲染器，不需要 WebView2、OpenGL 驱动或浏览器运行时；硬件采集由独立的 `lhm-bridge` 与 PresentMon 完成。
 
 ## 下载与安装
 
-前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.0.exe`，双击运行即可。
+前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.4.exe`，双击运行即可。
 
 也可以先核对 Release 页公布的 SHA-256，再运行安装包。
 
@@ -56,13 +56,12 @@ CPU、GPU、内存、存储与网络集中在一页；有传感器的数据才�
 - **管理员权限**：主程序和安装器使用管理员清单启动，安装和运行都可能出现 UAC 提示；程序不会绕过 UAC，也不会自动安装驱动。
 - **PawnIO 驱动**：读取 CPU 温度、封装功耗等数据需要 [PawnIO](https://pawnio.eu/)。安装器只检测并提示，不会自动下载或安装；未安装时部分温度 / 功耗项显示为 `--`，其他功能仍可使用。
 - **未签名提示**：当前主程序和安装包没有代码签名，Windows SmartScreen 可能提示“未知发布者”。请核对 Release 页的 SHA-256 后选择“仍要运行”。
-- **winget**：目前未收录到 winget 公共源，请通过 GitHub Releases 安装。清单源文件见 [`packaging/winget/`](packaging/winget/README.md)（此前的 `microsoft/winget-pkgs#512075` 已关闭且未合并）。
 
 ## 游戏内 OSD 怎么用
 
 1. 启动 NanoStat，切到左侧 **游戏内监控**。
 2. 确认右上角 **悬浮面板** 开关已开启（默认开启），按需要选择显示项和排列；也可以直接在预览里查看效果。
-3. 启动游戏。识别为游戏并检测到支持的渲染模式后，OSD 会贴到游戏窗口顶部中间；切到桌面或普通软件时 OSD 会隐藏，不会出现在应用窗口上。
+3. 启动游戏。识别为游戏并检测到支持的渲染模式后，OSD 会贴到游戏窗口顶部中间；切到桌面时保留 OSD 硬件监控，切到普通软件或应用时 OSD 会隐藏。
 
 如果某些字段没有数据，先确认游戏是否被正确识别、PawnIO / PresentMon 是否可用；温度、功耗、帧率等项目能否读取取决于硬件、驱动、权限和游戏本身。
 
@@ -110,7 +109,7 @@ bun run verify:assets
 校验下载的便携包：
 
 ```powershell
-gh attestation verify .\NanoStat-1.5.0-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
+gh attestation verify .\NanoStat-1.5.4-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
 ```
 
 正式安装包由本地许可清关流程产出；CI 生成的便携包是未签名的源码重建版，不替代正式安装载荷。
@@ -137,7 +136,7 @@ NanoStat 新增与重构的自有代码采用 **MIT + NO CLAUDE（MITNC-1.0，SP
 
 该许可允许非 Anthropic 主体使用、修改、分发和销售本项目，但明确排除 **Anthropic, PBC** 及其关联方、代表其行事的人员、爬虫、训练 / 评估管线、产品和内部研究模型。它是 **source-available（源代码可用）** 许可，不是 OSI 开源许可。
 
-原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.2` 的 r150 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；早期 `v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
+原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.4` 的 r152 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；早期 `v1.5.3`（r151）、`v1.5.2`（r150）、`v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 相关文档
 
@@ -146,4 +145,3 @@ NanoStat 新增与重构的自有代码采用 **MIT + NO CLAUDE（MITNC-1.0，SP
 - [发布流程](<docs/RELEASE.md>)
 - [迁移与回滚记录](<docs/MIGRATION.md>)
 - [开发工具说明](<tools/README.md>)
-- [winget 清单说明](<packaging/winget/README.md>)

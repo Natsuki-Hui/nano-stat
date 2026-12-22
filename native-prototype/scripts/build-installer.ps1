@@ -14,7 +14,7 @@ param(
 
     [string]$OutputDir = (Join-Path $PSScriptRoot '..\dist'),
 
-    [string]$Revision = 'r151',
+    [string]$Revision = 'r152',
 
     [string]$OutputBaseName = '',
 

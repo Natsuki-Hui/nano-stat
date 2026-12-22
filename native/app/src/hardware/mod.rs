@@ -116,6 +116,7 @@ pub fn get_realtime_stats() -> RealtimeStats {
         disk_read_rate: disk_rates.map(|(read, _)| read),
         disk_write_rate: disk_rates.map(|(_, write)| write),
         is_game_active,
+        desktop_active: foreground.desktop_active,
         game_pid: if is_game_active { foreground_pid } else { None },
         fps: fps_display.or(fps_raw),
         fps_raw,
@@ -166,11 +167,16 @@ pub fn get_realtime_stats() -> RealtimeStats {
         run_time_seconds: RUN_STARTED.elapsed().as_secs(),
         timestamp: chrono::Utc::now().timestamp_millis(),
     };
-    if !foreground.still_current() && !game::still_foreground(&foreground) {
+    if (!foreground.still_current() && !game::still_foreground(&foreground))
+        || (foreground.desktop_active && !game::is_desktop_foreground())
+    {
         // 采集间隙切换前台，整组游戏字段作废；硬件指标仍可使用。
         // 只有"前台确实换成了别的窗口"才作废：采集往返期间读到的仍是同一个窗口，
         // 哪怕它片刻被对话框盖住，这一次的渲染模式/帧率也照样成立，不再闪空。
+        // 桌面切到同一 explorer.exe 进程下的文件资源管理器窗口时 PID 不变，
+        // 必须单独复核桌面窗口类，避免普通软件前台仍保留桌面 OSD。
         stats.is_game_active = false;
+        stats.desktop_active = false;
         stats.game_pid = None;
         stats.fps = None;
         stats.fps_raw = None;

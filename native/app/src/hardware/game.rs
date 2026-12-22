@@ -199,10 +199,21 @@ const NON_GAME_WINDOW_CLASSES: &[&str] = &[
     "notepad",
 ];
 
+/// 桌面壳窗口类：点击桌面/任务栏时前台属于桌面场景，OSD 正常显示硬件监控；
+/// 普通软件窗口不会命中这里。
+const DESKTOP_WINDOW_CLASSES: &[&str] = &[
+    "progman",
+    "workerw",
+    "shell_traywnd",
+    "shell_secondarytraywnd",
+];
+
 /// 同一前台窗口的身份及游戏判定。
 pub struct ForegroundSnapshot {
     pub pid: Option<u32>,
     pub is_game_active: bool,
+    /// 前台是桌面/任务栏（没有普通应用窗口）；普通软件与游戏前台均为 false。
+    pub desktop_active: bool,
     /// 非全屏但属于未知/游戏类进程的可见窗口：允许采集层继续按实际渲染活动识别。
     pub api_candidate: bool,
     hwnd: HWND,
@@ -295,6 +306,22 @@ fn is_non_game_window_class(class_name: &str) -> bool {
         || (lower.starts_with("qt") && (lower.contains("qwindow") || lower.contains("qwidget")))
 }
 
+fn is_desktop_window_class(class_name: &str) -> bool {
+    let lower = class_name.to_ascii_lowercase();
+    DESKTOP_WINDOW_CLASSES.iter().any(|known| lower == *known)
+}
+
+/// 当前前台是否桌面场景（无焦点窗口、桌面或任务栏）。
+pub fn is_desktop_foreground() -> bool {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return true;
+        }
+        window_class_name(hwnd).is_some_and(|class| is_desktop_window_class(&class))
+    }
+}
+
 unsafe fn window_class_name(hwnd: HWND) -> Option<String> {
     let mut buf = [0u16; 256];
     let len = GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
@@ -308,10 +335,12 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
         let mut snapshot = ForegroundSnapshot {
             pid: None,
             is_game_active: false,
+            desktop_active: false,
             api_candidate: false,
             hwnd,
         };
         if hwnd.is_null() || IsWindowVisible(hwnd) == 0 {
+            snapshot.desktop_active = hwnd.is_null();
             return snapshot;
         }
         let mut pid = 0;
@@ -320,6 +349,8 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             return snapshot;
         }
         snapshot.pid = Some(pid);
+        snapshot.desktop_active = window_class_name(hwnd)
+            .is_some_and(|class| is_desktop_window_class(&class));
         let (is_game_active, api_candidate) = classify_window(hwnd, pid);
         snapshot.is_game_active = is_game_active;
         snapshot.api_candidate = api_candidate;
@@ -456,6 +487,12 @@ mod tests {
             "GameWindow",
         ] {
             assert!(!is_non_game_window_class(class), "{class} should remain a game candidate");
+        }
+        for class in ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
+            assert!(is_desktop_window_class(class), "{class} should be treated as desktop");
+        }
+        for class in ["CabinetWClass", "Zed::Window", "NanoStat"] {
+            assert!(!is_desktop_window_class(class), "{class} is not desktop");
         }
     }
 

@@ -171,8 +171,10 @@ pub struct RealtimeStats {
     pub disk_read_rate: Option<f64>,
     /// 磁盘写速率 (MB/s)
     pub disk_write_rate: Option<f64>,
-    /// 前台是否检测到游戏（全屏窗口）
+    /// 前台是否检测到游戏（全屏窗口或窗口化渲染游戏）
     pub is_game_active: bool,
+    /// 前台是否为桌面（无应用窗口，或桌面/任务栏壳体）；普通软件前台为 false
+    pub desktop_active: bool,
     /// 常规 FPS：优先使用实际显示帧率，缺测时回退到目标进程的 Present 速率。
     pub fps: Option<f64>,
     /// 目标游戏自身 Present 速率；不能无条件等同于所有 FG 管线的生成前帧率

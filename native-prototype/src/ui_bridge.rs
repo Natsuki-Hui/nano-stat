@@ -688,6 +688,7 @@ fn preview_stats(latest: Option<&RealtimeStats>) -> RealtimeStats {
         disk_read_rate: Some(0.0),
         disk_write_rate: Some(0.0),
         is_game_active: true,
+        desktop_active: false,
         game_pid: Some(1),
         fps: None,
         fps_raw: None,

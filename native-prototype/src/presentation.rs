@@ -539,6 +539,7 @@ pub fn fixture_stats() -> RealtimeStats {
         disk_read_rate: None,
         disk_write_rate: None,
         is_game_active: false,
+        desktop_active: false,
         game_pid: None,
         fps: None,
         fps_raw: None,
