@@ -1329,25 +1329,20 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         )
     }
 
-    /// 取当前前台窗口的**客户区**屏幕矩形（不限定进程，NanoStat 自身窗口也包含）。
-    ///
-    /// 非游戏程序与桌面内的 OSD 用它做顶部居中锚点，再由渲染层内缩 16px，
-    /// 避免固定到屏幕顶端而浮在窗口之外。系统壳层浮窗（如托盘溢出弹窗）返回
-    /// `None`，让 OSD 留在桌面顶部居中而不是缩进托盘里；前台窗口不可见/最小化
-    /// 或客户区无效时也返回 `None`。
-    pub fn foreground_window_client_rect() -> Option<Anchor> {
+    /// 读取窗口类名；读取失败返回 `None`。
+    fn window_class_name(hwnd: HWND) -> Option<String> {
         unsafe {
-            let hwnd = GetForegroundWindow();
+            let mut buf = [0u16; 256];
+            let len = GetClassNameW(hwnd, &mut buf);
+            (len > 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
+        }
+    }
+
+    /// 取指定顶层窗口的客户区屏幕矩形；不可见、最小化或客户区为空时返回 `None`。
+    fn client_rect_of(hwnd: HWND) -> Option<Anchor> {
+        unsafe {
             if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
                 return None;
-            }
-            let mut class_buf = [0u16; 256];
-            let class_len = GetClassNameW(hwnd, &mut class_buf);
-            if class_len > 0 {
-                let class_name = String::from_utf16_lossy(&class_buf[..class_len as usize]);
-                if is_shell_surface_class(&class_name) {
-                    return None;
-                }
             }
             let mut client = RECT::default();
             GetClientRect(hwnd, &mut client).ok()?;
@@ -1366,6 +1361,72 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
                 right: origin.x + width,
                 bottom: origin.y + height,
             })
+        }
+    }
+
+    /// 前台是系统壳层浮窗时，沿 Z 序往下找第一个仍可见的普通应用窗口。
+    ///
+    /// 托盘溢出、开始菜单等壳层浮窗弹出时，原来的应用窗口仍在它后面显示；
+    /// OSD 应继续留在那个应用窗口内顶部居中，而不是跳到屏幕顶端贴边或缩进浮窗。
+    /// 跳过壳层窗口、本程序自己的 OSD 浮层、工具窗、无标题辅助窗和过小窗口。
+    fn application_window_behind_shell(shell: HWND) -> Option<Anchor> {
+        unsafe {
+            let mut current = match GetWindow(shell, GW_HWNDNEXT) {
+                Ok(hwnd) => hwnd,
+                Err(_) => return None,
+            };
+            for _ in 0..512 {
+                if current.0.is_null() {
+                    break;
+                }
+                let next = GetWindow(current, GW_HWNDNEXT).ok();
+                let class_name = window_class_name(current);
+                let is_shell = class_name
+                    .as_deref()
+                    .is_some_and(is_shell_surface_class);
+                let is_own_osd = class_name
+                    .as_deref()
+                    .is_some_and(|name| name.starts_with("NanoStat.Native.OSD."));
+                let ex_style = GetWindowLongW(current, GWL_EXSTYLE) as u32;
+                let is_tool = ex_style & WS_EX_TOOLWINDOW.0 != 0;
+                let mut title = [0u16; 2];
+                let has_title = GetWindowTextW(current, &mut title) > 0;
+                if !is_shell && !is_own_osd && !is_tool && has_title {
+                    if let Some(anchor) = client_rect_of(current) {
+                        if anchor.right - anchor.left >= 64 && anchor.bottom - anchor.top >= 64 {
+                            return Some(anchor);
+                        }
+                    }
+                }
+                match next {
+                    Some(hwnd) if !hwnd.0.is_null() => current = hwnd,
+                    _ => break,
+                }
+            }
+            None
+        }
+    }
+
+    /// 取当前前台窗口的**客户区**屏幕矩形（不限定进程，NanoStat 自身窗口也包含）。
+    ///
+    /// 非游戏程序内的 OSD 用它做顶部居中锚点，再由渲染层内缩 16px，避免贴边。
+    /// 当前前台是系统壳层浮窗（如托盘溢出弹窗）时，改为锚定其后方仍在显示的应用
+    /// 窗口，这样打开托盘时 OSD 继续留在原应用窗口内，不会跳到屏幕顶端或缩进托盘；
+    /// 后方没有应用窗口（纯桌面）时返回 `None`，由桌面顶部居中并留边距。
+    pub fn foreground_window_client_rect() -> Option<Anchor> {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                return None;
+            }
+            if window_class_name(hwnd)
+                .as_deref()
+                .is_some_and(is_shell_surface_class)
+            {
+                application_window_behind_shell(hwnd)
+            } else {
+                client_rect_of(hwnd)
+            }
         }
     }
 

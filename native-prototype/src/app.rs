@@ -143,9 +143,11 @@ fn osd_docked_for(stats: Option<&RealtimeStats>, forced: bool) -> bool {
 
 /// 返回 OSD 要摆进去的窗口客户区。
 ///
-/// 游戏贴靠游戏窗口客户区；普通软件/应用（包括 NanoStat 自身窗口）锚定到当前
-/// 前台窗口的客户区，再由 OSD 渲染层内缩边距并顶部居中；桌面返回 `None`，
-/// 按整块显示器顶部居中并留边距。`forced` 是 `--osd-anchor-pid` 诊断目标。
+/// 全屏游戏贴靠游戏窗口客户区；非游戏程序（包括 NanoStat 自身窗口）始终锚定到
+/// 当前可见应用窗口的客户区，由 OSD 渲染层内缩边距并顶部居中，只有游戏才贴边。
+/// 托盘溢出等壳层浮窗前台时，`foreground` 已是其后方应用窗口的客户区，OSD 继续
+/// 留在那个窗口里；纯桌面（没有任何应用窗口）返回 `None`，按整块显示器顶部居中
+/// 并留边距。`forced` 是 `--osd-anchor-pid` 诊断目标。
 fn anchor_for(
     stats: Option<&RealtimeStats>,
     forced: Option<u32>,
@@ -157,9 +159,6 @@ fn anchor_for(
     let stats = stats?;
     if stats.is_game_active {
         return stats.game_pid.and_then(osd::window_client_rect);
-    }
-    if stats.desktop_active {
-        return None;
     }
     foreground
 }
@@ -1296,9 +1295,12 @@ mod tests {
             bottom: 700,
         };
         assert_eq!(anchor_for(Some(&stats), None, Some(window)), Some(window));
-        // 桌面（无前台应用窗口）退回整屏，由屏幕顶部居中并留 16px 边距。
+        // 托盘溢出等壳层浮窗前台（desktop_active=true）但后方仍有应用窗口时，
+        // OSD 继续锚定那个应用窗口，不能跳到屏幕顶端贴边。
         stats.desktop_active = true;
-        assert_eq!(anchor_for(Some(&stats), None, Some(window)), None);
+        assert_eq!(anchor_for(Some(&stats), None, Some(window)), Some(window));
+        // 纯桌面（后方没有任何应用窗口）退回整屏，顶部居中并留 16px 边距。
+        assert_eq!(anchor_for(Some(&stats), None, None), None);
         stats.desktop_active = false;
         assert_eq!(anchor_for(None, None, Some(window)), None);
         let mut config = osd::OverlayConfig {
