@@ -1306,15 +1306,48 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         BOOL(1)
     }
 
+    /// 系统壳层浮窗（托盘溢出、开始菜单、任务视图、输入法/菜单弹窗等）不属于应用窗口，
+    /// 不能作为 OSD 的窗口内锚点，否则会缩进托盘弹窗里。
+    fn is_shell_surface_class(class_name: &str) -> bool {
+        let lower = class_name.to_ascii_lowercase();
+        matches!(
+            lower.as_str(),
+            "notifyiconoverflowwindow"
+                | "toplevelwindowforoverflowxamlisland"
+                | "xamlexplorerhostislandwindow"
+                | "windows.ui.core.corewindow"
+                | "xaml_windowedpopupclass"
+                | "popuphost"
+                | "multitaskingviewframe"
+                | "tasklistthumbnailwnd"
+                | "taskswitcherwnd"
+                | "foregroundstaging"
+                | "shell_traywnd"
+                | "shell_secondarytraywnd"
+                | "progman"
+                | "workerw"
+        )
+    }
+
     /// 取当前前台窗口的**客户区**屏幕矩形（不限定进程，NanoStat 自身窗口也包含）。
     ///
     /// 非游戏程序与桌面内的 OSD 用它做顶部居中锚点，再由渲染层内缩 16px，
-    /// 避免固定到屏幕顶端而浮在窗口之外。前台窗口不可见/最小化或客户区无效时返回 `None`。
+    /// 避免固定到屏幕顶端而浮在窗口之外。系统壳层浮窗（如托盘溢出弹窗）返回
+    /// `None`，让 OSD 留在桌面顶部居中而不是缩进托盘里；前台窗口不可见/最小化
+    /// 或客户区无效时也返回 `None`。
     pub fn foreground_window_client_rect() -> Option<Anchor> {
         unsafe {
             let hwnd = GetForegroundWindow();
             if hwnd.0.is_null() || IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
                 return None;
+            }
+            let mut class_buf = [0u16; 256];
+            let class_len = GetClassNameW(hwnd, &mut class_buf);
+            if class_len > 0 {
+                let class_name = String::from_utf16_lossy(&class_buf[..class_len as usize]);
+                if is_shell_surface_class(&class_name) {
+                    return None;
+                }
             }
             let mut client = RECT::default();
             GetClientRect(hwnd, &mut client).ok()?;

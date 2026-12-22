@@ -200,13 +200,23 @@ const NON_GAME_WINDOW_CLASSES: &[&str] = &[
     "notepad",
 ];
 
-/// 桌面壳窗口类：点击桌面/任务栏时前台属于桌面场景，OSD 正常显示硬件监控；
-/// 普通软件窗口不会命中这里。
+/// 桌面壳窗口类：点击桌面/任务栏、打开托盘溢出/开始菜单/任务视图等系统表面时
+/// 前台属于桌面场景，OSD 固定在桌面顶部居中，不会贴到托盘弹窗内部。
 const DESKTOP_WINDOW_CLASSES: &[&str] = &[
     "progman",
     "workerw",
     "shell_traywnd",
     "shell_secondarytraywnd",
+    "notifyiconoverflowwindow",
+    "toplevelwindowforoverflowxamlisland",
+    "xamlexplorerhostislandwindow",
+    "windows.ui.core.corewindow",
+    "xaml_windowedpopupclass",
+    "popuphost",
+    "multitaskingviewframe",
+    "tasklistthumbnailwnd",
+    "taskswitcherwnd",
+    "foregroundstaging",
 ];
 
 /// 同一前台窗口的身份及游戏判定。
@@ -501,7 +511,18 @@ mod tests {
         ] {
             assert!(!is_non_game_window_class(class), "{class} should remain a game candidate");
         }
-        for class in ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
+        for class in [
+            "Progman",
+            "WorkerW",
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "NotifyIconOverflowWindow",
+            "TopLevelWindowForOverflowXamlIsland",
+            "XamlExplorerHostIslandWindow",
+            "Windows.UI.Core.CoreWindow",
+            "MultitaskingViewFrame",
+            "ForegroundStaging",
+        ] {
             assert!(is_desktop_window_class(class), "{class} should be treated as desktop");
         }
         for class in ["CabinetWClass", "Zed::Window", "NanoStat"] {
