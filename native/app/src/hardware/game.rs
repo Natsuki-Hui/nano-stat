@@ -81,6 +81,8 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "wegame",
     "gamepp",
     "gamepplite",
+    "argus",
+    "argus-admin",
     "overwolf",
     "curseforge",
     "deepseek harness",
@@ -187,6 +189,10 @@ const NON_GAME_WINDOW_CLASSES: &[&str] = &[
     "mozillawindowclass",
     "sunawtframe",
     "sunawtdialog",
+    "zed::window",
+    "winuidesktopwin32windowclass",
+    "flutter_runner_win32_window",
+    "avalonia_window",
     "potplayer",
     "potplayermini64",
     "vlc",
@@ -285,6 +291,7 @@ fn is_non_game_window_class(class_name: &str) -> bool {
         || lower.starts_with("chrome_widgetwin_")
         || lower.starts_with("hwndwrapper[")
         || lower.starts_with("windowsforms10.")
+        || lower.starts_with("avalonia_")
         || (lower.starts_with("qt") && (lower.contains("qwindow") || lower.contains("qwidget")))
 }
 
@@ -408,6 +415,8 @@ mod tests {
             "Doubao.exe",
             "blender",
             "potplayermini64",
+            "argus",
+            "argus-admin.exe",
             "wps-123",
         ] {
             assert!(is_non_game_name(name));
@@ -431,6 +440,10 @@ mod tests {
             "Qt6QWindowToolSaveBits",
             "SunAwtFrame",
             "PotPlayer",
+            "Zed::Window",
+            "WinUIDesktopWin32WindowClass",
+            "FLUTTER_RUNNER_WIN32_WINDOW",
+            "Avalonia_Window",
         ] {
             assert!(is_non_game_window_class(class), "{class} should be excluded");
         }

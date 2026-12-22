@@ -116,6 +116,14 @@ fn stale_message(fresh: Option<bool>, failure: Option<&str>) -> Option<&str> {
     }
 }
 
+/// 只有前台为游戏时才显示 OSD 监控；普通软件和应用即使开启 OSD 也保持隐藏。
+///
+/// `requested` 对应用户设置里的 OSD 开关；`forced` 为诊断用强制显示
+/// （`--show-osd` / `--osd-anchor-pid`），不写回用户配置。
+fn osd_enabled_for(stats: Option<&RealtimeStats>, requested: bool, forced: bool) -> bool {
+    forced || (requested && stats.is_some_and(|s| s.is_game_active))
+}
+
 /// 悬浮面板要贴住的窗口客户区。
 ///
 /// `forced` 是 `--osd-anchor-pid` 指定的诊断窗口，用来在没有游戏时验证贴合效果；
@@ -207,7 +215,11 @@ impl Editor {
     /// 允许调用方在同一作用域内使用已读取的样本，避免同线程重复加锁死锁。
     fn config(&self, s: &MonitorSettings, stats: Option<&RealtimeStats>) -> osd::OverlayConfig {
         let mut c = presentation::overlay_config(s);
-        c.enabled |= self.force_osd.load(Ordering::Acquire);
+        c.enabled = osd_enabled_for(
+            stats,
+            c.enabled,
+            self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some(),
+        );
         c.anchor = anchor_for(stats, self.forced_anchor);
         dock_into_window_top(&mut c, stats);
         c
@@ -760,7 +772,11 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                 let (update, interval) = publish_settings(&run_settings, None, |settings| {
                     *samples.lock().unwrap_or_else(|p| p.into_inner()) = Some(stats.clone());
                     let mut config = presentation::overlay_config(settings);
-                    config.enabled |= runtime_osd.load(Ordering::Acquire);
+                    config.enabled = osd_enabled_for(
+                        Some(&stats),
+                        config.enabled,
+                        runtime_osd.load(Ordering::Acquire) || forced_anchor.is_some(),
+                    );
                     // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
                     config.anchor = anchor_for(Some(&stats), forced_anchor);
                     dock_into_window_top(&mut config, Some(&stats));
@@ -798,7 +814,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             || {
                 publish_settings(&run_settings, None, |settings| {
                     *samples.lock().unwrap_or_else(|p| p.into_inner()) = None;
-                    let _ = sender.update(osd::OsdFrame::default(), presentation::overlay_config(settings));
+                    let mut config = presentation::overlay_config(settings);
+                    config.enabled = false;
+                    let _ = sender.update(osd::OsdFrame::default(), config);
                 });
             },
             |error| {
@@ -1206,6 +1224,19 @@ mod tests {
             stale_message(Some(true), Some("trace write failed")),
             Some("trace write failed")
         );
+    }
+
+    /// 普通软件/桌面无游戏时隐藏 OSD；诊断参数仍可强制显示。
+    #[test]
+    fn osd_hidden_for_non_game_apps_unless_diagnostic() {
+        let mut stats = presentation::fixture_stats();
+        stats.is_game_active = false;
+        assert!(!osd_enabled_for(Some(&stats), true, false));
+        assert!(!osd_enabled_for(None, true, false));
+        assert!(osd_enabled_for(Some(&stats), true, true));
+        stats.is_game_active = true;
+        assert!(osd_enabled_for(Some(&stats), true, false));
+        assert!(!osd_enabled_for(Some(&stats), false, false));
     }
 
     /// 回归锁：样本过期且 OSD 可见时，清空 OSD 必须复用已复制的样本，
