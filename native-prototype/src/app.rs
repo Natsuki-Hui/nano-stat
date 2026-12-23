@@ -184,6 +184,33 @@ fn dock_into_window_top(config: &mut osd::OverlayConfig, stats: Option<&Realtime
     }
 }
 
+/// 构造要提交给 OSD 线程的帧；不可见的浮层不付任何文本排版成本。
+///
+/// 参数：`config` 为本次更新配置；`settings` 为生效设置；`stats` 为已通过新鲜度
+/// 检查的样本；`now_ms` 为当前时间。`config.enabled` 为假时直接返回空帧，
+/// 让 OSD 线程走隐藏路径，避免每秒为不可见 OSD 分配并格式化全部监控项。
+fn osd_frame_for(
+    config: &osd::OverlayConfig,
+    settings: &MonitorSettings,
+    stats: Option<&RealtimeStats>,
+    now_ms: i64,
+) -> osd::OsdFrame {
+    if !config.enabled {
+        return osd::OsdFrame::default();
+    }
+    stats
+        .map(|value| presentation::osd_frame(value, settings, now_ms))
+        .unwrap_or_default()
+}
+
+/// 窗口可见且仍展示实时数据，或 OSD 开关打开时才需要硬件采样。
+///
+/// 关于页不显示实时数据；仅在「关于」页且 OSD 关闭时暂停采样，
+/// 用户切回硬件/监控页的下一个 250ms tick 会立即唤醒采样线程。
+fn sample_demand(visible: bool, page: i32, osd_requested: bool) -> bool {
+    (visible && page <= 1) || osd_requested
+}
+
 /// 计算一次 250ms UI 刷新要显示的样本、过期提示以及是否清空过期 OSD。
 ///
 /// 参数：`latest` 为采样线程发布的最近样本；`settings` 为生效设置；
@@ -192,6 +219,7 @@ fn dock_into_window_top(config: &mut osd::OverlayConfig, stats: Option<&Realtime
 /// 返回：需要同步给界面的样本（仅监控页可见时）与过期提示文案。
 /// 注意：`latest` 的快照必须在调用 `config`/`clear_osd` 前复制并释放锁；
 /// 这些回调可以再次读取同一把锁，不能要求调用方在外层继续持有它。
+#[allow(clippy::too_many_arguments)] // 闭包注入点独立可测，拆成结构体只会增加样板。
 fn plan_sample_tick(
         latest: &Mutex<Option<RealtimeStats>>,
         settings: &MonitorSettings,
@@ -277,12 +305,12 @@ impl Editor {
                 .unwrap_or_else(|p| p.into_inner())
                 .clone();
             let now = chrono::Utc::now().timestamp_millis();
-            let frame = stats
+            let config = self.config(current, stats.as_ref());
+            let fresh = stats
                 .as_ref()
-                .filter(|v| presentation::snapshot_is_fresh(v, current.refresh_interval, now))
-                .map(|v| presentation::osd_frame(v, current, now))
-                .unwrap_or_default();
-            self.sender.update(frame, self.config(current, stats.as_ref()))
+                .filter(|v| presentation::snapshot_is_fresh(v, current.refresh_interval, now));
+            let frame = osd_frame_for(&config, current, fresh, now);
+            self.sender.update(frame, config)
         })
     }
     /// 把草稿提交到磁盘并发布。
@@ -810,10 +838,13 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                     config.docked = true;
                     dock_into_window_top(&mut config, Some(&stats));
                     force_top_center_for_non_game(&mut config, Some(&stats));
-                    let update = sender.update(
-                        presentation::osd_frame(&stats, settings, chrono::Utc::now().timestamp_millis()),
-                        config,
+                    let frame = osd_frame_for(
+                        &config,
+                        settings,
+                        Some(&stats),
+                        chrono::Utc::now().timestamp_millis(),
                     );
+                    let update = sender.update(frame, config);
                     (update, settings.refresh_interval)
                 });
                 if let Err(e) = update {
@@ -881,13 +912,13 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             if let Some(ui) = weak.upgrade() {
                 let visible = ui.window().is_visible() && !ui.window().is_minimized();
                 let page = ui.get_page();
-                let demand_now = visible
-                    || runtime_ui.load(Ordering::Acquire)
+                let osd_requested = runtime_ui.load(Ordering::Acquire)
                     || editing
                         .active
                         .lock()
                         .unwrap_or_else(|p| p.into_inner())
                         .enabled;
+                let demand_now = sample_demand(visible, page, osd_requested);
                 if last_demand.get() != demand_now {
                     last_demand.set(demand_now);
                     demand_ui.store(demand_now, Ordering::Release);
@@ -1061,9 +1092,34 @@ mod tests {
 
     // Pure in-memory fixtures: these tests start no GUI/collector and create no files.
     fn configuration(enabled: bool) -> MonitorSettings {
-        let mut settings = MonitorSettings::default();
-        settings.enabled = enabled;
-        settings
+        MonitorSettings {
+            enabled,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn disabled_or_about_page_skips_consumer_work_without_hiding_osd_demand() {
+        assert!(sample_demand(true, 0, false));
+        assert!(sample_demand(true, 1, false));
+        assert!(!sample_demand(true, 2, false), "about page has no live readings");
+        assert!(sample_demand(true, 2, true), "enabled OSD still needs samples");
+        assert!(sample_demand(false, 0, true), "hidden window with OSD keeps sampling");
+        assert!(!sample_demand(false, 0, false), "hidden idle window pauses sampling");
+    }
+
+    #[test]
+    fn disabled_osd_never_materializes_text_for_hidden_overlay() {
+        let stats = presentation::fixture_stats();
+        let settings = configuration(false);
+        let mut config = presentation::overlay_config(&settings);
+        config.enabled = false;
+        let hidden = osd_frame_for(&config, &settings, Some(&stats), 1_000);
+        assert!(hidden.rows.is_empty(), "disabled OSD must submit an empty frame");
+
+        config.enabled = true;
+        let visible = osd_frame_for(&config, &settings, Some(&stats), 1_000);
+        assert!(!visible.rows.is_empty(), "enabled OSD still materializes its frame");
     }
 
     #[test]

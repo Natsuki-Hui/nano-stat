@@ -356,12 +356,10 @@ const NATIVE_ENSURE_ALIVE: &str = r#"pub fn ensure_alive() {
             }
         ))
     };
-    if should_retire {
-        if release_owned_bridge().is_err() {
-            let mut state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
-            state.bridge_path = None; // fail closed: never overlap an unconfirmed old child
-            return;
-        }
+    if should_retire && release_owned_bridge().is_err() {
+        let mut state = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
+        state.bridge_path = None; // fail closed: never overlap an unconfirmed old child
+        return;
     }
     let mut st = LHM_STATE.lock().unwrap_or_else(|poison| poison.into_inner());
     if st.shutdown || st.h_process != 0 || st.reader.is_some() || st.bridge_path.is_none() {
@@ -676,7 +674,7 @@ impl Drop for BridgeAttributeList<'_> {
 
 struct BridgeJob(HANDLE);
 impl BridgeJob {
-    fn take(&mut self) -> HANDLE { std::mem::replace(&mut self.0, HANDLE::default()) }
+    fn take(&mut self) -> HANDLE { std::mem::take(&mut self.0) }
 }
 impl Drop for BridgeJob {
     fn drop(&mut self) {

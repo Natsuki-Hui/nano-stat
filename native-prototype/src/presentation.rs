@@ -295,7 +295,7 @@ fn item_value(key: &str, stats: &RealtimeStats) -> Option<(String, [u8; 3])> {
             let text = if value >= 1.0 {
                 format!("{:.0}", value.round())
             } else {
-                let digits = (-value.log10()).ceil().max(2.0).min(12.0) as usize;
+                let digits = (-value.log10()).ceil().clamp(2.0, 12.0) as usize;
                 format!("{value:.digits$}")
             };
             let shown = text.parse().unwrap_or(value);

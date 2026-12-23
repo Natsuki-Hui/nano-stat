@@ -364,7 +364,7 @@ pub fn diag_present_threads() -> Vec<(u32, usize)> {
         .iter()
         .map(|(&thread, &count)| (thread, count))
         .collect();
-    rows.sort_by(|a, b| b.1.cmp(&a.1));
+    rows.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
     rows.truncate(8);
     rows
 }

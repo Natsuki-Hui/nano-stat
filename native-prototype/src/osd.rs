@@ -1365,7 +1365,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
                 LPARAM(&mut search as *mut Search as isize),
             )
         };
-        ok.ok().and_then(|()| search.best).map(|(_, anchor)| anchor)
+        ok.ok().and(search.best).map(|(_, anchor)| anchor)
     }
 
     
@@ -1579,14 +1579,16 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         /// 注意：正式 OSD 不使用本函数。
         #[allow(dead_code)]
         fn bundled_font_description(pixels: i32) -> LOGFONTW {
-        let mut description = LOGFONTW::default();
-        description.lfHeight = -pixels.max(1);
-        description.lfWeight = OSD_FONT_WEIGHT;
-        description.lfCharSet = DEFAULT_CHARSET;
-        description.lfOutPrecision = OUT_TT_ONLY_PRECIS;
-        description.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-        description.lfQuality = CLEARTYPE_QUALITY;
-        description.lfPitchAndFamily = DEFAULT_PITCH.0 | FF_DONTCARE.0;
+        let mut description = LOGFONTW {
+            lfHeight: -pixels.max(1),
+            lfWeight: OSD_FONT_WEIGHT,
+            lfCharSet: DEFAULT_CHARSET,
+            lfOutPrecision: OUT_TT_ONLY_PRECIS,
+            lfClipPrecision: CLIP_DEFAULT_PRECIS,
+            lfQuality: CLEARTYPE_QUALITY,
+            lfPitchAndFamily: DEFAULT_PITCH.0 | FF_DONTCARE.0,
+            ..Default::default()
+        };
         let units: Vec<u16> = OSD_FONT_FAMILY.encode_utf16().take(31).collect();
         for (slot, unit) in description.lfFaceName.iter_mut().zip(units) {
             *slot = unit;

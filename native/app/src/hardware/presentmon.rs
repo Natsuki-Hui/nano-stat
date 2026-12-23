@@ -344,7 +344,7 @@ fn next_job(shared: &Arc<(Mutex<State>, Condvar)>) -> Option<(PathBuf, u32, u64)
         }
         if state.cleanup_blocked {
             let now = Instant::now();
-            let due = state.cleanup_retry_at.map_or(true, |at| now >= at);
+            let due = state.cleanup_retry_at.is_none_or(|at| now >= at);
             if due {
                 let session = state.session.clone();
                 drop(state);
@@ -580,9 +580,7 @@ fn capture(
     let job = match attach_job(&child) {
         Ok(job) => job,
         Err(error) => {
-            if let Err(cleanup_error) = finish_child(&mut child, session) {
-                return Err(cleanup_error);
-            }
+            finish_child(&mut child, session)?;
             return Err(error);
         }
     };
@@ -989,7 +987,7 @@ mod tests {
         assert!(odd.finish().is_err());
         let mut long = Utf16Lines::default();
         let bytes: Vec<u8> = std::iter::once(0xfeffu16)
-            .chain(std::iter::repeat(65).take(MAX_LINE_UNITS + 1))
+            .chain(std::iter::repeat_n(65, MAX_LINE_UNITS + 1))
             .flat_map(u16::to_le_bytes)
             .collect();
         assert!(long.feed(&bytes).is_err());
