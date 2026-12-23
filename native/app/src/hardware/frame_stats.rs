@@ -1,9 +1,10 @@
 //! 不依赖 ETW、QPC 查询或全局状态的帧间隔统计。
 //!
-//! FPS 使用最近约 2 秒（保留跨窗口边界的一个间隔）；平均帧间隔与 low
-//! 使用保留的整个有界历史。low = nearest-rank p99 / p99.9 帧间隔的倒数，
-//! 分别至少需要 100 / 1000 个有效间隔，不声称复刻任何第三方工具的算法。
-//! 无显式暂停/切目标信号时，长间隔就是观测到的卡顿，不能凭 500ms 阈值删除。
+//! FPS 只使用最近约 2 秒内的帧（窗口外更早的帧不参与，避免暂停/加载恢复后
+//! 用恢复前的一帧把实时帧率稀释成个位数）；平均帧间隔与 low 使用保留的整个
+//! 有界历史。low = nearest-rank p99 / p99.9 帧间隔的倒数，分别至少需要
+//! 100 / 1000 个有效间隔，不声称复刻任何第三方工具的算法。
+//! 长帧间隔仍是观测到的卡顿并进入 low/平均帧时间，但不会跨过新鲜度边界污染实时 FPS。
 
 use std::collections::VecDeque;
 
@@ -74,19 +75,20 @@ impl FrameHistory {
         }
     }
 
-    /// 使用约两秒窗口及跨边界锚点计算事件发生速率。
+    /// 使用最近约两秒窗口内的事件速率；窗口外不保留锚点。
     fn window_fps(&self, frequency: u64) -> Option<f64> {
         let last = self.last_timestamp()?;
         let window_ticks = frequency.saturating_mul(FPS_WINDOW_SECONDS);
         let mut first = last;
         let mut intervals = 0usize;
         for &timestamp in self.timestamps.iter().rev().skip(1) {
-            first = timestamp;
-            intervals += 1;
-            // 保留跨过窗口起点的锚点：即便单个间隔超过 2 秒，也不能把卡顿丢掉。
-            if last - timestamp >= window_ticks {
+            // 上一帧已超出新鲜度边界时不能充当锚点：暂停、加载或切换后恢复，
+            // 旧帧与恢复首帧之间是「没有呈现」，不是约 1~2 FPS 的真实渲染间隔。
+            if last - timestamp > window_ticks {
                 break;
             }
+            first = timestamp;
+            intervals += 1;
         }
         let span_seconds = (last - first) as f64 / frequency as f64;
         if intervals > 0 && span_seconds >= 0.05 {
@@ -196,17 +198,40 @@ mod tests {
     }
 
     #[test]
-    /// 验证超过五百毫秒或整个速率窗口的卡顿仍保留。
-    fn long_stalls_are_not_automatically_discarded() {
-        let history = from_intervals(
+    /// 验证超过五百毫秒或整个速率窗口的卡顿仍保留在平均帧时间与 low 中，
+    /// 但陈旧间隔不再污染实时 FPS；恢复后的后续帧立即给出正常速率。
+    fn long_stalls_are_kept_in_lows_without_poisoning_live_fps() {
+        let mut history = from_intervals(
             std::iter::repeat_n(10_000, 98)
                 .chain([600_000, 3_000_000]),
         );
         let stats = current_metrics(&history);
         close(stats.fps_1pct, 1000.0 / 600.0);
         close(stats.frame_time_ms, 45.8);
-        // 最后一个间隔跨过整个速率窗口，仍须纳入测量。
-        close(stats.fps, 1.0 / 3.0);
+        // 恢复首帧距离上一条事件 3 秒，窗口内还没有可用间隔。
+        assert_eq!(stats.fps, None);
+        let last = history.last_timestamp().unwrap();
+        // 恢复后再呈现 6 帧（跨满 50ms 最小观测跨度），立即回到 100 FPS；
+        // 不被前面的 3 秒空档稀释成 0.33 FPS。
+        for index in 1..=6 {
+            assert!(history.push(last + index * 10_000));
+        }
+        let resumed = current_metrics(&history);
+        close(resumed.fps, 100.0);
+        close(resumed.fps_1pct, 1000.0 / 600.0);
+    }
+
+    #[test]
+    /// 暂停/加载 25 秒后恢复约 0.5 秒（45 个 100 FPS 间隔）：旧实现把 25 秒
+    /// 静默间隔算入 2 秒窗口，会显示约 1.8 FPS；现在只统计新鲜窗口内的帧。
+    fn resume_after_long_silence_starts_from_the_fresh_window() {
+        let history = from_intervals(
+            std::iter::once(25_000_000).chain(std::iter::repeat_n(10_000, 45)),
+        );
+        let stats = current_metrics(&history);
+        close(stats.fps, 100.0);
+        let paused = from_intervals([25_000_000]);
+        assert_eq!(current_metrics(&paused).fps, None);
     }
 
     #[test]
