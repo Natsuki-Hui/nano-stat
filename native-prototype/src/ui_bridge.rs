@@ -971,10 +971,12 @@ mod tests {
         // 用户拖动是"相邻换位"：把第 i 项拖到 i+1，再把第 i+1 项拖回 i，必须还原。
         // 若 reorder 的 from 取自未规范化序列、而 to 是规范化后的界面索引，这一性质就不成立，
         // 表现为"拖一格却跳两格"或"拖过又弹回"，而只测"挪到末尾"的旧测试发现不了。
-        let mut s = MonitorSettings::default();
+        let s = MonitorSettings {
+            item_order: crate::presentation::ordered_keys(&MonitorSettings::default().item_order),
+            ..Default::default()
+        };
         // 用用户磁盘上那份真实顺序（DEFAULT_ORDER 的 22 项逐项序），而不是手造的短序列：
         // ordered_keys 会补齐缺失项，补齐位置由 family() 决定，短序列会把这种补齐的影响放大到失真。
-        s.item_order = crate::presentation::ordered_keys(&MonitorSettings::default().item_order);
         let base = crate::presentation::ordered_keys(&s.item_order);
         for i in 0..base.len().saturating_sub(1) {
             let a = base[i].clone();
@@ -995,8 +997,10 @@ mod tests {
         // 这种情况下顺序必须原样不变——app.rs 的 on_drag_item 靠这个性质短路，
         // 不去 set_sensors 换模型；一旦这里会返回不同的顺序，短路就失效，
         // 拖动中的芯片会被整体重建、手势复位。
-        let mut s = MonitorSettings::default();
-        s.item_order = crate::presentation::ordered_keys(&MonitorSettings::default().item_order);
+        let s = MonitorSettings {
+            item_order: crate::presentation::ordered_keys(&MonitorSettings::default().item_order),
+            ..Default::default()
+        };
         for (i, key) in s.item_order.clone().iter().enumerate() {
             let same = reorder(&s, key, i as i32);
             assert_eq!(same.item_order, s.item_order, "repeating slot {i} for {key} must be a no-op");
@@ -1013,8 +1017,10 @@ mod tests {
     fn visible_index_maps_past_hidden_expansion_children() {
         // 回归锁：`fg_type` 在 item_order 里占位但不出芯片。界面报的可见索引
         // 必须换算成完整顺序索引，否则每跨过一个隐形项就少走一格。
-        let mut s = MonitorSettings::default();
-        s.item_order = crate::presentation::ordered_keys(&MonitorSettings::default().item_order);
+        let s = MonitorSettings {
+            item_order: crate::presentation::ordered_keys(&MonitorSettings::default().item_order),
+            ..Default::default()
+        };
         let order = crate::presentation::ordered_keys(&s.item_order);
         let visible: Vec<&String> = order
             .iter()
@@ -1045,8 +1051,10 @@ mod tests {
     fn dragging_past_a_hidden_child_advances_one_real_slot_per_chip() {
         // 用户报告「往右拖动不了」的直接回归：从第一颗可见芯片拖到第 N 颗，
         // 它必须恰好前进 N 个完整顺序位（而不是被隐形项吞掉一格）。
-        let mut s = MonitorSettings::default();
-        s.item_order = crate::presentation::ordered_keys(&MonitorSettings::default().item_order);
+        let s = MonitorSettings {
+            item_order: crate::presentation::ordered_keys(&MonitorSettings::default().item_order),
+            ..Default::default()
+        };
         let order = crate::presentation::ordered_keys(&s.item_order);
         let visible: Vec<&String> = order
             .iter()

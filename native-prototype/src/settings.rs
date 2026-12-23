@@ -329,12 +329,14 @@ mod tests {
     fn future_settings_reject_commit_without_changing_current_or_bytes() {
         let fixture = Fixture::new();
         let path = fixture.0.join("settings.json");
-        let mut settings = MonitorSettings::default();
-        settings.style_version = STYLE_VERSION + 1;
-        settings.opacity = 80;
-        settings.font_size = 18;
-        settings.item_gap = 3;
-        settings.item_order = vec!["gpu_temp".into(), "cpu".into()];
+        let mut settings = MonitorSettings {
+            style_version: STYLE_VERSION + 1,
+            opacity: 80,
+            font_size: 18,
+            item_gap: 3,
+            item_order: vec!["gpu_temp".into(), "cpu".into()],
+            ..Default::default()
+        };
         settings.item_rows.insert("cpu".into(), 3);
         settings.display_items.fps = true;
         let mut value = serde_json::to_value(&settings).unwrap();
@@ -392,15 +394,17 @@ mod tests {
         for version in [None, Some(STYLE_VERSION - 1), Some(STYLE_VERSION)] {
             let fixture = Fixture::new();
             let path = fixture.0.join("settings.json");
-            let mut settings = MonitorSettings::default();
-            settings.opacity = 80;
-            settings.font_size = 18;
-            settings.item_gap = 3;
-            settings.item_order = vec!["gpu_temp".into(), "cpu".into()];
+            let mut settings = MonitorSettings {
+                opacity: 80,
+                font_size: 18,
+                item_gap: 3,
+                item_order: vec!["gpu_temp".into(), "cpu".into()],
+                position: MonitorPosition::BottomRight,
+                refresh_interval: 500,
+                ..Default::default()
+            };
             settings.item_rows.insert("cpu".into(), 3);
             settings.display_items.fps = true;
-            settings.position = MonitorPosition::BottomRight;
-            settings.refresh_interval = 500;
             let mut value = serde_json::to_value(&settings).unwrap();
             if let Some(version) = version {
                 value["style_version"] = serde_json::json!(version);
@@ -448,11 +452,13 @@ mod tests {
     /// 归一化只收敛越界数值，不得重置用户已选的项目与顺序。
     #[test]
     fn native_controls_normalize_ranges_without_resetting_choices() {
-        let mut candidate = MonitorSettings::default();
-        candidate.font_size = 250;
-        candidate.item_gap = 255;
-        candidate.opacity = 0;
-        candidate.refresh_interval = 3;
+        let mut candidate = MonitorSettings {
+            font_size: 250,
+            item_gap: 255,
+            opacity: 0,
+            refresh_interval: 3,
+            ..Default::default()
+        };
         candidate.display_items.gpu = false;
         candidate.item_rows.insert("cpu".into(), 9);
         let value = normalize(candidate);

@@ -42,6 +42,8 @@ const SESSION_GRACE_TICKS: u32 = 8;
 const CLEANUP_RETRY_INTERVAL: Duration = Duration::from_secs(30);
 /// 一次采集至少活这么久才算健康，用来清零重启退避。
 const HEALTHY_RUN: Duration = Duration::from_secs(30);
+/// 连续多少次「15 秒无输出」后停用 PresentMon（切回该目标时再试）。
+const NO_OUTPUT_ATTEMPTS: u32 = 3;
 static WORKER_STARTED: AtomicBool = AtomicBool::new(false);
 static SHARED: Lazy<Arc<(Mutex<State>, Condvar)>> =
     Lazy::new(|| Arc::new((Mutex::new(State::default()), Condvar::new())));
@@ -57,6 +59,8 @@ struct State {
     cleanup_blocked: bool,
     cleanup_retry_at: Option<Instant>,
     restart_attempts: u32,
+    no_output_attempts: u32,
+    exhausted: bool,
     session: Option<String>,
     tracker: Option<DisplayTracker>,
     status: &'static str,
@@ -96,7 +100,56 @@ fn restart_delay(failed_attempts: u32) -> Duration {
 impl State {
     /// 不确定的清理不能由新目标或重试计时绕过。
     fn ready(&self) -> bool {
-        !self.shutdown && !self.cleanup_blocked && self.path.is_some() && self.target.is_some()
+        !self.shutdown
+            && !self.cleanup_blocked
+            && !self.exhausted
+            && self.path.is_some()
+            && self.target.is_some()
+    }
+}
+
+/// 记录一次采集结束并安排下一次重试；连续无输出达到阈值后停用。
+///
+/// 参数：`state` 为当前控制器状态，`result` 为本次采集退出结果，
+/// `ran_for` 为本次采集存活时间。返回后：普通失败增加重启退避；
+/// 连续 3 次「十五秒无输出」将 `exhausted` 置真并保持 `unavailable`，
+/// 不再周期性启动子进程和 ETW 会话；健康运行满 30 秒则清零退避计数。
+fn settle_capture_backoff(state: &mut State, result: &Result<(), String>, ran_for: Duration) {
+    state.tracker = None;
+    let error_text = result.as_ref().err().map(String::as_str);
+    if error_text.is_some_and(|error| error.contains("十五秒无输出")) {
+        state.no_output_attempts = state.no_output_attempts.saturating_add(1);
+    } else if result.is_ok() && ran_for >= HEALTHY_RUN {
+        state.no_output_attempts = 0;
+        state.restart_attempts = 0;
+        state.exhausted = false;
+        state.error = None;
+        state.status = if state.path.is_some() && state.target.is_some() {
+            "starting"
+        } else {
+            "unavailable"
+        };
+        return;
+    }
+    if state.no_output_attempts >= NO_OUTPUT_ATTEMPTS {
+        state.exhausted = true;
+        state.status = "unavailable";
+        state.error = Some(
+            "PresentMon 连续 3 次未产生帧数据（可能不兼容当前 Windows 版本），已停用并回退到 PID Present；切换目标后重试"
+                .into(),
+        );
+    } else {
+        state.restart_attempts = state.restart_attempts.saturating_add(1);
+        state.status = if state.restart_attempts > 1 {
+            "restarting"
+        } else {
+            "error"
+        };
+        state.error = Some(
+            error_text
+                .unwrap_or("采集进程已退出，等待重试")
+                .to_string(),
+        );
     }
 }
 
@@ -233,6 +286,8 @@ pub fn set_target_pid(pid: Option<u32>) {
     state.target = pid;
     state.epoch += 1;
     state.restart_attempts = 0;
+    state.no_output_attempts = 0;
+    state.exhausted = false;
     state.tracker = None;
     if !state.cleanup_blocked {
         state.session = None;
@@ -420,22 +475,11 @@ fn worker(shared: Arc<(Mutex<State>, Condvar)>) {
             continue;
         }
         if state.epoch == epoch {
-            state.tracker = None;
-            if capture_result.is_ok() && attempt_started.elapsed() >= HEALTHY_RUN {
-                state.restart_attempts = 0;
-            } else {
-                state.restart_attempts = state.restart_attempts.saturating_add(1);
+            settle_capture_backoff(&mut state, &capture_result, attempt_started.elapsed());
+            if state.exhausted {
+                // 停用后回到 next_job 的 condvar 等待，目标变化会重置并唤醒。
+                continue;
             }
-            state.status = if state.restart_attempts > 1 {
-                "restarting"
-            } else {
-                "error"
-            };
-            state.error = Some(
-                capture_result
-                    .err()
-                    .unwrap_or_else(|| "采集进程已退出，等待重试".into()),
-            );
             // 有新目标立即醒来；同一个失败目标按退避重启。
             let delay = restart_delay(state.restart_attempts.saturating_sub(1));
             let _ = shared
@@ -1010,6 +1054,38 @@ mod tests {
     fn restart_backoff_grows_then_caps() {
         let delays: Vec<u64> = (0..6).map(|n| restart_delay(n).as_secs()).collect();
         assert_eq!(delays, [1, 2, 4, 8, 15, 15]);
+    }
+
+    /// 连续 3 次 15 秒无输出说明 PresentMon 与当前系统不兼容：停止重启，
+    /// 不再每 15 秒创建子进程和 ETW 会话；健康运行则清零退避计数。
+    #[test]
+    fn repeated_no_output_exhausts_retries_and_healthy_run_resets() {
+        let mut state = State {
+            path: Some(PathBuf::from("verified-tool")),
+            target: Some(42),
+            ..Default::default()
+        };
+        let no_output: Result<(), String> = Err("PresentMon 十五秒无输出，等待重启".into());
+        for attempt in 1..=NO_OUTPUT_ATTEMPTS {
+            settle_capture_backoff(&mut state, &no_output, Duration::from_secs(15));
+            assert_eq!(state.no_output_attempts, attempt);
+        }
+        assert!(state.exhausted);
+        assert_eq!(state.status, "unavailable");
+        assert!(!state.ready());
+        assert!(state.error.as_deref().unwrap().contains("回退到 PID Present"));
+
+        let mut healthy = State {
+            path: Some(PathBuf::from("verified-tool")),
+            target: Some(42),
+            restart_attempts: 3,
+            no_output_attempts: 2,
+            ..Default::default()
+        };
+        settle_capture_backoff(&mut healthy, &Ok(()), Duration::from_secs(31));
+        assert_eq!(healthy.no_output_attempts, 0);
+        assert_eq!(healthy.restart_attempts, 0);
+        assert!(healthy.ready());
     }
 
     /// 清理未确认不是终点：重试确认停止后必须能恢复采集。

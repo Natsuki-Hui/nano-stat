@@ -3493,8 +3493,10 @@ mod tests {
     /// 非法配置项与超限帧必须被拒绝。
     #[test]
     fn invalid_configuration_controls_and_oversized_frames_are_rejected() {
-        let mut config = OverlayConfig::default();
-        config.font_size = 0;
+        let mut config = OverlayConfig {
+            font_size: 0,
+            ..Default::default()
+        };
         assert!(validate_update(&OsdFrame::default(), &config).is_err());
         config.font_size = 14;
         config.opacity = 101;

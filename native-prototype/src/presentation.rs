@@ -655,8 +655,10 @@ mod tests {
         stats.graphics_api = Some("DX11".into());
         stats.fg_enabled = Some(true);
         stats.fg_type = Some("XeSS FG".into());
-        let mut settings = MonitorSettings::default();
-        settings.item_order = vec!["api".into(), "fg_type".into()];
+        let mut settings = MonitorSettings {
+            item_order: vec!["api".into(), "fg_type".into()],
+            ..Default::default()
+        };
         settings.display_items.api = true;
         settings.display_items.fg_type = true;
         let frame = osd_frame(&stats, &settings, 1000);
@@ -673,8 +675,10 @@ mod tests {
         stats.is_game_active = true;
         stats.timestamp = 1_700_000_000_000;
         stats.run_time_seconds = 771;
-        let mut settings = MonitorSettings::default();
-        settings.item_order = vec!["current_time".into(), "run_time".into()];
+        let mut settings = MonitorSettings {
+            item_order: vec!["current_time".into(), "run_time".into()],
+            ..Default::default()
+        };
         settings.display_items.current_time = true;
         settings.display_items.run_time = true;
         let frame = osd_frame(&stats, &settings, stats.timestamp);
@@ -687,8 +691,10 @@ mod tests {
     }
     #[test]
     fn deleted_raw_frame_keys_do_not_return() {
-        let mut settings = MonitorSettings::default();
-        settings.item_order = vec!["fps_raw".into(), "frame_time".into()];
+        let settings = MonitorSettings {
+            item_order: vec!["fps_raw".into(), "frame_time".into()],
+            ..Default::default()
+        };
         let keys = ordered_keys(&settings.item_order);
         assert!(!keys
             .iter()
@@ -696,8 +702,10 @@ mod tests {
     }
     #[test]
     fn fine_order_and_rows_keep_user_choices() {
-        let mut settings = MonitorSettings::default();
-        settings.item_order = vec!["gpu_temp".into(), "cpu".into()];
+        let mut settings = MonitorSettings {
+            item_order: vec!["gpu_temp".into(), "cpu".into()],
+            ..Default::default()
+        };
         settings.item_rows.insert("cpu".into(), 2);
         let keys = ordered_keys(&settings.item_order);
         assert_eq!(keys[0], "gpu_temp");
