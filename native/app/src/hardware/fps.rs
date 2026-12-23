@@ -5,14 +5,12 @@
 //! display 通道由独立 PresentMon 控制器归因到交换链或明确显示面；该来源与
 //! PID Present 分离，无法归因、丢失或过期时保持缺测，绝不回退 raw。
 //!
-//! MMIOFlipMultiPlaneOverlay3 通常来自内核 PID 4，可能混入桌面、其他应用、
-//! 显示器或平面；只保留全局速率诊断，不能通过 flip/Present ratio 推断 FG。
-//! 本模块不注入进程、不修改游戏内存，但不承诺兼容所有反作弊策略。
+//! 只订阅目标 D3D9 / DXGI Present 与 D3D11 / D3D12 运行时活动，不订阅内核
+//! DxgKrnl 全量事件。本模块不注入进程、不修改游戏内存，但不承诺兼容所有反作弊策略。
 //! ETW 实时监听需要管理员权限或相应的 Performance Log Users 权限。
 
 use super::frame_stats::{is_fresh, FrameHistory, FrameMetrics};
 use once_cell::sync::Lazy;
-use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -30,10 +28,6 @@ const D3D9_PRESENT_START: u16 = 0x0001;
 const DXGI_PRESENT_START: u16 = 0x002A;
 const PRESENT_KEYWORD: u64 = 0x8000000000000002;
 
-/// 此类 flip 的 EventHeader PID 不能作为目标游戏 PID 使用。
-const PROVIDER_DXGKRNL: GUID = GUID::from_u128(0x802EC45A_1E99_4B83_9920_87C98277BA9D);
-const DXGKRNL_MMIOFLIP3_TASK: u16 = 234;
-const DXGKRNL_MMIOFLIP3_ID: u16 = 386;
 const PROVIDER_D3D11: GUID = GUID::from_u128(0xDB6F6DDB_AC77_4E88_8253_819DF9BBF140);
 const PROVIDER_D3D12: GUID = GUID::from_u128(0x5D8087DD_3A9B_4F56_90DF_49196CDC4F11);
 
@@ -60,11 +54,10 @@ enum EventKind {
     PresentDxgi,
     RuntimeD3d11,
     RuntimeD3d12,
-    DiagnosticFlip,
 }
 
 /// 先分类再过滤 PID，D3D11/12 非 Present 事件也必须能进入 API 判别分支。
-fn classify_event(provider: GUID, id: u16, task: u16) -> Option<EventKind> {
+fn classify_event(provider: GUID, id: u16) -> Option<EventKind> {
     if provider == PROVIDER_D3D9 && id == D3D9_PRESENT_START {
         Some(EventKind::PresentD3d9)
     } else if provider == PROVIDER_DXGI && id == DXGI_PRESENT_START {
@@ -73,11 +66,6 @@ fn classify_event(provider: GUID, id: u16, task: u16) -> Option<EventKind> {
         Some(EventKind::RuntimeD3d11)
     } else if provider == PROVIDER_D3D12 {
         Some(EventKind::RuntimeD3d12)
-    } else if provider == PROVIDER_DXGKRNL
-        && task == DXGKRNL_MMIOFLIP3_TASK
-        && id == DXGKRNL_MMIOFLIP3_ID
-    {
-        Some(EventKind::DiagnosticFlip)
     } else {
         None
     }
@@ -106,14 +94,9 @@ struct FpsState {
     minimum_timestamp: u64,
     window_start: Instant,
     raw_history: FrameHistory,
-    diagnostic_flips: FrameHistory,
     raw: FrameMetrics,
     raw_sample_timestamp: Option<u64>,
-    /// 预留可信显示通道；当前没有归因后的上屏事件生产者，保持缺测。
-    display: FrameMetrics,
-    display_sample_timestamp: Option<u64>,
     hits: ProviderHits,
-    present_threads: HashMap<u32, usize>,
 }
 
 impl FpsState {
@@ -124,13 +107,9 @@ impl FpsState {
             minimum_timestamp: 0,
             window_start: now,
             raw_history: FrameHistory::default(),
-            diagnostic_flips: FrameHistory::default(),
             raw: FrameMetrics::default(),
             raw_sample_timestamp: None,
-            display: FrameMetrics::default(),
-            display_sample_timestamp: None,
             hits: ProviderHits::default(),
-            present_threads: HashMap::new(),
         }
     }
 
@@ -144,14 +123,9 @@ impl FpsState {
         self.minimum_timestamp = timestamp;
     }
 
-    /// 接收分类后的事件，仅保留目标活动与单独的全局诊断样本。
-    fn record_event(&mut self, kind: EventKind, pid: u32, thread: u32, timestamp: u64) {
+    /// 接收分类后的事件，仅保留目标进程的 Present 与运行时活动。
+    fn record_event(&mut self, kind: EventKind, pid: u32, timestamp: u64) {
         if timestamp <= self.minimum_timestamp {
-            return;
-        }
-        if kind == EventKind::DiagnosticFlip {
-            // 只进入诊断缓冲，不进入 display，也不参与任何 FG 比率判别。
-            self.diagnostic_flips.push(timestamp);
             return;
         }
         // None/0 表示无可信目标；不能把「无目标」或「目标没帧」变成全局游戏 FPS。
@@ -166,12 +140,8 @@ impl FpsState {
                     self.hits.d3d9 = Some(timestamp);
                 }
                 self.hits.present = Some(timestamp);
-                if self.raw_history.push(timestamp) {
-                    let count = self.present_threads.entry(thread).or_insert(0);
-                    *count = count.saturating_add(1);
-                }
+                self.raw_history.push(timestamp);
             }
-            EventKind::DiagnosticFlip => unreachable!(),
         }
     }
 
@@ -187,9 +157,6 @@ impl FpsState {
             FrameMetrics::default()
         };
         self.raw_sample_timestamp = self.raw_history.last_timestamp();
-        // 未实现目标进程/交换链上屏关联，不能拿全局 flip 或 raw 伪装生成后统计。
-        self.display = FrameMetrics::default();
-        self.display_sample_timestamp = None;
     }
 
     /// 读取尚未过期的原始通道结算快照。
@@ -197,16 +164,6 @@ impl FpsState {
         // 读取也检查结算样本时效：即使调用方暂时不 settle，也不会永久显示旧值。
         if self.target_pid != 0 && is_fresh(self.raw_sample_timestamp, frequency, timestamp) {
             self.raw
-        } else {
-            FrameMetrics::default()
-        }
-    }
-
-    /// 读取可信显示通道快照；目前无生产者，保持缺测。
-    #[cfg(test)]
-    fn display_metrics(&self, frequency: u64, timestamp: u64) -> FrameMetrics {
-        if self.target_pid != 0 && is_fresh(self.display_sample_timestamp, frequency, timestamp) {
-            self.display
         } else {
             FrameMetrics::default()
         }
@@ -227,8 +184,6 @@ const MONITOR_RETRY_INTERVAL: Duration = Duration::from_secs(10);
 #[derive(Default)]
 struct MonitorControl {
     trace_handle: Option<CONTROLTRACE_HANDLE>,
-    diagnostic_enabled: bool,
-    last_diagnostic_attempt: Option<Instant>,
     stop_requested: bool,
     last_attempt: Option<Instant>,
 }
@@ -276,11 +231,7 @@ unsafe extern "system" fn on_event(record: *mut EVENT_RECORD) {
     }
     let record = &*record;
     let header = &record.EventHeader;
-    let Some(kind) = classify_event(
-        header.ProviderId,
-        header.EventDescriptor.Id,
-        header.EventDescriptor.Task,
-    ) else {
+    let Some(kind) = classify_event(header.ProviderId, header.EventDescriptor.Id) else {
         return;
     };
     let shared = record.UserContext as *const FpsShared;
@@ -290,17 +241,12 @@ unsafe extern "system" fn on_event(record: *mut EVENT_RECORD) {
     let shared = &*shared;
     // 不让互斥锁中毒导致 extern 回调 panic 越过 FFI 边界。
     if let Ok(mut state) = shared.state.lock() {
-        state.record_event(
-            kind,
-            header.ProcessId,
-            header.ThreadId,
-            header.TimeStamp as u64,
-        );
+        state.record_event(kind, header.ProcessId, header.TimeStamp as u64);
     }
 }
 
 /// 设置目标 PID。None（或 0）表示缺少目标，不启用全局 Present 回退。
-/// 与回调/结算共用锁，清空 raw/display、API 标记与诊断；QPC 边界拒绝旧批次。
+/// 与回调/结算共用锁，清空 raw 与 API 标记；QPC 边界拒绝旧批次。
 pub fn set_target_pid(pid: Option<u32>) {
     let mut state = SHARED.state.lock().unwrap();
     state.set_target(pid.unwrap_or(0), qpc_now(), Instant::now());
@@ -344,29 +290,6 @@ pub fn provider_hits() -> (bool, bool, bool, bool) {
         fresh(state.hits.d3d9),
         fresh(state.hits.present),
     )
-}
-
-/// 全局 flip 事件率（约 2 秒窗口），仅供 probes 诊断，非目标进程显示 FPS。
-#[doc(hidden)]
-#[allow(dead_code)]
-pub fn diag_flip_fps() -> Option<f64> {
-    let state = SHARED.state.lock().unwrap();
-    state.diagnostic_flips.metrics(*QPC_FREQ, qpc_now()).fps
-}
-
-/// 目标进程 Present 按线程计数快照（降序，最多 8 条），仅诊断，不推断 FG。
-#[doc(hidden)]
-#[allow(dead_code)]
-pub fn diag_present_threads() -> Vec<(u32, usize)> {
-    let state = SHARED.state.lock().unwrap();
-    let mut rows: Vec<(u32, usize)> = state
-        .present_threads
-        .iter()
-        .map(|(&thread, &count)| (thread, count))
-        .collect();
-    rows.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
-    rows.truncate(8);
-    rows
 }
 
 /// 根据成功创建的控制句柄停止本进程会话，绝不按名字清理未知所有者。
@@ -414,37 +337,15 @@ unsafe fn enable_provider(
     status == WIN32_ERROR(0)
 }
 
-/// 启动生产 FPS 监听（幂等、失败限频重试），不订阅诊断用 DxgKrnl 全量事件。
+/// 启动生产 FPS 监听（幂等、失败限频重试），不订阅内核 DxgKrnl 全量事件。
 pub fn ensure_fps_monitor() {
-    ensure_monitor(false);
-}
-
-/// 诊断探针显式启用全局 flip 事件；开销可能很高，不属于生产监听默认路径。
-/// 与主应用同名会话冲突时仅报告失败，不接管其他进程的会话。
-#[doc(hidden)]
-#[allow(dead_code)]
-pub fn ensure_fps_diagnostic_monitor() {
-    ensure_monitor(true);
+    ensure_monitor();
 }
 
 /// 串行创建/启用会话；成功后由消费者线程负责关闭并释放本进程控制句柄。
-fn ensure_monitor(diagnostic: bool) {
+fn ensure_monitor() {
     let mut monitor = MONITOR.lock().unwrap();
-    if monitor.stop_requested {
-        return;
-    }
-    if let Some(trace_handle) = monitor.trace_handle {
-        let now = Instant::now();
-        let diagnostic_due = monitor.last_diagnostic_attempt.is_none_or(|last| {
-            now.saturating_duration_since(last) >= MONITOR_RETRY_INTERVAL
-        });
-        if diagnostic && !monitor.diagnostic_enabled && diagnostic_due {
-            monitor.last_diagnostic_attempt = Some(now);
-            unsafe {
-                monitor.diagnostic_enabled =
-                    enable_provider(trace_handle, PROVIDER_DXGKRNL, u64::MAX);
-            }
-        }
+    if monitor.stop_requested || monitor.trace_handle.is_some() {
         return;
     }
     let now = Instant::now();
@@ -488,11 +389,6 @@ fn ensure_monitor(diagnostic: bool) {
         }
         let _ = enable_provider(trace_handle, PROVIDER_D3D11, u64::MAX);
         let _ = enable_provider(trace_handle, PROVIDER_D3D12, u64::MAX);
-        if diagnostic {
-            monitor.last_diagnostic_attempt = Some(now);
-        }
-        monitor.diagnostic_enabled =
-            diagnostic && enable_provider(trace_handle, PROVIDER_DXGKRNL, u64::MAX);
 
         let mut logfile: EVENT_TRACE_LOGFILEW = std::mem::zeroed();
         logfile.LoggerName = windows::core::PWSTR(SESSION_NAME.as_ptr() as *mut u16);
@@ -502,7 +398,6 @@ fn ensure_monitor(diagnostic: bool) {
         let process_handle = OpenTraceW(&mut logfile);
         if process_handle.Value == u64::MAX {
             stop_owned_trace(trace_handle);
-            monitor.diagnostic_enabled = false;
             eprintln!("ETW 消费者打开失败；已清理本进程刚创建的会话，十秒后允许重试");
             return;
         }
@@ -522,7 +417,6 @@ fn ensure_monitor(diagnostic: bool) {
                         stop_owned_trace(trace_handle);
                     }
                     monitor.trace_handle = None;
-                    monitor.diagnostic_enabled = false;
                     monitor.last_attempt = Some(Instant::now());
                 }
             });
@@ -530,7 +424,6 @@ fn ensure_monitor(diagnostic: bool) {
             let _ = CloseTrace(process_handle);
             stop_owned_trace(trace_handle);
             monitor.trace_handle = None;
-            monitor.diagnostic_enabled = false;
             eprintln!("ETW 消费线程启动失败：{error}；十秒后允许重试");
         }
     }
@@ -556,12 +449,7 @@ mod tests {
     /// 测试工具：向指定状态提交等间隔 Present，返回末帧时间戳。
     fn record_frames(state: &mut FpsState, pid: u32, first: u64, intervals: usize) -> u64 {
         for index in 0..=intervals {
-            state.record_event(
-                EventKind::PresentDxgi,
-                pid,
-                1,
-                first + index as u64 * 10_000,
-            );
+            state.record_event(EventKind::PresentDxgi, pid, first + index as u64 * 10_000);
         }
         first + intervals as u64 * 10_000
     }
@@ -592,14 +480,14 @@ mod tests {
     /// 验证非 Present 的运行时事件仍能进入提供程序判别。
     fn runtime_events_are_classified_without_present_ids() {
         assert_eq!(
-            classify_event(PROVIDER_D3D11, 999, 0),
+            classify_event(PROVIDER_D3D11, 999),
             Some(EventKind::RuntimeD3d11)
         );
         assert_eq!(
-            classify_event(PROVIDER_D3D12, 999, 0),
+            classify_event(PROVIDER_D3D12, 999),
             Some(EventKind::RuntimeD3d12)
         );
-        assert_eq!(classify_event(PROVIDER_DXGI, 999, 0), None);
+        assert_eq!(classify_event(PROVIDER_DXGI, 999), None);
     }
 
     #[test]
@@ -607,14 +495,14 @@ mod tests {
     fn provider_hits_are_target_only_and_reset_with_pid() {
         let now = Instant::now();
         let mut state = FpsState::new(now);
-        state.record_event(EventKind::RuntimeD3d11, 42, 1, 100);
+        state.record_event(EventKind::RuntimeD3d11, 42, 100);
         assert!(state.hits.d3d11.is_none());
         state.set_target(42, 200, now);
-        state.record_event(EventKind::RuntimeD3d11, 43, 1, 300);
-        state.record_event(EventKind::RuntimeD3d12, 42, 1, 199);
+        state.record_event(EventKind::RuntimeD3d11, 43, 300);
+        state.record_event(EventKind::RuntimeD3d12, 42, 199);
         assert!(state.hits.d3d11.is_none() && state.hits.d3d12.is_none());
-        state.record_event(EventKind::RuntimeD3d11, 42, 1, 301);
-        state.record_event(EventKind::RuntimeD3d12, 42, 1, 302);
+        state.record_event(EventKind::RuntimeD3d11, 42, 301);
+        state.record_event(EventKind::RuntimeD3d12, 42, 302);
         assert!(state.hits.d3d11.is_some() && state.hits.d3d12.is_some());
         assert!(state.hits.present.is_none());
         state.set_target(43, 400, now);
@@ -633,35 +521,32 @@ mod tests {
         assert!(state.raw_metrics(FREQ, last).fps_01pct.is_some());
         state.set_target(43, last + 10, now + Duration::from_secs(2));
         assert_eq!(state.raw_metrics(FREQ, last + 10), FrameMetrics::default());
-        assert!(state.present_threads.is_empty());
         assert!(state.hits.present.is_none());
-        state.record_event(EventKind::PresentDxgi, 42, 1, last + 20);
-        state.record_event(EventKind::PresentDxgi, 43, 1, last);
+        state.record_event(EventKind::PresentDxgi, 42, last + 20);
+        state.record_event(EventKind::PresentDxgi, 43, last);
         assert_eq!(state.raw_history.last_timestamp(), None);
         // 快速切回相同 PID 也必须拒绝切换前的旧批次。
         state.set_target(42, last + 100, now + Duration::from_secs(3));
-        state.record_event(EventKind::PresentDxgi, 42, 1, last + 50);
+        state.record_event(EventKind::PresentDxgi, 42, last + 50);
         assert_eq!(state.raw_history.last_timestamp(), None);
     }
 
     #[test]
-    /// 验证全局 flip 只影响诊断，不填充任何游戏统计通道。
-    fn global_flips_never_populate_display_or_raw() {
+    /// 验证运行时活动不会伪造 raw FPS，只有目标 Present 才进入帧历史。
+    fn runtime_only_activity_never_populates_raw_fps() {
         let now = Instant::now();
         let mut state = FpsState::new(now);
         state.set_target(42, 1, now);
-        for index in 0..=1000 {
-            state.record_event(EventKind::DiagnosticFlip, 4, 1, FREQ + index * 10_000);
+        let mut last = FREQ;
+        for _ in 0..=1000 {
+            state.record_event(EventKind::RuntimeD3d11, 42, last);
+            last += 10_000;
         }
-        let last = state.diagnostic_flips.last_timestamp().unwrap();
         state.settle(FREQ, last, now + Duration::from_secs(1));
-        assert_eq!(state.diagnostic_flips.metrics(FREQ, last).fps, Some(100.0));
-        assert_eq!(state.display_metrics(FREQ, last), FrameMetrics::default());
         assert_eq!(state.raw_metrics(FREQ, last), FrameMetrics::default());
-        record_frames(&mut state, 42, FREQ, 1000);
-        state.settle(FREQ, last, now + Duration::from_secs(2));
-        assert!(state.raw_metrics(FREQ, last).fps.is_some());
-        assert_eq!(state.display_metrics(FREQ, last), FrameMetrics::default());
+        state.record_event(EventKind::PresentDxgi, 42, last + 10_000);
+        state.settle(FREQ, last + 10_000, now + Duration::from_secs(2));
+        assert_eq!(state.raw_metrics(FREQ, last + 10_000), FrameMetrics::default());
     }
 
     #[test]
@@ -716,7 +601,7 @@ mod tests {
             FrameMetrics::default()
         );
         for seconds in 2..=5 {
-            state.record_event(EventKind::PresentDxgi, 43, 1, last + seconds * FREQ);
+            state.record_event(EventKind::PresentDxgi, 43, last + seconds * FREQ);
             state.settle(
                 FREQ,
                 last + seconds * FREQ,

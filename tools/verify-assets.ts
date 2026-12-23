@@ -25,15 +25,14 @@ const RESTORED_LICENSES = ["Slint-Royalty-free-2.0.md", "Lucide-LICENSE.txt", "N
 const FONT_HASH = "A9AE1F7D5EBCC671FF11C7A9415449972D11961005F7A76453E3294B55954C07";
 const ICON_NAMES = [
   "activity", "cpu", "gpu", "memory", "disk", "monitor", "wifi", "clock", "refresh",
-  "settings", "minus", "square", "close", "copy", "check", "left", "right", "down",
-  "up", "arrowdown", "eye", "eyeoff", "grip", "sun", "moon", "laptop", "package",
-  "download", "github", "cloud",
+  "settings", "minus", "square", "close", "copy", "check", "down", "eye", "grip",
+  "sun", "moon", "laptop", "package", "github",
 ];
 const REQUIRED_FILES = [
   "native-prototype/assets/app.ico",
   "native-prototype/assets/icons/128x128.png",
   "native-prototype/assets/icons/32x32.png",
-  // Still referenced by osd.rs include_bytes! for the bundled-font test contract.
+  // Still referenced by osd.rs include_bytes! under cfg(test) for the bundled-font test contract.
   // Production UI/OSD use system fonts; a present TTF is not a provenance audit.
   "native-prototype/ui/fonts/nanostat-sans-bold.ttf",
   ...ICON_NAMES.map((name) => `native-prototype/ui/icons/${name}.svg`),

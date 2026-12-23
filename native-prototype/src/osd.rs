@@ -25,7 +25,6 @@
 //! - https://learn.microsoft.com/windows/win32/hidpi/high-dpi-improvements-for-desktop-applications
 
 use serde::Serialize;
-use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OverlayPosition {
@@ -1539,10 +1538,10 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
     /// 字体资产契约的一部分，不是装饰。
     ///
     /// 注意：正式 OSD 走系统字体；该常量只用于测试锁定字体资产契约，不参与运行时绘制。
-    #[allow(dead_code)]
+    #[cfg(test)]
     const OSD_FONT_BYTES: &[u8] = include_bytes!("../ui/fonts/nanostat-sans-bold.ttf");
     /// 内嵌 OSD 字体族名，仅用于测试锁定字体资产契约；正式 OSD 不使用该族。
-    #[allow(dead_code)]
+    #[cfg(test)]
     const OSD_FONT_FAMILY: &str = "NanoStat Sans Native";
     /// 整条 OSD 只请求一个系统粗体；不要做语言专用字号或单独抬基线。
     const OSD_FONT_WEIGHT: i32 = FW_BOLD.0 as i32;
@@ -1554,9 +1553,9 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
     /// 注意：`AddFontMemResourceEx` 失败时返回 NULL 句柄，而 `GetLastError()` 可能
     /// 仍报 `ERROR_SUCCESS`，唯一可靠的判据就是句柄本身与写入的字形计数。
     /// 当前仅测试使用本函数，正式 OSD 走系统字体。
-    #[allow(dead_code)]
+    #[cfg(test)]
     fn bundled_face_available() -> bool {
-        static AVAILABLE: OnceLock<bool> = OnceLock::new();
+        static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *AVAILABLE.get_or_init(|| {
             let bytes = OSD_FONT_BYTES;
             let mut added = 0u32;
@@ -1577,7 +1576,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         /// 参数：`pixels` 为字符单元高度（内部转成负值）。
         /// 返回：族名固定为 `OSD_FONT_FAMILY`、粗体、ClearType 质量的描述。
         /// 注意：正式 OSD 不使用本函数。
-        #[allow(dead_code)]
+        #[cfg(test)]
         fn bundled_font_description(pixels: i32) -> LOGFONTW {
         let mut description = LOGFONTW {
             lfHeight: -pixels.max(1),

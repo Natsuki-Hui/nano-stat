@@ -56,10 +56,7 @@ impl FgConfig {
 
 #[derive(Clone, Debug, Default)]
 struct InstallEvidence {
-    // 仅用于诊断：即使只有一家 SDK，也不能据此推出开启或所选技术。
-    deployment_candidates: Vec<&'static str>,
     config: FgConfig,
-    config_source: Option<&'static str>,
     /// 已知模组状态文件明确报告的当前活动 FG（如 Longshot 的 RTX Encore 模组）。
     runtime_fg: Option<FgModule>,
 }
@@ -270,26 +267,6 @@ pub fn probe(pid: Option<u32>) -> FgProbe {
     }
 }
 
-/// 检测目标进程的 API 线索；ETW provider 活动也不保证它是唯一主渲染后端。
-/// 无命中且模块混合或不可读时返回 None；仅 Present 命中时可退回 DXGI。
-#[allow(dead_code)]
-pub fn detect(pid: Option<u32>) -> Option<&'static str> {
-    probe(pid).api
-}
-
-/// 已识别配置中的 FG 开关：明确开启/关闭为 true/false，缺失、无效为 None。
-/// 这不是运行时生效检测；例如模组关闭不能证明游戏原生 FG 管线也已关闭。
-#[allow(dead_code)]
-pub fn fg_enabled(pid: Option<u32>) -> Option<bool> {
-    probe(pid).enabled
-}
-
-/// 帧生成的证据结论；原生 FG（无模组配置文件）只能落到 Module 这一档。
-/// 返回 None 表示既无可读配置、也不在进程模块里见到任何 FG 运行库。
-pub fn fg_signal(pid: Option<u32>) -> Option<(&'static str, FgEvidence)> {
-    probe(pid).signal
-}
-
 /// PresentMon 的逐帧标记优先；没有逐帧标签时，接受明确开启的已知配置
 /// （如绝区零的 dlssg_sm86.ini）或进程号匹配且新鲜的活动模组状态，
 /// 仍不凭已加载 DLL 猜测，避免把预加载模块误报成正在使用的 FG。
@@ -330,24 +307,6 @@ fn module_from_label(label: &'static str) -> Option<FgModule> {
         "XeSS FG" => Some(FgModule::Xess),
         _ => None,
     }
-}
-
-/// 诊断通道分开报告模块线索、部署候选、配置开关和目标 ETW 活动，不混称实测渲染。
-#[doc(hidden)]
-#[allow(dead_code)]
-pub fn diag_channels(pid: u32) -> String {
-    let (modules, renderer_api, fg_module) = scan_modules(pid);
-    let dir = scan_install_dir(pid);
-    let hits = runtime_hits();
-    let signal = fg_signal(Some(pid));
-    format!(
-        "modules={:?} renderer_api={:?} fg_module={:?} fg_signal={:?} install_dir={:?} fg_config_source={:?} fg_config={:?} fg_runtime={:?} d3d12_hit={} d3d11_hit={} d3d9_hit={} present_hit={} api={:?} fg_semantics=displayed_or_runtime_or_config_not_preloaded",
-        modules, renderer_api, fg_module, signal, dir.as_ref().map(|e| &e.deployment_candidates),
-        dir.as_ref().and_then(|e| e.config_source), dir.as_ref().map(|e| e.config),
-        dir.as_ref().and_then(|e| e.runtime_fg),
-        hits.d3d12, hits.d3d11, hits.d3d9, hits.present,
-        select_api_with_renderer(hits, modules, renderer_api),
-    )
 }
 
 /// 模块加载不是逐帧渲染证据；仅一种候选时给有限线索，多种候选不设优先级。
@@ -511,7 +470,7 @@ fn process_start_time(handle: HANDLE) -> Option<SystemTime> {
     )
 }
 
-/// 分别收集部署候选及已知配置，不让文件枚举失败抹掉可读配置。
+/// 读取目录内已知配置，不让目录枚举失败抹掉可读配置。
 fn scan_dir_evidence(dir: &Path, pid: u32, started: Option<SystemTime>) -> InstallEvidence {
     let mut names = HashSet::new();
     // 目录枚举是独立的部署通道；枚举失败不能挡住已知配置路径的读取。
@@ -522,23 +481,18 @@ fn scan_dir_evidence(dir: &Path, pid: u32, started: Option<SystemTime>) -> Insta
         }
     }
     let config = scan_vodka_config(dir, &names).or_else(|| scan_parent_fg_config(dir));
-    let mut evidence = install_evidence(&names, config);
+    let mut evidence = install_evidence(config);
     let now = SystemTime::now();
     evidence.runtime_fg = read_rtx_encore_status(dir, pid, started, now)
         .or_else(|| read_rtx_mfg_status(dir, pid, started, now));
     evidence
 }
 
-/// 部署候选与配置互不补全；无配置保持未知，明确的 0 不会被 SDK 存在覆盖。
-fn install_evidence(
-    names: &HashSet<String>,
-    config: Option<(FgConfig, Option<&'static str>)>,
-) -> InstallEvidence {
-    let (config, source) = config.unwrap_or_default();
+/// 配置是无配置保持未知，明确的 0 不会被 SDK 存在覆盖。
+fn install_evidence(config: Option<(FgConfig, Option<&'static str>)>) -> InstallEvidence {
+    let (config, _) = config.unwrap_or_default();
     InstallEvidence {
-        deployment_candidates: classify_install_dir(names),
         config,
-        config_source: source,
         runtime_fg: None,
     }
 }
@@ -723,37 +677,6 @@ fn choose_parent_fg_config(
         }
     }
     nearest_mod
-}
-
-/// 安装目录只报告部署类型候选；单家 SDK、模组目录和代理 DLL 均不表示实际开启。
-fn classify_install_dir(names: &HashSet<String>) -> Vec<&'static str> {
-    let has = |n: &str| names.contains(n);
-    let mut candidates = Vec::new();
-    if has("nvngx_dlssg.dll") || has("sl.dlss_g.dll") {
-        candidates.push("DLSS FG SDK");
-    }
-    if has("amd_fidelityfx_framegeneration_dx12.dll") {
-        candidates.push("FSR FG SDK");
-    }
-    if has("libxess_fg.dll") {
-        candidates.push("XeSS FG SDK");
-    }
-    if has("dlssg_sm86") || has("dlssg_sm86.dll") || has("dlssg_sm86.ini") {
-        candidates.push("SM86 mod");
-    }
-    if has("dlssg_to_fsr3.ini") || has("dlssg_to_fsr3_amd_is_better.dll") {
-        candidates.push("DLSSG-to-FSR3 mod");
-    }
-    if has(".rtx-fg-v3") {
-        candidates.push("RTX FG deployment");
-    }
-    if has("d3d12.dll") {
-        candidates.push("D3D12 local DLL");
-    }
-    if has("vulkan-1.dll") {
-        candidates.push("Vulkan local DLL");
-    }
-    candidates
 }
 
 /// 提取最后一个同名 INI 键，支持等号空格、大小写、BOM 与行尾注释。
@@ -987,25 +910,11 @@ mod tests {
     }
 
     #[test]
-    fn all_disk_sdks_are_only_deployment_candidates() {
-        let names = set(&[
-            "d3d12.dll",
-            "vulkan-1.dll",
-            "nvngx_dlssg.dll",
-            "sl.dlss_g.dll",
-            "amd_fidelityfx_framegeneration_dx12.dll",
-            "libxess_fg.dll",
-            "dlssg_sm86",
-            ".rtx-fg-v3",
-        ]);
-        let evidence = install_evidence(&names, None);
-        assert!(evidence.deployment_candidates.contains(&"DLSS FG SDK"));
-        assert!(evidence.deployment_candidates.contains(&"FSR FG SDK"));
-        assert!(evidence.deployment_candidates.contains(&"XeSS FG SDK"));
+    fn disk_sdks_do_not_enable_fg_without_config() {
+        let evidence = install_evidence(None);
         assert_eq!(select_api(RuntimeHits::default(), None), None);
         assert_eq!(evidence.config.enabled, None);
         assert_eq!(evidence.config.enabled_type(), None);
-        assert!(classify_install_dir(&set(&["nvngx_dlss.dll", "game.exe"])).is_empty());
     }
 
     #[test]
@@ -1015,15 +924,7 @@ mod tests {
         // exe/bin 层只有模组；父目录 Longshot 关闭是已知游戏设置，不能被模组覆盖。
         let selected = choose_parent_fg_config([(None, Some(mod_on)), (Some(game_off), None)]);
         assert_eq!(selected, Some((game_off, Some("longshot_options.ini"))));
-        let evidence = install_evidence(
-            &set(&[
-                "nvngx_dlssg.dll",
-                "libxess_fg.dll",
-                "amd_fidelityfx_framegeneration_dx12.dll",
-                "d3d12.dll",
-            ]),
-            selected,
-        );
+        let evidence = install_evidence(selected);
         assert_eq!(evidence.config.enabled, Some(false));
         assert_eq!(evidence.config.enabled_type(), None);
         // 最近文件键无效不能退回父目录开启项；只有模组时选最近模组。
@@ -1041,9 +942,7 @@ mod tests {
     #[test]
     fn public_unknown_targets_do_not_use_global_runtime_hits() {
         for pid in [None, Some(0), Some(std::process::id())] {
-            assert_eq!(detect(pid), None);
-            assert_eq!(fg_enabled(pid), None);
-            assert!(fg_signal(pid).is_none());
+            assert!(probe(pid).signal.is_none());
         }
     }
 

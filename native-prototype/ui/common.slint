@@ -128,7 +128,7 @@ export component Icon inherits Image {
     in property <string> name;
     in property <color> ink: Theme.secondary;
     width: 16px; height: 16px; colorize: ink; image-fit: contain;
-    source: name == "activity" ? @image-url("icons/activity.svg") : name == "cpu" ? @image-url("icons/cpu.svg") : name == "gpu" ? @image-url("icons/gpu.svg") : name == "memory" ? @image-url("icons/memory.svg") : name == "disk" ? @image-url("icons/disk.svg") : name == "monitor" ? @image-url("icons/monitor.svg") : name == "wifi" ? @image-url("icons/wifi.svg") : name == "clock" ? @image-url("icons/clock.svg") : name == "refresh" ? @image-url("icons/refresh.svg") : name == "settings" ? @image-url("icons/settings.svg") : name == "minus" ? @image-url("icons/minus.svg") : name == "square" ? @image-url("icons/square.svg") : name == "close" ? @image-url("icons/close.svg") : name == "copy" ? @image-url("icons/copy.svg") : name == "check" ? @image-url("icons/check.svg") : name == "left" ? @image-url("icons/left.svg") : name == "right" ? @image-url("icons/right.svg") : name == "down" ? @image-url("icons/down.svg") : name == "up" ? @image-url("icons/up.svg") : name == "arrowdown" ? @image-url("icons/arrowdown.svg") : name == "eye" ? @image-url("icons/eye.svg") : name == "eyeoff" ? @image-url("icons/eyeoff.svg") : name == "grip" ? @image-url("icons/grip.svg") : name == "sun" ? @image-url("icons/sun.svg") : name == "moon" ? @image-url("icons/moon.svg") : name == "laptop" ? @image-url("icons/laptop.svg") : name == "package" ? @image-url("icons/package.svg") : name == "download" ? @image-url("icons/download.svg") : name == "github" ? @image-url("icons/github.svg") : @image-url("icons/cloud.svg");
+    source: name == "activity" ? @image-url("icons/activity.svg") : name == "cpu" ? @image-url("icons/cpu.svg") : name == "gpu" ? @image-url("icons/gpu.svg") : name == "memory" ? @image-url("icons/memory.svg") : name == "disk" ? @image-url("icons/disk.svg") : name == "monitor" ? @image-url("icons/monitor.svg") : name == "wifi" ? @image-url("icons/wifi.svg") : name == "clock" ? @image-url("icons/clock.svg") : name == "refresh" ? @image-url("icons/refresh.svg") : name == "settings" ? @image-url("icons/settings.svg") : name == "minus" ? @image-url("icons/minus.svg") : name == "square" ? @image-url("icons/square.svg") : name == "close" ? @image-url("icons/close.svg") : name == "copy" ? @image-url("icons/copy.svg") : name == "check" ? @image-url("icons/check.svg") : name == "down" ? @image-url("icons/down.svg") : name == "eye" ? @image-url("icons/eye.svg") : name == "grip" ? @image-url("icons/grip.svg") : name == "sun" ? @image-url("icons/sun.svg") : name == "moon" ? @image-url("icons/moon.svg") : name == "laptop" ? @image-url("icons/laptop.svg") : name == "package" ? @image-url("icons/package.svg") : name == "github" ? @image-url("icons/github.svg") : @image-url("icons/activity.svg");
 }
 // Zero-width focus proxy: keyboard behavior without changing the copied artwork.
 export component ButtonKeys inherits FocusScope {
@@ -140,36 +140,6 @@ export component ButtonKeys inherits FocusScope {
         if event.text == Key.Space || event.text == Key.Return { root.triggered(); return accept; }
         return reject;
     }
-}
-export component ActionButton inherits Rectangle {
-    in property <string> text;
-    in property <string> icon;
-    in property <color> ink: Theme.secondary;
-    in property <bool> active: false;
-    in property <bool> enabled: true;
-    in property <bool> filled: false;
-    in property <string> label: text;
-    callback clicked();
-    min-height: 30px; min-width: 24px;
-    forward-focus: key-input;
-    key-input := ButtonKeys { triggered => { root.clicked(); } }
-    background: active ? Theme.soft : area.has-hover ? Theme.hover : filled ? Theme.card : transparent;
-    border-width: 1px; border-color: active ? Theme.accent : Theme.border; border-radius: 6px;
-    opacity: enabled ? 1 : 0.4;
-    accessible-role: button; accessible-label: label; accessible-enabled: enabled;
-    accessible-action-default => { if root.enabled { root.clicked(); } }
-    HorizontalLayout { x: 0px; y: 0px; width: root.width; height: root.height; padding-left: 10px; padding-right: 10px; spacing: 6px; alignment: center; cross-axis-alignment: center;
-        if root.icon != "": Icon { name: root.icon; ink: root.ink; width: 14px; height: 14px; horizontal-stretch: 0; }
-        if root.text != "": Text { text: root.text; color: root.ink; font-size: 12px; vertical-alignment: center; horizontal-stretch: 0; }
-    }
-    area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
-}
-export component Hairline inherits Rectangle { height: 1px; background: Theme.border; }
-export component Meter inherits Rectangle {
-    in property <float> value;
-    in property <color> ink;
-    height: 6px; border-radius: 4px; background: Theme.border;
-    Rectangle { x: 0px; y: 0px; height: parent.height; width: max(0, min(100,root.value)) / 100 * parent.width; background: root.ink; border-radius: 4px; }
 }
 // Shared preview markup; Rust supplies explicitly marked example samples only.
 component PreviewText inherits Text {

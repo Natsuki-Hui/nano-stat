@@ -16,7 +16,6 @@ static NVML: Lazy<Mutex<Option<Nvml>>> = Lazy::new(|| {
 /// WMI GPU 信息结构
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "PascalCase")]
-#[allow(dead_code)]
 struct Win32VideoController {
     name: Option<String>,
     adapter_ram: Option<u64>,

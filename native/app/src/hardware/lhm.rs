@@ -34,13 +34,13 @@ use windows::Win32::System::Threading::{
 };
 
 /// bridge 输出的温度/功耗快照（与 C# 端字段对应）
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize)]
 struct TempSnapshot {
     #[serde(default)]
     cpu_temp: Option<f32>,
     #[serde(default)]
     gpu_temp: Option<f32>,
-    /// 主板温度（协议字段：C# 端会输出，Rust 侧暂无 UI 消费者，保留解析容错）
+    /// 主板温度：保留协议类型校验，当前无 UI 消费者
     #[serde(default)]
     #[allow(dead_code)]
     mb_temp: Option<f32>,

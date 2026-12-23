@@ -49,7 +49,7 @@ bun run verify:assets
 - [安装脚本](<installer/NanoStat.iss>)与 [打包脚本](<scripts/build-installer.ps1>)从准备好的载荷生成当前正式安装包：安装器先卸载旧原生版、保留用户配置，再安装到 `%LOCALAPPDATA%\NanoStatNative`，且只在结束时提示 PawnIO；完整步骤见 [发布流程](<../docs/RELEASE.md>)。
 - [证据门禁](<../tools/evidence.ts>)绑定干净 revision、所有 tracked 输入、工具、候选 payload、运行路径、逐项结果和完整清理；验证文件集合、哈希以及链接隔离。
 - [历史便携打包入口](<scripts/package-native.ps1>)按显式候选和报告工作；默认只验证，创建归档需显式 `-CreateArchive`。不构建新 EXE，不用旧报告替新候选背书。
-- [旧 UI 弹窗测试](<scripts/verify-parity-ui.ps1>)和 [旧覆盖安装器](<scripts/install-native.ps1>)已加拒绝执行保护；实现保留用于审计，不能作为现行验收或安装入口。
+- [旧 UI 弹窗测试](<scripts/verify-parity-ui.ps1>)和 [旧覆盖安装器](<scripts/install-native.ps1>)已删除不可达的历史流程，只保留无条件拒绝保护；不能作为现行验收或安装入口。
 - 其余历史交互脚本也必须先检查与当前控件、资源参数和证据格式是否对应，不能批量直接运行。
 - 日常安装、程序切换与配置回滚另行授权；先备份、旁路版本目录，再切换，禁止逐文件覆盖运行中的程序。详见 [迁移与回滚记录](<../docs/MIGRATION.md>)。
 
