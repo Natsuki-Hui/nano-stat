@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本保留 1.5.16；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.18；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-23：当前 **1.5.17 r165** 软件渲染构建已完成死代码清理：删除未使用的 FPS 诊断 API（DxgKrnl 全局 flip 与 Present 线程计数）及其状态，每帧 Present 热路径不再更新 HashMap；删除仅诊断用途的安装目录候选分类和模块级 FG 信号包装；OSD 内嵌字体资产契约仅在 `cfg(test)` 下编译，不再进入正式二进制（EXE 较 1.5.16 减少 8 KiB）；删除未引用的 `ActionButton` / `Hairline` / `Meter` Slint 组件与 7 个零引用 Lucide SVG，保留 23 个图标；删除已禁用安装/旧 UI 脚本中无条件 `throw` 之后的不可达代码。项目是桌面应用，没有 Web 路由；页面导航仅硬件/监控/关于三页，均有实际入口。既有功能口径保持不变：PresentMon 连续 3 次 15 秒无输出后停止无限重启并回退到 PID Present，帧率统计只采用最近 2 秒窗口，隐藏或关闭 OSD 时直接提交空帧；只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距），带标准桌面标题栏与可调整边框的应用不参与游戏识别。最终回归为 219 个主测试通过、3 个既有 ignored，另有 12 / 5 / 11 三组集成测试通过；全目标 Clippy 0 警告，`verify:assets` 通过，`release = "license-cleared"`。安装包未签名，SmartScreen 可能提示未知发布者。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书；发行材料见 [清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。
+> 2026-12-24：当前 **1.5.18 r166** 完成依赖梳理与分层解耦：`app.rs` 不再直接内嵌设置控制器、采样线程、OSD 策略、trace 与窗口布局；拆出 `editor`、`sampler`（通过 `SamplerUi` 端口与 Slint 解耦）、`osd_policy`、`osd_model`、`window_probe`、`trace`、`window_layout`，展示/设置/UI 桥接层不再依赖 Win32 `osd` 渲染器，`is_render_mode` 下沉到共享契约 `hardware::types`，并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。功能和 OSD 定位口径保持不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距），带标准桌面标题栏与可调整边框的应用不参与游戏识别；PresentMon 无输出退避、2 秒 FPS 窗口与隐藏 OSD 空帧路径不变。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
 
 ## 当前实现与限制
 
