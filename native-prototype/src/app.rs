@@ -1,15 +1,17 @@
-use crate::hardware::types::{HardwareOverview, MonitorSettings, OsdScope, RealtimeStats};
+use crate::editor::{Editor, EditorInit};
+use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
+use crate::osd_model::{OverlayConfig, OsdFrame};
+use crate::sampler::{self, SamplerContext, SamplerUi};
+use crate::trace::{record, trace_file};
+use crate::window_layout::fit_window_layout;
 use crate::{
-    collector, hardware, launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData,
-    MainWindow, MonitorData, NativeTray, Options, Theme,
+    launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData, MainWindow,
+    MonitorData, NativeTray, Options, Theme,
 };
 use serde_json::json;
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
-    collections::VecDeque,
-    fs::{File, OpenOptions},
-    io::Write,
     rc::Rc,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -17,51 +19,6 @@ use std::{
     },
     time::Duration,
 };
-
-// Publication lock order: active -> latest (copy, then release) -> OSD sender.
-// No UI callback/property setter may run while either mutex is held.
-fn publish_settings<T>(
-    active: &Mutex<MonitorSettings>,
-    replacement: Option<MonitorSettings>,
-    publish: impl FnOnce(&MonitorSettings) -> T,
-) -> T {
-    let mut current = active.lock().unwrap_or_else(|p| p.into_inner());
-    if let Some(replacement) = replacement {
-        *current = replacement;
-    }
-    publish(&current)
-}
-
-struct DraftCheckpoint {
-    settings: MonitorSettings,
-    was_dirty: bool,
-}
-impl DraftCheckpoint {
-    /// 把新设置写进草稿并标记为脏，同时留下可用于回滚的快照。
-    ///
-    /// 参数：`draft` 为界面草稿，`dirty` 为脏标记，`next` 为要应用的新设置。
-    /// 返回：改动前的快照，供 `finish` 在保存失败时回滚。
-    fn apply(draft: &RefCell<MonitorSettings>, dirty: &Cell<bool>, next: MonitorSettings) -> Self {
-        let before = Self {
-            settings: draft.borrow().clone(),
-            was_dirty: dirty.get(),
-        };
-        *draft.borrow_mut() = next;
-        dirty.set(true);
-        before
-    }
-    /// 根据保存结果决定保留新草稿还是回滚到改动前状态。
-    ///
-    /// 参数：`saved` 为是否已成功落盘；`draft`/`dirty` 为要恢复的目标。
-    /// 返回：原样返回 `saved`，方便直接作为保存结果使用。
-    fn finish(self, saved: bool, draft: &RefCell<MonitorSettings>, dirty: &Cell<bool>) -> bool {
-        if !saved {
-            *draft.borrow_mut() = self.settings;
-            dirty.set(self.was_dirty);
-        }
-        saved
-    }
-}
 
 /// 执行一次“先保存、再退出”的请求。
 ///
@@ -77,30 +34,6 @@ fn request_exit(flush: impl FnOnce() -> bool, recover: impl FnOnce(), quit: impl
     true
 }
 
-/// 采集线程收尾：记录失败原因、清空当前样本、通知界面，再执行清理。
-///
-/// 参数：`failure` 为共享的失败信息槽；`error` 为本次失败原因（可为 `None`）；
-/// `clear` 清空界面样本；`notify` 把错误文本推给界面；`cleanup` 做实际清理。
-/// 返回：`cleanup` 的返回值。
-/// 注意：即使 `cleanup` 阻塞或失败，也必须先清样本再通知，否则界面会显示过期数据。
-fn retire_sampler<T>(
-    failure: &Mutex<Option<String>>,
-    error: Option<&str>,
-    clear: impl FnOnce(),
-    notify: impl FnOnce(&str),
-    cleanup: impl FnOnce() -> T,
-) -> T {
-    if let Some(error) = error {
-        *failure.lock().unwrap_or_else(|p| p.into_inner()) = Some(error.to_owned());
-    }
-    // This ordering must hold even if cleanup blocks or fails.
-    clear();
-    if let Some(error) = error {
-        notify(error);
-    }
-    cleanup()
-}
-
 /// 决定界面是否要显示“数据不可信”的提示。
 ///
 /// 参数：`fresh` 为样本新鲜度（`None` 表示还没有样本），`failure` 为采集失败原因。
@@ -114,93 +47,6 @@ fn stale_message(fresh: Option<bool>, failure: Option<&str>) -> Option<&str> {
     } else {
         None // No sample at startup is not a collector failure.
     }
-}
-
-/// 按用户选择的显示范围决定是否显示 OSD。
-///
-/// `requested` 对应用户设置里的 OSD 开关；`forced` 为诊断用强制显示
-/// （`--show-osd` / `--osd-anchor-pid`），不写回用户配置。
-fn osd_enabled_for(
-    stats: Option<&RealtimeStats>,
-    requested: bool,
-    forced: bool,
-    scope: OsdScope,
-) -> bool {
-    forced
-        || (requested
-            && stats.is_some_and(|s| match scope {
-                OsdScope::GameOnly => s.is_game_active,
-                OsdScope::GameAndDesktop => s.is_game_active || s.desktop_active,
-                OsdScope::Always => true,
-            }))
-}
-
-/// 返回 OSD 要贴住的窗口客户区。
-///
-/// 只有检测到游戏窗口时才锚定到游戏程序窗口客户区并紧贴游戏窗口顶部；
-/// 普通软件、应用与桌面一律返回 `None`，直接使用整块显示器并紧贴屏幕
-/// 顶部居中。`forced` 是 `--osd-anchor-pid` 诊断目标。
-fn anchor_for(
-    stats: Option<&RealtimeStats>,
-    forced: Option<u32>,
-) -> Option<osd::Anchor> {
-    if let Some(pid) = forced {
-        return osd::window_client_rect(pid);
-    }
-    let stats = stats?;
-    if stats.is_game_active {
-        return stats.game_pid.and_then(osd::window_client_rect);
-    }
-    None
-}
-
-/// 非游戏程序与桌面始终把 OSD 固定在屏幕顶部居中，不随位置设置或前台窗口漂移。
-fn force_top_center_for_non_game(
-    config: &mut osd::OverlayConfig,
-    stats: Option<&RealtimeStats>,
-) {
-    if stats.is_some_and(|s| !s.is_game_active) {
-        config.position = osd::OverlayPosition::TopCenter;
-    }
-}
-
-/// 当前激活的游戏是否已识别出受支持的图形渲染模式。
-///
-/// 参数：`stats` 为最近一次硬件采样，`None` 或非游戏场景返回 `false`。
-fn render_mode_detected(stats: Option<&RealtimeStats>) -> bool {
-    stats.is_some_and(|s| {
-        s.is_game_active && hardware::api_detect::is_render_mode(s.graphics_api.as_deref())
-    })
-}
-
-/// 检测到受支持的渲染模式时，把 OSD 固定贴靠到目标窗口客户区顶部中间。
-///
-/// 参数：`config` 为即将发送给浮层的配置；`stats` 为当前采样快照。
-/// 注意：只在游戏场景且渲染模式明确命中时覆盖用户选择的其他边角位置；
-/// 桌面场景继续遵循设置中的位置。
-fn dock_into_window_top(config: &mut osd::OverlayConfig, stats: Option<&RealtimeStats>) {
-    if render_mode_detected(stats) {
-        config.position = osd::OverlayPosition::TopCenter;
-    }
-}
-
-/// 构造要提交给 OSD 线程的帧；不可见的浮层不付任何文本排版成本。
-///
-/// 参数：`config` 为本次更新配置；`settings` 为生效设置；`stats` 为已通过新鲜度
-/// 检查的样本；`now_ms` 为当前时间。`config.enabled` 为假时直接返回空帧，
-/// 让 OSD 线程走隐藏路径，避免每秒为不可见 OSD 分配并格式化全部监控项。
-fn osd_frame_for(
-    config: &osd::OverlayConfig,
-    settings: &MonitorSettings,
-    stats: Option<&RealtimeStats>,
-    now_ms: i64,
-) -> osd::OsdFrame {
-    if !config.enabled {
-        return osd::OsdFrame::default();
-    }
-    stats
-        .map(|value| presentation::osd_frame(value, settings, now_ms))
-        .unwrap_or_default()
 }
 
 /// 窗口可见且仍展示实时数据，或 OSD 开关打开时才需要硬件采样。
@@ -227,8 +73,8 @@ fn plan_sample_tick(
         now_ms: i64,
         monitor_page: bool,
         osd_visible: impl FnOnce() -> bool,
-        config: impl FnOnce(Option<&RealtimeStats>) -> osd::OverlayConfig,
-        clear_osd: impl FnOnce(osd::OverlayConfig),
+        config: impl FnOnce(Option<&RealtimeStats>) -> OverlayConfig,
+        clear_osd: impl FnOnce(OverlayConfig),
     ) -> (Option<RealtimeStats>, Option<String>) {
         let osd_visible = osd_visible();
         let (snapshot, message) = {
@@ -248,288 +94,45 @@ fn plan_sample_tick(
         (stats, message)
     }
 
-struct Editor {
-    store: Arc<Mutex<settings::SettingsStore>>,
-    active: Arc<Mutex<MonitorSettings>>,
-    draft: Rc<RefCell<MonitorSettings>>,
-    latest: Arc<Mutex<Option<RealtimeStats>>>,
-    dirty: Cell<bool>,
-    force_osd: Arc<AtomicBool>,
-    sender: osd::OverlaySender,
-    wake: Arc<(Mutex<bool>, Condvar)>,
-    timer: Rc<slint::Timer>,
-    /// `--osd-anchor-pid` 指定的诊断窗口；`None` 表示跟随真实游戏进程。
-    forced_anchor: Option<u32>,
-}
-impl Editor {
-    /// 由当前设置与给定样本合成一份 OSD 配置。
-    ///
-    /// 参数：`s` 为要采用的监控设置；`stats` 为调用方已经取得的样本快照。
-    /// 返回：含启用状态、贴靠锚点与样式的 `OverlayConfig`。
-    /// 注意：`--show-osd` 只是临时强制开启，不写回配置；本函数不获取 `latest` 锁，
-    /// 允许调用方在同一作用域内使用已读取的样本，避免同线程重复加锁死锁。
-    fn config(&self, s: &MonitorSettings, stats: Option<&RealtimeStats>) -> osd::OverlayConfig {
-        let mut c = presentation::overlay_config(s);
-        let forced = self.force_osd.load(Ordering::Acquire) || self.forced_anchor.is_some();
-        c.enabled = osd_enabled_for(stats, c.enabled, forced, s.osd_scope);
-        c.anchor = anchor_for(stats, self.forced_anchor);
-        // 游戏贴齐游戏窗口顶部；非游戏锚定整屏，紧贴屏幕顶部居中。
-        c.docked = true;
-        dock_into_window_top(&mut c, stats);
-        force_top_center_for_non_game(&mut c, stats);
-        c
-    }
-    /// 把草稿设置与最新样本同步到界面控件。
-    ///
-    /// 参数：`ui` 为主窗口。
-    /// 注意：会重建传感器列表模型，拖拽进行中不应调用（会打断正被按住的芯片）。
-    fn sync(&self, ui: &MainWindow) {
-        let stats = self
-            .latest
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
-        let draft = self.draft.borrow().clone();
-        ui_bridge::sync_settings(ui, &draft, stats.as_ref());
-    }
-    /// 发布当前生效设置，并按新配置刷新一帧 OSD。
-    ///
-    /// 参数：`replacement` 为 `Some` 时替换生效设置，`None` 表示只重放当前设置。
-    /// 返回：OSD 更新失败时返回错误文本。
-    /// 注意：持有发布锁期间不得调用任何界面属性设置器，避免锁序反转。
-    fn publish(&self, replacement: Option<MonitorSettings>) -> Result<(), String> {
-        publish_settings(&self.active, replacement, |current| {
-            let stats = self
-                .latest
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .clone();
-            let now = chrono::Utc::now().timestamp_millis();
-            let config = self.config(current, stats.as_ref());
-            let fresh = stats
-                .as_ref()
-                .filter(|v| presentation::snapshot_is_fresh(v, current.refresh_interval, now));
-            let frame = osd_frame_for(&config, current, fresh, now);
-            self.sender.update(frame, config)
-        })
-    }
-    /// 把草稿提交到磁盘并发布。
-    ///
-    /// 参数：`ui` 为主窗口（失败时用于显示错误）。
-    /// 返回：保存并发布成功为 `true`；失败时 `false`，且草稿保持不变。
-    /// 副作用：停止延迟提交计时器、写配置文件、唤醒采集线程。
-    fn commit(&self, ui: &MainWindow) -> bool {
-        self.timer.stop();
-        let candidate = self.draft.borrow().clone();
-        let result = self
-            .store
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .commit(candidate.clone());
-        match result {
-            Ok(()) => {
-                self.dirty.set(false);
-                let update = self.publish(Some(candidate));
-                let global = ui.global::<MonitorData>();
-                global.set_save_error(
-                    update
-                        .err()
-                        .map(|e| format!("设置已保存，但窗口切换失败：{e}"))
-                        .unwrap_or_default()
-                        .into(),
-                );
-                self.wake.1.notify_all();
-                true
-            }
-            Err(error) => {
-                ui.global::<MonitorData>()
-                    .set_save_error(format!("保存失败：{error}").into());
-                false
-            }
-        }
-    }
-    /// 有未保存改动时先提交，否则直接视为成功。
-    ///
-    /// 参数：`ui` 为主窗口。
-    /// 返回：无需保存或保存成功为 `true`。
-    fn flush(&self, ui: &MainWindow) -> bool {
-        !self.dirty.get() || self.commit(ui)
-    }
-
-    /// 从磁盘重新读取设置并刷新界面。
-    ///
-    /// 参数：`ui` 为主窗口。
-    /// 副作用：覆盖内存中的存储与草稿，并重新发布 OSD 配置。
-    /// 注意：读取前会先 `flush`；若存在未保存改动且保存失败，则整体放弃重载。
-    fn reload(&self, ui: &MainWindow) {
-        if !self.flush(ui) {
-            return;
-        }
-        let path = self
-            .store
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .path
-            .clone();
-        let Some(parent) = path.parent() else {
-            return;
-        };
-        let (loaded, warning) = settings::SettingsStore::open(parent);
-        if let Some(error) = warning {
-            ui.global::<MonitorData>().set_save_error(error.into());
-            return;
-        }
-        let candidate = loaded.current.clone();
-        *self.store.lock().unwrap_or_else(|p| p.into_inner()) = loaded;
-        let update = self.publish(Some(candidate.clone()));
-        *self.draft.borrow_mut() = candidate;
-        self.sync(ui);
-        ui.global::<MonitorData>()
-            .set_save_error(update.err().unwrap_or_default().into());
-        self.wake.1.notify_all();
-    }
-    /// 应用一次设置改动，并按需立即提交或延迟提交。
-    ///
-    /// 参数：`ui` 为主窗口；`next` 为变更结果（`Err` 时把错误显示到界面）；
-    /// `immediate` 为真时立即提交（用于开关类操作），否则 250ms 后合并提交（滑杆/拖拽）。
-    /// 注意：立即提交失败时只回滚本次改动，之前未保存的改动与错误信息保留供重试。
-    fn edit(
-        self: &Rc<Self>,
-        ui: &MainWindow,
-        next: Result<MonitorSettings, String>,
-        immediate: bool,
-    ) {
-        match next {
-            Ok(next) => {
-                let before = DraftCheckpoint::apply(&self.draft, &self.dirty, next);
-                self.sync(ui);
-                if immediate {
-                    if !before.finish(self.commit(ui), &self.draft, &self.dirty) {
-                        // Revert only this attempted operation. Keep previous pending
-                        // changes and the commit error available for an explicit retry.
-                        self.sync(ui);
-                    }
-                } else {
-                    let edit = self.clone();
-                    let weak = ui.as_weak();
-                    let delay = 250;
-                    self.timer.start(
-                        slint::TimerMode::SingleShot,
-                        Duration::from_millis(delay),
-                        move || {
-                            if let Some(ui) = weak.upgrade() {
-                                edit.commit(&ui);
-                            }
-                        },
-                    );
-                }
-            }
-            Err(error) => ui.global::<MonitorData>().set_save_error(error.into()),
-        }
-    }
-}
-/// 按 `--trace` 参数创建跟踪文件。
+/// Slint 事件循环适配器：把采样线程的输出端口接到主窗口模型。
 ///
-/// 参数：`path` 为 `None` 时不跟踪；否则必须是绝对路径。
-/// 返回：`Ok(None)` 表示不跟踪；`Ok(Some(File))` 为已创建的文件。
-/// 副作用：会创建父目录，并以 `create_new` 方式新建文件（已存在则报错，不覆盖旧记录）。
-fn trace_file(path: Option<std::path::PathBuf>) -> Result<Option<File>, String> {
-    path.map(|path| {
-        if !path.is_absolute() {
-            return Err("--trace 必须是绝对路径".into());
-        }
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(path)
-            .map_err(|e| e.to_string())
-    })
-    .transpose()
+/// 保持采样线程与 Slint 类型解耦，UI 关闭时所有调用安全退化为无操作或返回 `false`。
+struct SlintSamplerUi {
+    ui: slint::Weak<MainWindow>,
 }
+impl SamplerUi for SlintSamplerUi {
+    fn overview(&self, overview: &HardwareOverview) -> bool {
+        let overview = overview.clone();
+        self.ui
+            .upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview))
+            .is_ok()
+    }
 
-/// 向跟踪文件追加一行 JSON 并立即 flush。
-///
-/// 参数：`file` 为跟踪文件（`None` 时静默跳过），`value` 按需构造要记录的事件。
-/// 返回：序列化或写入失败时返回错误文本。
-/// 注意：每行一条记录且强制 flush，保证进程崩溃时已写内容仍可读。
-fn record(file: &mut Option<File>, value: impl FnOnce() -> serde_json::Value) -> Result<(), String> {
-    if let Some(file) = file {
-        serde_json::to_writer(&mut *file, &value()).map_err(|e| e.to_string())?;
-        file.write_all(b"\n")
-            .and_then(|_| file.flush())
-            .map_err(|e| e.to_string())?;
+    fn readings(
+        &self,
+        stats: &RealtimeStats,
+        history: [Vec<f32>; 2],
+        gpu_available: bool,
+    ) -> bool {
+        let stats = stats.clone();
+        self.ui
+            .upgrade_in_event_loop(move |ui| ui_bridge::readings(&ui, &stats, history, gpu_available))
+            .is_ok()
     }
-    Ok(())
-}
 
-// 默认窗口尺寸以 1120×700 为基准，随可用工作区等比放大或缩小，
-// 同时限制在 960×600 到 1600×1000 之间，避免小屏溢出、大屏过小或带鱼屏
-// 被横向拉得过宽。逻辑尺寸按工作区（扣除任务栏）的实际尺寸计算。
-const WINDOW_WIDTH_RATIO: f32 = 0.737;
-const WINDOW_HEIGHT_RATIO: f32 = 0.875;
-const WINDOW_MIN_WIDTH: f32 = 960.0;
-const WINDOW_MIN_HEIGHT: f32 = 600.0;
-const WINDOW_MAX_WIDTH: f32 = 1600.0;
-const WINDOW_MAX_HEIGHT: f32 = 1000.0;
+    fn osd_error(&self, message: String) {
+        let _ = self
+            .ui
+            .upgrade_in_event_loop(move |ui| ui.global::<MonitorData>().set_save_error(message.into()));
+    }
 
-/// 根据工作区逻辑尺寸计算默认窗口逻辑尺寸。
-/// 适用 1K/2K/4K、16:10 与带鱼屏：按比例缩放但保留最大/最小舒适范围。
-fn adaptive_window_size(usable_w: f32, usable_h: f32) -> (f32, f32) {
-    let clamp_dimension = |value: f32, min: f32, max: f32, available: f32| -> f32 {
-        let lower = min.min(available);
-        let upper = max.min(available).max(lower);
-        value.clamp(lower, upper)
-    };
-    (
-        clamp_dimension(
-            usable_w * WINDOW_WIDTH_RATIO,
-            WINDOW_MIN_WIDTH,
-            WINDOW_MAX_WIDTH,
-            usable_w,
-        ),
-        clamp_dimension(
-            usable_h * WINDOW_HEIGHT_RATIO,
-            WINDOW_MIN_HEIGHT,
-            WINDOW_MAX_HEIGHT,
-            usable_h,
-        ),
-    )
-}
-
-/// 根据工作区物理矩形与 DPI 缩放计算窗口的物理尺寸及居中位置。
-/// 左右与上下留白严格相等：必要时把宽/高各减 1 像素以匹配工作区奇偶性。
-fn fit_window_layout(
-    work_area: (i32, i32, i32, i32),
-    scale: f32,
-) -> Option<((u32, u32), (i32, i32))> {
-    if !scale.is_finite() || scale <= 0.0 {
-        return None;
+    fn clear_stale(&self, error: &str) {
+        let error = error.to_owned();
+        let _ = self.ui.upgrade_in_event_loop(move |ui| {
+            ui_bridge::clear_stale(&ui, &error);
+            ui.global::<AppData>().set_loading(false);
+        });
     }
-    let (wx, wy, ww, wh) = work_area;
-    if ww <= 0 || wh <= 0 {
-        return None;
-    }
-    // 四周保留 8px 缓冲，换算为逻辑像素后再计算窗口大小。
-    let usable_w = ww as f32 / scale - 16.0;
-    let usable_h = wh as f32 / scale - 16.0;
-    if usable_w <= 0.0 || usable_h <= 0.0 {
-        return None;
-    }
-    let (logical_w, logical_h) = adaptive_window_size(usable_w, usable_h);
-    let mut pw = ((logical_w * scale).round() as i32).clamp(1, ww);
-    let mut ph = ((logical_h * scale).round() as i32).clamp(1, wh);
-    if (ww - pw) % 2 != 0 && pw > 1 {
-        pw -= 1;
-    }
-    if (wh - ph) % 2 != 0 && ph > 1 {
-        ph -= 1;
-    }
-    let x = wx + (ww - pw) / 2;
-    let y = wy + (wh - ph) / 2;
-    Some(((pw as u32, ph as u32), (x, y)))
 }
 
 /// 启动主界面与采集线程，运行事件循环直到退出。
@@ -545,7 +148,6 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let (store, warning) = settings::SettingsStore::open(&state_dir);
     let initial = store.current.clone();
     let force_osd = Arc::new(AtomicBool::new(options.show_osd));
-    let forced_anchor = options.osd_anchor_pid;
     let active = Arc::new(Mutex::new(initial.clone()));
     let latest = Arc::new(Mutex::new(None::<RealtimeStats>));
     let sampler_failure = Arc::new(Mutex::new(None::<String>));
@@ -579,18 +181,16 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     ui.global::<AppData>()
         .set_theme_mode(theme_store.borrow().mode);
     let overlay = Rc::new(RefCell::new(osd::NativeOverlay::new()?));
-    let editor = Rc::new(Editor {
-        dirty: Cell::new(false),
-        force_osd: force_osd.clone(),
+    let editor = Rc::new(Editor::new(EditorInit {
         store: Arc::new(Mutex::new(store)),
+        initial,
         active: active.clone(),
-        draft: Rc::new(RefCell::new(initial)),
         latest: latest.clone(),
+        force_osd: force_osd.clone(),
         sender: overlay.borrow().sender(),
         wake: signal.clone(),
-        timer: Rc::new(slint::Timer::default()),
         forced_anchor: options.osd_anchor_pid,
-    });
+    }));
     editor.sync(&ui);
     if let Some(warning) = warning {
         ui.global::<MonitorData>().set_save_error(warning.into());
@@ -785,113 +385,24 @@ pub(super) fn run(options: Options) -> Result<(), String> {
         }
     });
 
-    let weak = ui.as_weak();
-    let run_settings = active.clone();
-    let samples = latest.clone();
-    let signal_worker = signal.clone();
-    let info_cache = overview_state.clone();
-    let reload = refresh.clone();
-    let sender = editor.sender.clone();
-    let runtime_osd = force_osd.clone();
     let runtime_ui = force_osd.clone();
-    let failure_worker = sampler_failure.clone();
     let sampling_demand = Arc::new(AtomicBool::new(true));
-    let demand_worker = sampling_demand.clone();
-    let worker = std::thread::Builder::new().name("native-hardware-sampler".into()).spawn(move || -> Result<(), String> {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), String> {
-            let info = collector::start(&resources, game_capture);
-            record(&mut trace, || json!({"event":"collector-start","pid":std::process::id(),"elevated":info.elevated,"bridge_started":info.bridge_available,"presentmon_configured":info.presentmon_configured,"notices":info.notices}))?;
-            let overview = hardware::get_hardware_overview();
-            let mut gpu_available = overview.gpu.is_some();
-            *info_cache.lock().unwrap_or_else(|p| p.into_inner()) = Some(overview.clone());
-            weak.upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview)).map_err(|e| e.to_string())?;
-            let mut history: [VecDeque<f32>; 2] = std::array::from_fn(|_| VecDeque::new());
-            loop {
-                if *signal_worker.0.lock().unwrap_or_else(|p| p.into_inner()) { break; }
-                // 主窗口隐藏且 OSD 关闭时没有消费者：暂停硬件轮询，显示窗口/打开 OSD 时由 UI 立即唤醒。
-                if !demand_worker.load(Ordering::Acquire) {
-                    let guard = signal_worker.0.lock().unwrap_or_else(|p| p.into_inner());
-                    if *guard { break; }
-                    let _ = signal_worker.1.wait_timeout(guard, Duration::from_secs(5)).unwrap_or_else(|p| p.into_inner());
-                    continue;
-                }
-                if reload.swap(false, Ordering::AcqRel) {
-                    let overview = hardware::get_hardware_overview();
-                    gpu_available = overview.gpu.is_some();
-                    *info_cache.lock().unwrap_or_else(|p| p.into_inner()) = Some(overview.clone());
-                    let _ = weak.upgrade_in_event_loop(move |ui| ui_bridge::overview(&ui, &overview));
-                }
-                // Hardware I/O is outside the gate; acquire the current settings
-                // only after collection and hold them through the actual update.
-                let stats = hardware::get_realtime_stats();
-                let (update, interval) = publish_settings(&run_settings, None, |settings| {
-                    *samples.lock().unwrap_or_else(|p| p.into_inner()) = Some(stats.clone());
-                    let mut config = presentation::overlay_config(settings);
-                    config.enabled = osd_enabled_for(
-                        Some(&stats),
-                        config.enabled,
-                        runtime_osd.load(Ordering::Acquire) || forced_anchor.is_some(),
-                        settings.osd_scope,
-                    );
-                    // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。
-                    config.anchor = anchor_for(Some(&stats), forced_anchor);
-                    config.docked = true;
-                    dock_into_window_top(&mut config, Some(&stats));
-                    force_top_center_for_non_game(&mut config, Some(&stats));
-                    let frame = osd_frame_for(
-                        &config,
-                        settings,
-                        Some(&stats),
-                        chrono::Utc::now().timestamp_millis(),
-                    );
-                    let update = sender.update(frame, config);
-                    (update, settings.refresh_interval)
-                });
-                if let Err(e) = update {
-                    let _ = weak.upgrade_in_event_loop(move |ui| ui.global::<MonitorData>().set_save_error(format!("窗口更新失败：{e}").into()));
-                }
-                for (h, v) in history.iter_mut().zip([stats.cpu_usage, stats.gpu_usage]) {
-                    if v.is_finite() && (0.0..=100.0).contains(&v) {
-                        if h.len() >= 60 { h.pop_front(); }
-                        h.push_back(v);
-                    }
-                }
-                let h = std::array::from_fn(|i| history[i].iter().copied().collect::<Vec<_>>());
-                record(&mut trace, || json!({"event":"sample","stats":&stats}))?;
-                if weak.upgrade_in_event_loop(move |ui| ui_bridge::readings(&ui, &stats, h, gpu_available)).is_err() { break; }
-                let guard = signal_worker.0.lock().unwrap_or_else(|p| p.into_inner());
-                if *guard { break; }
-                let _ = signal_worker.1.wait_timeout(guard, Duration::from_millis(interval as u64)).unwrap_or_else(|p| p.into_inner());
-            }
-            Ok(())
-        }));
-        let result = match result {
-            Ok(result) => result,
-            Err(_) => Err("采集线程发生异常，旧数值已隐藏".into()),
-        };
-        let cleanup = retire_sampler(
-            &failure_worker,
-            result.as_ref().err().map(String::as_str),
-            || {
-                publish_settings(&run_settings, None, |settings| {
-                    *samples.lock().unwrap_or_else(|p| p.into_inner()) = None;
-                    let mut config = presentation::overlay_config(settings);
-                    config.enabled = false;
-                    let _ = sender.update(osd::OsdFrame::default(), config);
-                });
-            },
-            |error| {
-                let error = error.to_owned();
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    ui_bridge::clear_stale(&ui, &error);
-                    ui.global::<AppData>().set_loading(false);
-                });
-            },
-            collector::shutdown,
-        );
-        let _ = record(&mut trace, || json!({"event":"collector-stop","result":result.as_ref().err(),"cleanup_error":cleanup.as_ref().err()}));
-        result.and(cleanup)
-    }).map_err(|e| e.to_string())?;
+    let worker = sampler::spawn(SamplerContext {
+        resources,
+        game_capture,
+        forced_anchor: options.osd_anchor_pid,
+        active: active.clone(),
+        latest: latest.clone(),
+        failure: sampler_failure.clone(),
+        overview: overview_state.clone(),
+        signal: signal.clone(),
+        refresh: refresh.clone(),
+        demand: sampling_demand.clone(),
+        force_osd: force_osd.clone(),
+        sender: editor.sender.clone(),
+        trace,
+        ui: Arc::new(SlintSamplerUi { ui: ui.as_weak() }),
+    })?;
     let timer = slint::Timer::default();
     let weak = ui.as_weak();
     let themes = theme_store.clone();
@@ -951,7 +462,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                 }
                 let monitor_page = visible && page == 1;
                 let failure = failure_ui.lock().unwrap_or_else(|p| p.into_inner()).clone();
-                let (stats, message) = publish_settings(&editing.active, None, |settings| {
+                let (stats, message) = settings::publish_settings(&editing.active, None, |settings| {
                     plan_sample_tick(
                         &editing.latest,
                         settings,
@@ -961,9 +472,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                         || osd_owner.borrow().diagnostics().visible,
                         |stats| editing.config(settings, stats),
                         |config| {
-                            let _ = editing
-                                .sender
-                                .update(osd::OsdFrame::default(), config);
+                            let _ = editing.sender.update(OsdFrame::default(), config);
                         },
                     )
                 });
@@ -1078,6 +587,15 @@ pub(super) fn run(options: Options) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::editor::DraftCheckpoint;
+    use crate::hardware::types::OsdScope;
+    use crate::osd_model::{OverlayConfig, OverlayPosition};
+    use crate::osd_policy::{
+        anchor_for, force_top_center_for_non_game, osd_enabled_for, osd_frame_for,
+    };
+    use crate::sampler::retire_sampler;
+    use crate::window_layout::adaptive_window_size;
+    use settings::publish_settings;
     use std::sync::{mpsc, TryLockError};
 
     #[test]
@@ -1324,21 +842,21 @@ mod tests {
         stats.desktop_active = true;
         assert_eq!(anchor_for(Some(&stats), None), None);
         assert_eq!(anchor_for(None, None), None);
-        let mut config = osd::OverlayConfig {
-            position: osd::OverlayPosition::BottomLeft,
+        let mut config = OverlayConfig {
+            position: OverlayPosition::BottomLeft,
             ..Default::default()
         };
         force_top_center_for_non_game(&mut config, Some(&stats));
-        assert_eq!(config.position, osd::OverlayPosition::TopCenter);
+        assert_eq!(config.position, OverlayPosition::TopCenter);
         // 游戏状态不改写位置设置，沿用游戏自身的位置逻辑。
         stats.desktop_active = false;
         stats.is_game_active = true;
-        let mut game_config = osd::OverlayConfig {
-            position: osd::OverlayPosition::BottomLeft,
+        let mut game_config = OverlayConfig {
+            position: OverlayPosition::BottomLeft,
             ..Default::default()
         };
         force_top_center_for_non_game(&mut game_config, Some(&stats));
-        assert_eq!(game_config.position, osd::OverlayPosition::BottomLeft);
+        assert_eq!(game_config.position, OverlayPosition::BottomLeft);
     }
 
     /// 显示范围按钮控制非游戏场景是否显示；诊断参数仍可强制显示。
@@ -1389,7 +907,7 @@ mod tests {
                     let guard = worker_latest.lock().unwrap();
                     assert!(guard.is_some());
                     assert!(snapshot.is_some());
-                    osd::OverlayConfig::default()
+                    OverlayConfig::default()
                 },
                 |_config| cleared.set(true),
             );

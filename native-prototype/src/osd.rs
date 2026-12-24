@@ -24,77 +24,8 @@
 //! - https://learn.microsoft.com/windows/win32/winmsg/window-features#layered-windows
 //! - https://learn.microsoft.com/windows/win32/hidpi/high-dpi-improvements-for-desktop-applications
 
+use crate::osd_model::{Anchor, OsdFrame, OsdSegment, OverlayConfig, OverlayPosition};
 use serde::Serialize;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OverlayPosition {
-    TopCenter,
-    BottomCenter,
-    LeftCenter,
-    RightCenter,
-    TopLeft,
-    TopRight,
-    BottomLeft,
-    BottomRight,
-}
-
-/// 悬浮面板要贴住的屏幕矩形（物理像素）。
-///
-/// 有游戏时这是游戏窗口的**客户区**（不含标题栏与边框），面板的八个方位都相对它
-/// 计算，于是面板会紧贴游戏画面而不是贴整个屏幕。没游戏时为 `None`，退回整块屏。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Anchor {
-    pub left: i32,
-    pub top: i32,
-    pub right: i32,
-    pub bottom: i32,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OverlayConfig {
-    pub enabled: bool,
-    pub position: OverlayPosition,
-    /// Font em height in logical pixels at 96 DPI, not typographic points.
-    pub font_size: u8,
-    /// Logical pixels between segments/blocks and rows, and at the left/right edges.
-    pub gap: u8,
-    /// Black background opacity percentage. Text is not faded by this value.
-    pub opacity: u8,
-    /// 要贴住的目标矩形：游戏窗口客户区；`None` 表示使用整块显示器定位。
-    pub anchor: Option<Anchor>,
-    /// `true`：贴齐目标顶部（游戏贴游戏窗口、非游戏贴屏幕顶部）；`false`：内缩留白。
-    pub docked: bool,
-}
-
-impl Default for OverlayConfig {
-    /// 默认启用、顶部居中、字号 13、间距 5、背景 70% 不透明。
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            position: OverlayPosition::TopCenter,
-            font_size: 13,
-            gap: 5,
-            opacity: 70,
-            anchor: None,
-            docked: true,
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OsdSegment {
-    pub text: String,
-    /// Unmodified presentation-layer RGB, not COLORREF/BGR order.
-    pub color: [u8; 3],
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OsdFrame {
-    pub rows: Vec<Vec<OsdSegment>>,
-    /// Segment indexes starting each indivisible family block in each source row.
-    /// An empty outer vector, or an empty row entry, keeps legacy segment wrapping.
-    pub block_starts: Vec<Vec<usize>>,
-}
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct OverlayDiagnostics {
@@ -155,8 +86,6 @@ pub struct OverlayVerification {
     pub foreground_unchanged_on_last_show: Option<bool>,
 }
 
-/// 设置界面允许的最大字号。
-pub(crate) const MAX_FONT_SIZE: u8 = 20;
 const MAX_ROWS: usize = 64;
 const MAX_SEGMENTS: usize = 512;
 const MAX_SEGMENT_UTF16: usize = 8192;
@@ -674,7 +603,7 @@ fn measured_block_size(
 }
 
 #[cfg(windows)]
-pub use win32::{window_client_rect, NativeOverlay, OverlaySender};
+pub use win32::{NativeOverlay, OverlaySender};
 
 #[cfg(windows)]
 mod win32 {
@@ -1305,69 +1234,6 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
         BOOL(1)
     }
 
-    /// 找出某个进程最值得贴住的顶层窗口，返回它的**客户区**屏幕矩形。
-    ///
-    /// 只接受可见、无属主（`GW_OWNER` 为空，排除对话框和工具窗）、有标题的顶层窗口，
-    /// 然后取客户区面积最大的那个——游戏常见"启动器 + 游戏本体"两个窗口，大的通常是本体。
-    /// 客户区而非窗口矩形，是为了让面板贴着游戏画面，而不是压在标题栏上。
-    pub fn window_client_rect(pid: u32) -> Option<Anchor> {
-        struct Search {
-            pid: u32,
-            best: Option<(i64, Anchor)>,
-        }
-        unsafe extern "system" fn callback(hwnd: HWND, data: LPARAM) -> BOOL {
-            let search = &mut *(data.0 as *mut Search);
-            let mut owner = 0u32;
-            let _ = GetWindowThreadProcessId(hwnd, Some(&mut owner));
-            if owner != search.pid
-                || !IsWindowVisible(hwnd).as_bool()
-                || IsIconic(hwnd).as_bool()
-                || !GetWindow(hwnd, GW_OWNER).unwrap_or_default().0.is_null()
-            {
-                return BOOL(1);
-            }
-            let mut title = [0u16; 2];
-            if GetWindowTextW(hwnd, &mut title) == 0 {
-                return BOOL(1);
-            }
-            let mut client = RECT::default();
-            if GetClientRect(hwnd, &mut client).is_err() {
-                return BOOL(1);
-            }
-            let width = i64::from(client.right - client.left);
-            let height = i64::from(client.bottom - client.top);
-            if width <= 0 || height <= 0 {
-                return BOOL(1);
-            }
-            let mut origin = POINT { x: 0, y: 0 };
-            if !ClientToScreen(hwnd, &mut origin).as_bool() {
-                return BOOL(1);
-            }
-            let area = width * height;
-            if search.best.as_ref().is_none_or(|(best, _)| area > *best) {
-                search.best = Some((
-                    area,
-                    Anchor {
-                        left: origin.x,
-                        top: origin.y,
-                        right: origin.x + width as i32,
-                        bottom: origin.y + height as i32,
-                    },
-                ));
-            }
-            BOOL(1)
-        }
-        let mut search = Search { pid, best: None };
-        let ok = unsafe {
-            EnumWindows(
-                Some(callback),
-                LPARAM(&mut search as *mut Search as isize),
-            )
-        };
-        ok.ok().and(search.best).map(|(_, anchor)| anchor)
-    }
-
-    
     /// 取主显示器的物理边界。`返回`：找不到主屏或尺寸非法时返回错误文本。
     fn primary_monitor() -> Result<MonitorBounds, String> {
         let mut search = MonitorSearch::default();
@@ -2429,6 +2295,7 @@ fn check_bool(value: BOOL, api: &str) -> Result<(), String> {
     #[cfg(test)]
     mod tests {
         use super::*;
+        use crate::osd_model::MAX_FONT_SIZE;
 
         /// Run manually on an interactive desktop; uses real GDI and a layered HWND.
         #[test]
@@ -2863,12 +2730,6 @@ mod unsupported {
     use super::*;
     use std::time::Duration;
 
-    /// 非 Windows 平台没有可贴住的窗口。
-    pub fn window_client_rect(_pid: u32) -> Option<Anchor> {
-        None
-    }
-
-    
     pub struct NativeOverlay;
     #[derive(Clone)]
     pub struct OverlaySender;
@@ -2906,7 +2767,7 @@ mod unsupported {
     }
 }
 #[cfg(not(windows))]
-pub use unsupported::{window_client_rect, NativeOverlay, OverlaySender};
+pub use unsupported::{NativeOverlay, OverlaySender};
 
 #[cfg(test)]
 mod tests {

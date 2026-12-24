@@ -2,16 +2,24 @@
 //! Rust + Slint native client. Runtime resources and user state have separate explicit roots.
 mod app;
 mod collector;
+mod editor;
 mod etw_reap;
 mod hardware;
 mod launch_paths;
 mod native_ui;
 mod osd;
+mod osd_model;
+mod osd_policy;
 mod presentation;
+mod sampler;
 mod settings;
+mod trace;
 mod ui_bridge;
+mod window_layout;
+mod window_probe;
 
-use osd::{NativeOverlay, OsdFrame};
+use osd::NativeOverlay;
+use osd_model::OsdFrame;
 use serde_json::json;
 use std::path::PathBuf;
 use std::time::Duration;

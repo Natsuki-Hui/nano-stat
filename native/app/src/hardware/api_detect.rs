@@ -238,12 +238,7 @@ pub struct FgProbe {
 }
 
 /// 是否属于可识别的图形渲染模式；用于窗口化前台程序按渲染证据识别并贴靠。
-pub fn is_render_mode(api: Option<&str>) -> bool {
-    matches!(
-        api.map(str::trim),
-        Some("DX9" | "DX11" | "DX12" | "Vulkan" | "DXGI" | "OpenGL")
-    )
-}
+pub use super::types::is_render_mode;
 
 /// 采集目标进程的一轮完整 API / 帧生成线索。
 pub fn probe(pid: Option<u32>) -> FgProbe {

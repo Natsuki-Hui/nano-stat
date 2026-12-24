@@ -1,6 +1,6 @@
 //! Native presentation mirrors overlayItems.ts and monitorColors.ts, not a new FPS model.
 use crate::hardware::types::{MonitorPosition, MonitorSettings, RealtimeStats};
-use crate::osd::{OsdFrame, OsdSegment, OverlayConfig, OverlayPosition};
+use crate::osd_model::{OsdFrame, OsdSegment, OverlayConfig, OverlayPosition};
 use chrono::{Local, TimeZone};
 use std::collections::BTreeMap;
 

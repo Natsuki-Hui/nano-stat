@@ -748,7 +748,7 @@ pub fn mutate(s: &MonitorSettings, field: &str, value: i32) -> Result<MonitorSet
             }
         }
         "position" => next.position = crate::settings::position_from_index(value),
-        "font_size" => next.font_size = value.clamp(10, i32::from(crate::osd::MAX_FONT_SIZE)) as u8,
+        "font_size" => next.font_size = value.clamp(10, i32::from(crate::osd_model::MAX_FONT_SIZE)) as u8,
         "item_gap" => next.item_gap = value.clamp(0, 20) as u8,
         "opacity" => next.opacity = value.clamp(20, 100) as u8,
         "refresh_interval" => {

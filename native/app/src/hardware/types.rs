@@ -445,6 +445,16 @@ impl Default for MonitorSettings {
     }
 }
 
+/// 是否属于可识别的图形渲染模式；用于窗口化前台程序按渲染证据识别并贴靠。
+///
+/// 该纯判定放在共享契约层，应用策略无需依赖 api_detect 的 ETW/进程探测实现。
+pub fn is_render_mode(api: Option<&str>) -> bool {
+    matches!(
+        api.map(str::trim),
+        Some("DX9" | "DX11" | "DX12" | "Vulkan" | "DXGI" | "OpenGL")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

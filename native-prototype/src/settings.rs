@@ -4,9 +4,28 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 pub const REFRESH_INTERVALS: [u32; 4] = [500, 1000, 2000, 5000];
+
+// Publication lock order: active -> latest (copy, then release) -> OSD sender.
+// No UI callback/property setter may run while either mutex is held.
+/// 在生效设置锁内执行一次发布：可选替换设置，再以一致的快照完成下游动作。
+///
+/// 所有读取/更新 `active` 的路径（编辑器、采样线程、清理路径）都必须经过本函数，
+/// 以维持 `active -> latest -> OSD sender` 的锁序并避免重复实现。
+pub(crate) fn publish_settings<T>(
+    active: &Mutex<MonitorSettings>,
+    replacement: Option<MonitorSettings>,
+    publish: impl FnOnce(&MonitorSettings) -> T,
+) -> T {
+    let mut current = active.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(replacement) = replacement {
+        *current = replacement;
+    }
+    publish(&current)
+}
 
 pub struct SettingsStore {
     pub path: PathBuf,
@@ -112,7 +131,7 @@ impl SettingsStore {
 /// 返回：字号 10–20、间距 ≤20、不透明度 20–100、刷新周期必须是预设值、行号限 1–5。
 /// 注意：只修正越界值，不清空用户的其它选择（显示项、顺序、位置等保持不变）。
 pub fn normalize(mut settings: MonitorSettings) -> MonitorSettings {
-    settings.font_size = settings.font_size.clamp(10, crate::osd::MAX_FONT_SIZE);
+    settings.font_size = settings.font_size.clamp(10, crate::osd_model::MAX_FONT_SIZE);
     settings.item_gap = settings.item_gap.min(20);
     settings.opacity = settings.opacity.clamp(20, 100);
     if !REFRESH_INTERVALS.contains(&settings.refresh_interval) {
