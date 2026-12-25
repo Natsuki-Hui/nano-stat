@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.20；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.21；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-26：当前 **1.5.20 r168** 将游戏窗口识别改为白名单模式：只有明确登记的游戏进程（原神 `YuanShen`/`GenshinImpact`、崩坏：星穹铁道 `StarRail`、绝区零 `ZenlessZoneZero`、Neverness To Everness `HTGame`、Longshot、GTA6 等）、游戏引擎窗口类（`UnityWndClass`、`UnrealWindow`、`Valve001`、`grcWindow` 等）或已知游戏库目录（Steam、GOG、Xbox、WeGame、miHoYo、Neverness To Everness 等）里的进程，才允许进入游戏渲染探针并紧贴游戏窗口显示 OSD 与 FPS/渲染模式字段；其它软件、应用及未知 D3D/Vulkan/wgpu 程序（包括 Mister Download Manager、Arke、Argus 等）一律按普通应用处理，OSD 固定显示器屏幕顶部居中且不显示游戏字段。原先的非游戏进程/窗口类黑名单已整体移除。OSD 定位口径不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距）。2026-12-24 的 1.5.18 r166 已完成依赖分层解耦并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
+> 2026-12-26：当前 **1.5.21 r169** 按 Discord / Overwolf / RTSS 混合方案把游戏识别收紧为 exe 级严格白名单：总闸只认内置游戏名单与用户确认启用的 exe（完整路径优先，旧配置无路径按 exe 名兜底）；引擎窗口类、全屏、`-Win64-Shipping` 后缀与 D3D/Vulkan 渲染活动只作为“疑似游戏（未贴靠）”信号，绝不直接贴靠；`Unity`/`UnrealEditor`/`UE4Editor`/`UE5Editor` 永久排除。设置页新增「游戏白名单」卡片，可查看/移除已启用项、把最近前台应用加入白名单，并自动发现 Steam/Epic/GOG/Xbox/WeGame/HoYoPlay 游戏库中的**未启用候选**（需手动点“启用”才生效；库内的 Blender、3DMark、Wallpaper Engine 等非游戏工具会在发现阶段过滤，扫描在后台线程执行）。未知程序、普通软件与桌面始终固定显示器屏幕顶部居中、不锚定窗口、不显示游戏字段。OSD 定位口径不变：只有检测到已启用的游戏窗口时才紧贴游戏程序窗口客户区顶部显示。当前 `bun run verify:architecture` 守卫为 19 个模块、46 条内部依赖、无环、0 违规。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
 
 ## 当前实现与限制
 

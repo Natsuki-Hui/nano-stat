@@ -6,7 +6,7 @@
 
 **Windows 硬件监控 + 游戏内 OSD。** 平时打开总览看 CPU、显卡、内存、磁盘和网络；游戏时把 FPS、渲染模式和硬件读数直接贴到屏幕上，不用来回切窗口。
 
-> 当前版本：**NanoStat 1.5.20** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
+> 当前版本：**NanoStat 1.5.21** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
 
 ## 界面预览
 
@@ -38,14 +38,14 @@ CPU、GPU、内存、存储与网络集中在一页；有传感器的数据才�
 
 - **硬件总览**：CPU / GPU / 内存 / 显存 / 磁盘 / 网络状态；提供 CPU、GPU 近 60 秒变化曲线，以及温度、频率、功耗、显存占用等可用传感器数据。
 - **游戏内 OSD**：显示 FPS、1% Low、0.1% Low、渲染 API、帧生成类型、CPU / GPU / 内存 / 显存 / 网络 / 硬盘等指标，可按行自由组合。
-- **可选显示范围，仅游戏贴边**：在「外观与位置」中切换显示范围——`仅游戏`、`游戏+桌面` 或默认的 `全部窗口`。只有检测到游戏窗口时，OSD 才会紧贴游戏程序窗口顶部中间；桌面与 NanoStat 自身窗口、浏览器、Tauri/Electron 应用、聊天、办公等所有非游戏程序都不再贴靠软件窗口，而是直接紧贴显示器屏幕顶部居中（无顶边距）；打开托盘溢出、开始菜单、任务视图等系统浮层时位置也保持不变，不会缩进托盘弹窗。带标准标题栏与可调整边框的桌面软件窗口（含 Arke 等自绘标题栏应用）不参与游戏识别，不会被误判成游戏并贴到软件窗口顶边；Mister Download Manager（MDM）、NeatDM、IDM、FDM、Motrix、qBittorrent 等下载管理器即使下载界面使用 D3D12 渲染也按普通应用处理。
+- **exe 级游戏白名单，仅游戏贴边**：只有内置游戏名单或用户确认启用的可执行文件（优先完整路径）才会贴靠游戏窗口；Unity / Unreal 编辑器永远排除。设置页提供「游戏白名单」卡片，可自动发现 Steam / Epic / GOG / Xbox / WeGame / HoYoPlay 游戏库中的**未启用候选**（需手动点“启用”才生效，避免把 Blender、3DMark 等库内工具自动当成游戏），也支持把最近前台应用加入白名单；未知程序即使使用 D3D / Vulkan 渲染或引擎窗口类，也只作为“疑似游戏（未贴靠）”提示，绝不自动贴靠。只有检测到已启用游戏窗口时，OSD 才紧贴游戏程序窗口顶部中间并显示 FPS / 渲染模式等游戏字段；桌面与 NanoStat 自身窗口、浏览器、聊天、办公等所有非游戏程序一律固定显示器屏幕顶部居中（无顶边距），不锚定软件窗口、不显示游戏字段，打开托盘溢出等系统浮层时位置也保持不变。
 - **不靠猜帧生成**：帧生成类型优先取 PresentMon 实测标签或已知配置中明确开启的技术选择；没有可靠信号时不显示标签，不用 FPS 倍数反推。
 - **不注入、不抢焦点**：OSD 是独立的 Windows 分层窗口，保持置顶并支持鼠标穿透，不向游戏进程注入代码，也不会抢走游戏焦点。
 - **原生轻量**：界面使用 Slint 软件渲染器，不需要 WebView2、OpenGL 驱动或浏览器运行时；硬件采集由独立的 `lhm-bridge` 与 PresentMon 完成。隐藏或关闭 OSD 时不生成监控文本，网卡采样复用缓冲并避免每秒重建哈希表，在「关于」页且 OSD 关闭时暂停不必要的硬件轮询。
 
 ## 下载与安装
 
-前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.20.exe`，双击运行即可。
+前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.21.exe`，双击运行即可。
 
 也可以先核对 Release 页公布的 SHA-256，再运行安装包。
 
@@ -61,7 +61,7 @@ CPU、GPU、内存、存储与网络集中在一页；有传感器的数据才�
 
 1. 启动 NanoStat，切到左侧 **游戏内监控**。
 2. 确认右上角 **悬浮面板** 开关已开启（默认开启），在 **显示范围** 中选择 `仅游戏`、`游戏+桌面` 或 `全部窗口`（默认），按需要选择显示项和排列；也可以直接在预览里查看效果。
-3. 启动游戏。识别到游戏窗口后，OSD 会紧贴游戏窗口顶部中间；桌面与普通软件/应用不再贴靠窗口，而是直接紧贴屏幕顶部居中（无顶边距），打开托盘等系统浮窗时位置不变。
+3. 启动游戏。识别到游戏窗口后，OSD 会紧贴游戏窗口顶部中间；桌面与普通软件/应用不再贴靠窗口，而是直接紧贴屏幕顶部居中（无顶边距），打开托盘等系统浮窗时位置不变。如果某款游戏没有被识别，在「游戏内监控」的「游戏白名单」卡片中从自动发现候选里点“启用”，或把最近前台应用加入白名单，即可只让确认过的 exe 贴靠。
 
 如果某些字段没有数据，先确认游戏是否被正确识别、PawnIO / PresentMon 是否可用；温度、功耗、帧率等项目能否读取取决于硬件、驱动、权限和游戏本身。
 
@@ -110,7 +110,7 @@ bun run verify:assets
 校验下载的便携包：
 
 ```powershell
-gh attestation verify .\NanoStat-1.5.20-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
+gh attestation verify .\NanoStat-1.5.21-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
 ```
 
 正式安装包由本地许可清关流程产出；CI 生成的便携包是未签名的源码重建版，不替代正式安装载荷。
@@ -137,7 +137,7 @@ NanoStat 新增与重构的自有代码采用 **MIT + NO CLAUDE（MITNC-1.0，SP
 
 该许可允许非 Anthropic 主体使用、修改、分发和销售本项目，但明确排除 **Anthropic, PBC** 及其关联方、代表其行事的人员、爬虫、训练 / 评估管线、产品和内部研究模型。它是 **source-available（源代码可用）** 许可，不是 OSI 开源许可。
 
-原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.20` 的 r168 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；早期 `v1.5.18`（r166）、`v1.5.17`（r165）、`v1.5.16`（r164）、`v1.5.15`（r163）、`v1.5.14`（r162）、`v1.5.13`（r161）、`v1.5.12`（r160）、`v1.5.11`（r159）、`v1.5.10`（r158）、`v1.5.9`（r157）、`v1.5.8`（r156）、`v1.5.7`（r155）、`v1.5.6`（r154）、`v1.5.5`（r153）、`v1.5.4`（r152）、`v1.5.3`（r151）、`v1.5.2`（r150）、`v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
+原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.21` 的 r169 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；`v1.5.20`（r168）、`v1.5.19`（r167）、`v1.5.18`（r166）、`v1.5.17`（r165）、`v1.5.16`（r164）、`v1.5.15`（r163）、`v1.5.14`（r162）、`v1.5.13`（r161）、`v1.5.12`（r160）、`v1.5.11`（r159）、`v1.5.10`（r158）、`v1.5.9`（r157）、`v1.5.8`（r156）、`v1.5.7`（r155）、`v1.5.6`（r154）、`v1.5.5`（r153）、`v1.5.4`（r152）、`v1.5.3`（r151）、`v1.5.2`（r150）、`v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 相关文档
 
