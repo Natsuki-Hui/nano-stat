@@ -26,7 +26,7 @@ export function inspectEmbeddedResources(image: Buffer, ico: Buffer, manifestTem
   check(hash(ico) === EXPECTED_ICON, "unexpected source icon");
   const iconCount = ico.readUInt16LE(4);
   check(hash(manifestTemplate) === EXPECTED_MANIFEST, "unexpected source manifest");
-  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.18.0"));
+  const renderedManifest = Buffer.from(manifestTemplate.toString("utf8").replace("@VERSION@", "1.5.19.0"));
   check(renderedManifest.includes(Buffer.from('level="requireAdministrator" uiAccess="false"'))
     && renderedManifest.includes(Buffer.from(">PerMonitorV2<")), "source manifest policy");
   check(image.length >= 256, "truncated PE image");

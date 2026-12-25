@@ -127,6 +127,16 @@ const NON_GAME_PROCESSES: &[&str] = &[
     "obs64",
     "obs32",
     "streamlabs",
+    // 下载管理器：MDM 0.6.1 等会在下载界面使用 D3D12 渲染，
+    // 不排除时渲染探针会把下载进度界面误判成窗口化游戏并贴到窗口顶部。
+    "misterdownloadmanager",
+    "neatdm",
+    "idman",
+    "fdm",
+    "motrix",
+    "qbittorrent",
+    "transmission-qt",
+    "thunder",
     "vlc",
     "potplayer",
     "potplayermini64",
@@ -490,6 +500,14 @@ mod tests {
             "argus-admin.exe",
             "wps-123",
             "Arke.exe",
+            "misterdownloadmanager.exe",
+            "MisterDownloadManager",
+            "neatdm",
+            "idman.exe",
+            "fdm",
+            "motrix",
+            "qbittorrent",
+            "thunder.exe",
         ] {
             assert!(is_non_game_name(name));
         }
