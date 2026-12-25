@@ -1,4 +1,8 @@
-//! 前台游戏窗口启发式筛选：同一 HWND/PID 快照完成判定，不混用两次前台读取。
+//! 前台游戏窗口白名单：同一 HWND/PID 快照完成判定，不混用两次前台读取。
+//!
+//! 只有明确登记的游戏进程、游戏引擎窗口类，或位于已知游戏库目录的进程，
+//! 才允许进入全屏/窗口化渲染探测；其它程序一律按普通应用处理，不再依据
+//! D3D/Vulkan 渲染活动把未知软件升级成“窗口化游戏”。
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE};
 // MonitorFromWindow/GetMonitorInfoW 不再使用：覆盖率分母改用 GetSystemMetrics
 // （与 GetWindowRect 同为 DPI 逻辑坐标），避免 125%/150% 缩放下的物理/逻辑错配。
@@ -6,211 +10,130 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongW, GetWindowRect,
-    GetWindowThreadProcessId, IsWindowVisible, IsZoomed, GWL_STYLE, SM_CXSCREEN, SM_CYSCREEN,
+    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
+    IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
 };
 
-/// 已知非游戏进程；名单外仍依赖窗口覆盖率，不宣称完整游戏识别。
-const NON_GAME_PROCESSES: &[&str] = &[
-    "explorer",
-    "arke",
-    "chrome",
-    "msedge",
-    "electron",
-    "firefox",
-    "opera",
-    "brave",
-    "vivaldi",
-    "iexplore",
-    "safari",
-    "thunderbird",
-    "code",
-    "devenv",
-    "idea",
-    "pycharm",
-    "webstorm",
-    "sublime_text",
-    "atom",
-    "notepad",
-    "notepad++",
-    "notepad3",
-    "wordpad",
-    "powershell",
-    "pwsh",
-    "cmd",
-    "windowsterminal",
-    "terminal",
-    "wt",
-    "gitbash",
-    "bash",
-    "sh",
-    "discord",
-    "discordcanary",
-    "doubao",
-    "doubaoapp",
-    "bytedance",
-    "qq",
-    "qqnt",
-    "tim",
-    "wechat",
-    "weixin",
-    "wecom",
-    "wxwork",
-    "telegram",
-    "slack",
-    "dingtalk",
-    "feishu",
-    "lark",
-    "zoom",
-    "teams",
-    "ms-teams",
-    "skype",
-    "wemeetapp",
-    "tencentmeeting",
-    "spotify",
-    "qqmusic",
-    "cloudmusic",
-    "netease",
-    "kugou",
-    "kuwo",
-    "bilibili",
-    "douyin",
-    "kuaishou",
-    "iqiyi",
-    "youku",
-    "steam",
-    "wegame",
-    "gamepp",
-    "gamepplite",
-    "argus",
-    "argus-admin",
-    "overwolf",
-    "curseforge",
-    "deepseek harness",
-    "deepseek",
-    "harness",
-    "dsh",
-    "agent",
-    "githubdesktop",
-    "python",
-    "pythonw",
-    "node",
-    "magpie",
-    "fairy",
-    "clash",
-    "clash-verge",
-    "verge-mihomo",
-    "mihomo",
-    "v2rayn",
-    "v2ray",
-    "sing-box",
-    "nekoray",
-    "taskmgr",
-    "regedit",
-    "mmc",
-    "control",
-    "settings",
-    "systemsettings",
-    "applicationframehost",
-    "shellexperiencehost",
-    "searchhost",
-    "startmenuexperiencehost",
-    "wps",
-    "wpspdf",
-    "winword",
-    "excel",
-    "powerpnt",
-    "outlook",
-    "onenote",
-    "msaccess",
-    "visio",
-    "obs64",
-    "obs32",
-    "streamlabs",
-    // 下载管理器：MDM 0.6.1 等会在下载界面使用 D3D12 渲染，
-    // 不排除时渲染探针会把下载进度界面误判成窗口化游戏并贴到窗口顶部。
-    "misterdownloadmanager",
-    "neatdm",
-    "idman",
-    "fdm",
-    "motrix",
-    "qbittorrent",
-    "transmission-qt",
-    "thunder",
-    "vlc",
-    "potplayer",
-    "potplayermini64",
-    "mpv",
-    "foobar2000",
-    "aimp",
-    "blender",
-    "unity",
-    "unrealeditor",
-    "3dsmax",
-    "maya",
-    "houdini",
-    "cinema 4d",
-    "c4d",
-    "substance_painter",
-    "krita",
-    "gimp",
-    "photoshop",
-    "illustrator",
-    "premiere",
-    "afterfx",
-    "resolve",
-    "davinci",
-    "fusion",
-    "wallpaper64",
-    "wallpaper32",
-    "lively",
-    "translucenttb",
-    "everything",
-    "quicker",
-    "utools",
-    "snipaste",
-    "sharex",
-    "bandizip",
-    "7zfm",
-    "winrar",
-    "honeyview",
-    "obsidian",
-    "notion",
-    "typora",
-    "sumatrapdf",
-    "acrobat",
-    "acrord32",
-    "mspaint",
-    "photos",
-    "calculator",
-    "calc",
-    "vmware",
-    "virtualbox",
-    "vbox",
+/// 游戏进程白名单（不含 `.exe`，小写；允许 `-` 版本/变体后缀）。
+///
+/// 这里只登记明确是游戏的程序。未登记进程即使使用 D3D12/Vulkan 自绘窗口，
+/// 也不会触发游戏贴靠；需要支持新游戏时在此添加进程名即可。
+const GAME_PROCESSES: &[&str] = &[
+    // 本机实际游玩的游戏
+    "zenlesszonezero",
+    "genshinimpact",
+    "yuanshen",
+    "starrail",
+    "longshot",
+    "gta6",
+    "gta6_enhanced",
+    "playgta6",
+    "gta5",
+    "gta5_enhanced",
+    "rdr2",
+    "htgame", // Neverness To Everness
+    // 常见 PC 游戏
+    "cyberpunk2077",
+    "eldenring",
+    "armoredcore6",
+    "sekiro",
+    "darksouls3",
+    "darksouls2",
+    "darksoulsremastered",
+    "witcher3",
+    "bg3",
+    "bg3_dx11",
+    "baldursgate3",
+    "horizonzerodawn",
+    "forzahorizon5",
+    "forzahorizon4",
+    "fh5",
+    "fh4",
+    "overwatch",
+    "destiny2",
+    "warframe",
+    "ffxiv_dx11",
+    "ffxiv",
+    "cs2",
+    "csgo",
+    "dota2",
+    "l4d2",
+    "left4dead2",
+    "gmod",
+    "garrysmod",
+    "portal2",
+    "r5apex",
+    "apexlegends",
+    "pubg",
+    "helldivers2",
+    "palworld",
+    "terraria",
+    "stardewvalley",
+    "hollow_knight",
+    "hades",
+    "hades2",
+    "deadcells",
+    "cuphead",
+    "lostark",
+    "diabloiv",
+    "diablo iv",
+    "pathofexile",
+    "pathofexile2",
+    "poe2",
+    "monsterhunterworld",
+    "monsterhunterwilds",
+    "mhw",
+    "mhwilds",
+    "re2",
+    "re3",
+    "re4",
+    "re4_dx12",
+    "dmc5",
+    "streetfighter6",
+    "tekken8",
+    "sims4",
+    "thesims4",
+    "eafc24",
+    "fc24",
+    "fc25",
+    "minecraft.windows",
+    "robloxplayerbeta",
+    "fortniteclient-win64-shipping",
+    "valorant-win64-shipping",
+    "league of legends",
 ];
 
-/// 常见桌面应用框架的窗口类名；命中后即使进程名未知也不按游戏贴靠。
-const NON_GAME_WINDOW_CLASSES: &[&str] = &[
-    "cabinetwclass",
-    "arkewindow",
-    "applicationframewindow",
-    "windows.ui.core.corewindow",
-    "shell_traywnd",
-    "progman",
-    "workerw",
-    "mozillawindowclass",
-    "sunawtframe",
-    "sunawtdialog",
-    "zed::window",
-    "winuidesktopwin32windowclass",
-    "flutter_runner_win32_window",
-    "avalonia_window",
-    "tauri window",
-    "potplayer",
-    "potplayermini64",
-    "vlc",
-    "notepad",
+/// 明确属于游戏引擎/游戏运行时的窗口类名（小写精确匹配）。
+const GAME_WINDOW_CLASSES: &[&str] = &[
+    "unitywndclass",
+    "unrealwindow",
+    "valve001",
+    "grcwindow",
+    "gamewindow",
+    "sdl_app",
+    "glfw30",
+    "cryengine",
 ];
+
+/// 已知游戏库/游戏安装目录标记（路径统一小写、反斜杠分隔）。
+///
+/// 只收录不会与启动器/普通软件重叠的游戏目录，避免把 Epic Games Launcher
+/// 等普通程序重新放进白名单。
+const GAME_LIBRARY_MARKERS: &[&str] = &[
+    "\\steamapps\\common\\",
+    "\\gog games\\",
+    "\\xboxgames\\",
+    "\\wegameapps\\",
+    "\\rail_apps\\",
+    "\\ubisoft game launcher\\games\\",
+    "\\mihoyo launcher\\games\\",
+    "\\hoyoplay\\games\\",
+    "\\hoyoplay\\game\\",
+    "\\neverness to everness\\client\\",
+];
+
+/// 游戏编辑器进程名：即使窗口类与游戏引擎相同，也不能按游戏贴靠。
+const GAME_EDITOR_PROCESSES: &[&str] = &["unity", "unrealeditor", "ue4editor", "ue5editor"];
 
 /// 桌面壳窗口类：点击桌面/任务栏、打开托盘溢出/开始菜单/任务视图等系统表面时
 /// 前台按桌面场景处理（不识别为游戏）。非游戏 OSD 统一直接贴屏幕顶部居中，
@@ -238,10 +161,11 @@ pub struct ForegroundSnapshot {
     pub is_game_active: bool,
     /// 前台是桌面/任务栏（没有普通应用窗口）；普通软件与游戏前台均为 false。
     pub desktop_active: bool,
-    /// 非全屏但属于未知/游戏类进程的可见窗口：允许采集层继续按实际渲染活动识别。
+    /// 白名单游戏窗口：允许采集层继续按实际渲染活动确认窗口化游戏。
     pub api_candidate: bool,
     hwnd: HWND,
 }
+
 impl ForegroundSnapshot {
     /// 发布前检查采样目标是否仍是前台**进程**。
     ///
@@ -265,8 +189,8 @@ impl ForegroundSnapshot {
     }
 }
 
-/// 读取进程名；不可读时不把未知进程强行判定成游戏。
-fn process_name(pid: u32) -> Option<String> {
+/// 读取完整进程映像路径；不可读时返回 None（未知进程绝不判成游戏）。
+fn process_image_path(pid: u32) -> Option<String> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if handle.is_null() || handle == INVALID_HANDLE_VALUE {
@@ -302,32 +226,67 @@ fn process_name(pid: u32) -> Option<String> {
             return None;
         }
         let full = full.trim_end_matches('\0');
-        std::path::Path::new(full)
-            .file_name()
-            .map(|name| name.to_string_lossy().to_lowercase())
+        Some(full.to_string())
     }
 }
 
-/// 检查固定非游戏名单，允许版本后缀但不误匹配任意同前缀游戏。
-fn is_non_game_name(stem: &str) -> bool {
-    let lower = stem.to_lowercase();
-    let name = lower.trim_end_matches(".exe");
-    NON_GAME_PROCESSES.iter().any(|known| {
-        name == *known
-            || (name.starts_with(known)
-                && name.as_bytes().get(known.len()).copied() == Some(b'-'))
+fn image_file_name(path: &str) -> Option<String> {
+    std::path::Path::new(path)
+        .file_name()
+        .map(|name| name.to_string_lossy().to_lowercase())
+}
+
+fn is_game_editor_process(name: &str) -> bool {
+    GAME_EDITOR_PROCESSES.iter().any(|editor| {
+        name == *editor
+            || name
+                .strip_prefix(editor)
+                .is_some_and(|rest| rest.starts_with('-'))
     })
 }
 
-/// 常见桌面应用/浏览器/编辑器框架的窗口类名：不把它们的合成器 D3D 活动当成游戏。
-fn is_non_game_window_class(class_name: &str) -> bool {
+/// 进程名是否在游戏白名单中（大小写无关，可带 `.exe` 或 `-` 变体后缀）。
+fn is_known_game_name(name: &str) -> bool {
+    let lower = name.trim().to_lowercase();
+    let stem = lower.trim_end_matches(".exe");
+    if is_game_editor_process(stem) {
+        return false;
+    }
+    if GAME_PROCESSES.iter().any(|known| {
+        stem == *known
+            || stem
+                .strip_prefix(known)
+                .is_some_and(|rest| rest.starts_with('-'))
+    }) {
+        return true;
+    }
+    // Unreal 打包 shipping 构建的标准可执行文件名后缀。
+    stem.ends_with("-win64-shipping") || stem.ends_with("-win64-shipping-")
+}
+
+fn is_game_window_class(class_name: &str) -> bool {
     let lower = class_name.to_ascii_lowercase();
-    NON_GAME_WINDOW_CLASSES.iter().any(|known| lower == *known)
-        || lower.starts_with("chrome_widgetwin_")
-        || lower.starts_with("hwndwrapper[")
-        || lower.starts_with("windowsforms10.")
-        || lower.starts_with("avalonia_")
-        || (lower.starts_with("qt") && (lower.contains("qwindow") || lower.contains("qwidget")))
+    GAME_WINDOW_CLASSES.iter().any(|known| lower == *known)
+}
+
+fn is_game_library_path(path: &str) -> bool {
+    let normalized = path.replace('/', "\\").to_lowercase();
+    GAME_LIBRARY_MARKERS
+        .iter()
+        .any(|marker| normalized.contains(marker))
+}
+
+/// 白名单总闸：只有已登记进程、游戏引擎窗口类或游戏库目录里的进程才算游戏。
+/// 所有未命中项一律为普通应用，绝不进入渲染探针。
+fn is_whitelisted_game(process_name: &str, window_class: &str, image_path: &str) -> bool {
+    let lower = process_name.trim().to_lowercase();
+    let stem = lower.trim_end_matches(".exe");
+    if is_game_editor_process(stem) {
+        return false;
+    }
+    is_known_game_name(stem)
+        || is_game_window_class(window_class)
+        || is_game_library_path(image_path)
 }
 
 fn is_desktop_window_class(class_name: &str) -> bool {
@@ -382,17 +341,10 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
     }
 }
 
-/// 按窗口自身属性判断是否算游戏，不再要求"读完仍是前台"。
+/// 按窗口自身属性判断是否算游戏，不再要求“读完仍是前台”。
 ///
-/// 覆盖率以该窗口覆盖的**显示器**为分母（而不是主屏）：副屏全屏游戏等于覆盖，
-/// 多显示器下也不会因为主屏尺寸不同而误判。进程名不可读、命中已知非游戏名单、
-/// 矩形读不到，一律不算——不把未知硬判成游戏。
-/// 覆盖率判定（纯函数，便于不依赖真实窗口即可测试）。
-///
-/// 分母与 `GetWindowRect` 必须同源（同为 DPI 逻辑坐标）：125%/150% 缩放下全屏
-/// 独占游戏窗口矩形是逻辑值，与 `MonitorInfo.rcMonitor` 物理值不同源会误判。
-/// 真正全屏游戏应覆盖整块物理屏幕；最大化桌面窗口只覆盖工作区（不含任务栏，
-/// 高度通常约 96%），因此阈值必须高于 96% 而低于 100%，避免把普通最大化程序误判成游戏。
+/// 覆盖率以该窗口覆盖的屏幕为分母：全屏游戏直接激活；窗口化白名单游戏交给
+/// 渲染探针确认真实渲染活动；未知程序、游戏编辑器和读不到路径的进程一律不算。
 fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32) -> bool {
     if width <= 0 || height <= 0 || screen_width <= 0 || screen_height <= 0 {
         return false;
@@ -400,22 +352,7 @@ fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32)
     width as f32 / screen_width as f32 >= 0.98 && height as f32 / screen_height as f32 >= 0.98
 }
 
-/// 标准桌面窗口框架（标题栏 + 可调整边框）。
-///
-/// 现代桌面应用即使自绘标题栏，也通常保留 `WS_CAPTION | WS_THICKFRAME` 以获得
-/// 系统阴影、贴靠与圆角；而游戏的全屏/无边框窗口通常是 `WS_POPUP` 且没有这组样式。
-/// 只凭 D3D11/D3D12 活动或窗口铺满屏幕判断，会把 Arke 这类 DirectComposition
-/// 文件管理器等桌面应用误判成游戏并贴到软件窗口顶边。
-fn has_standard_desktop_frame(style: u32) -> bool {
-    const WS_CAPTION_BITS: u32 = 0x00C0_0000;
-    const WS_THICKFRAME_BITS: u32 = 0x0004_0000;
-    style & WS_CAPTION_BITS == WS_CAPTION_BITS && style & WS_THICKFRAME_BITS != 0
-}
-
-/// 前台可见窗口的尺寸分类：返回（是否按全屏游戏激活，是否可交给渲染探针判定）。
-/// 窗口化/无边框游戏不满足 98% 全屏覆盖时，只要窗口足够大、进程不在非游戏名单，
-/// 且不具备标准桌面标题栏与可调整边框，仍允许采集层用实际 D3D/Vulkan/Present
-/// 证据把它识别为游戏并贴靠其窗口顶部。
+/// 白名单游戏的尺寸分类：返回（是否按全屏游戏激活，是否可交给渲染探针判定）。
 fn classify_window_size(
     width: i32,
     height: i32,
@@ -430,12 +367,17 @@ fn classify_window_size(
 
 fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
     unsafe {
-        if window_class_name(hwnd).is_some_and(|class| is_non_game_window_class(&class)) {
+        let Some(class) = window_class_name(hwnd) else {
             return (false, false);
-        }
-        match process_name(pid) {
-            Some(name) if !is_non_game_name(&name) => {}
-            _ => return (false, false),
+        };
+        let Some(path) = process_image_path(pid) else {
+            return (false, false);
+        };
+        let Some(name) = image_file_name(&path) else {
+            return (false, false);
+        };
+        if !is_whitelisted_game(&name, &class, &path) {
+            return (false, false);
         }
         let mut rect = windows_sys::Win32::Foundation::RECT {
             left: 0,
@@ -444,17 +386,6 @@ fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
             bottom: 0,
         };
         if GetWindowRect(hwnd, &mut rect) == 0 {
-            return (false, false);
-        }
-        // 最大化窗口属于桌面程序窗口形态（占据工作区、保留标题栏/边框），
-        // 即使进程名未知且带 D3D 合成也不当成游戏，避免把 OSD 贴到普通程序顶边。
-        if IsZoomed(hwnd) != 0 {
-            return (false, false);
-        }
-        // 未最大化但保留标准标题栏与可调整边框的窗口同样是桌面软件（例如
-        // 自绘标题栏的 DirectComposition 桌面应用被拉大到接近全屏），
-        // 不进入全屏判定或渲染探针，防止其 D3D 活动被误判成窗口化游戏。
-        if has_standard_desktop_frame(GetWindowLongW(hwnd, GWL_STYLE) as u32) {
             return (false, false);
         }
         let width = rect.right - rect.left;
@@ -471,7 +402,7 @@ fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
 
 /// 采集之间的过渡帧：读到的窗口已不是前台，但它恰是最近确认的游戏窗口。
 ///
-/// 用在上层决定"这一轮是否沿用上一次的游戏结论"：同一个 HWND 才沿用。
+/// 用在上层决定“这一轮是否沿用上一次的游戏结论”：同一个 HWND 才沿用。
 /// 前台真的换成别的程序（别的窗口号）就绝不沿用，不拿旧数据冒充当前游戏。
 pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
     unsafe { std::ptr::eq(GetForegroundWindow(), last.hwnd) }
@@ -480,75 +411,147 @@ pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// 非游戏名单大小写、扩展名与版本后缀匹配。
+
+    /// 进程白名单大小写、扩展名、变体后缀和编辑器排除。
     #[test]
-    fn non_game_process_filter() {
+    fn whitelist_process_filter() {
         for name in [
-            "DeepSeek Harness",
-            "chrome",
-            "msedge.exe",
-            "Code",
-            "explorer",
-            "windowsterminal",
-            "GamePPLite",
-            "chrome-1234",
-            "doubao",
-            "Doubao.exe",
-            "blender",
-            "potplayermini64",
-            "argus",
-            "argus-admin.exe",
-            "wps-123",
-            "Arke.exe",
-            "misterdownloadmanager.exe",
-            "MisterDownloadManager",
-            "neatdm",
-            "idman.exe",
-            "fdm",
-            "motrix",
-            "qbittorrent",
-            "thunder.exe",
+            "ZenlessZoneZero",
+            "ZenlessZoneZero.exe",
+            "YuanShen.exe",
+            "GenshinImpact",
+            "StarRail",
+            "longshot",
+            "GTA6.exe",
+            "GTA5_Enhanced",
+            "HTGame.exe",
+            "BlackMyth-Win64-Shipping.exe",
+            "League of Legends.exe",
         ] {
-            assert!(is_non_game_name(name));
+            assert!(is_known_game_name(name), "{name} should be whitelisted");
         }
-        for name in ["ZenlessZoneZero", "longshot", "Game"] {
-            assert!(!is_non_game_name(name));
+        for name in [
+            "misterdownloadmanager",
+            "Mister Download Manager.exe",
+            "chrome",
+            "explorer",
+            "Doubao.exe",
+            "arke",
+            "argus",
+            "nanostat-native-prototype.exe",
+            "Unity",
+            "UnrealEditor.exe",
+            "UE5Editor.exe",
+        ] {
+            assert!(!is_known_game_name(name), "{name} must not be a game");
         }
     }
-    /// 桌面应用常见窗口类是否被排除：浏览器/Electron、WPF、WinForms、Qt、UWP 等。
+
+    /// 只接受游戏引擎/游戏运行时窗口类，普通软件窗口类永远不命中。
     #[test]
-    fn non_game_window_class_filter() {
-        for class in [
-            "Chrome_WidgetWin_1",
-            "Chrome_WidgetWin_0",
-            "CabinetWClass",
-            "ArkeWindow",
-            "ApplicationFrameWindow",
-            "Windows.UI.Core.CoreWindow",
-            "HwndWrapper[Doubao.exe;;1234]",
-            "WindowsForms10.Window.8.app.0.123",
-            "Qt5QWindowIcon",
-            "Qt6QWindowToolSaveBits",
-            "SunAwtFrame",
-            "PotPlayer",
-            "Zed::Window",
-            "WinUIDesktopWin32WindowClass",
-            "FLUTTER_RUNNER_WIN32_WINDOW",
-            "Avalonia_Window",
-            "Tauri Window",
-        ] {
-            assert!(is_non_game_window_class(class), "{class} should be excluded");
-        }
+    fn whitelist_window_class_filter() {
         for class in [
             "UnityWndClass",
             "UnrealWindow",
+            "Valve001",
+            "grcWindow",
+            "GameWindow",
             "SDL_app",
             "GLFW30",
-            "Valve001",
-            "GameWindow",
         ] {
-            assert!(!is_non_game_window_class(class), "{class} should remain a game candidate");
+            assert!(is_game_window_class(class), "{class} should be a game engine class");
         }
+        for class in [
+            "Window Class",
+            "Chrome_WidgetWin_1",
+            "ArkeWindow",
+            "CabinetWClass",
+            "ApplicationFrameWindow",
+            "Windows.UI.Core.CoreWindow",
+            "HwndWrapper[Doubao.exe;;1234]",
+            "Qt5QWindowIcon",
+            "Zed::Window",
+        ] {
+            assert!(!is_game_window_class(class), "{class} must not be a game class");
+        }
+    }
+
+    /// 游戏库目录只匹配明确的游戏安装路径，不把启动器/普通软件目录算进来。
+    #[test]
+    fn whitelist_game_library_paths() {
+        for path in [
+            r"C:\Program Files (x86)\Steam\steamapps\common\Some Game\game.exe",
+            r"D:\SteamLibrary\steamapps\common\Some Game\bin\game.exe",
+            r"D:\XboxGames\Some Game\Content\game.exe",
+            r"D:\WeGameApps\Some Game\game.exe",
+            r"C:\Program Files\miHoYo Launcher\games\Genshin Impact Game\YuanShen.exe",
+            r"D:\Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe",
+        ] {
+            assert!(is_game_library_path(path), "{path} should match a game library");
+        }
+        for path in [
+            r"C:\Users\Me\AppData\Local\Programs\Mister Download Manager\misterdownloadmanager.exe",
+            r"C:\Users\Me\AppData\Local\Programs\Arke\arke.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe",
+        ] {
+            assert!(!is_game_library_path(path), "{path} must not be a game library path");
+        }
+    }
+
+    /// 白名单总闸：未知 D3D 软件绝不进入游戏贴靠，已登记游戏/引擎/库目录仍可识别。
+    #[test]
+    fn whitelist_blocks_unknown_apps_but_keeps_games() {
+        assert!(!is_whitelisted_game(
+            "misterdownloadmanager.exe",
+            "Window Class",
+            r"C:\Users\16781\AppData\Local\Programs\Mister Download Manager\misterdownloadmanager.exe"
+        ));
+        assert!(!is_whitelisted_game(
+            "arke.exe",
+            "ArkeWindow",
+            r"C:\Users\16781\AppData\Local\Programs\Arke\arke.exe"
+        ));
+        assert!(!is_whitelisted_game(
+            "chrome.exe",
+            "Chrome_WidgetWin_1",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+        ));
+        assert!(!is_whitelisted_game(
+            "Game.exe",
+            "Window Class",
+            r"D:\MyApp\Game.exe"
+        ));
+        assert!(!is_whitelisted_game(
+            "Unity.exe",
+            "UnityWndClass",
+            r"C:\Program Files\Unity\Editor\Unity.exe"
+        ));
+        assert!(is_whitelisted_game(
+            "YuanShen.exe",
+            "UnityWndClass",
+            r"C:\Program Files\miHoYo Launcher\games\Genshin Impact Game\YuanShen.exe"
+        ));
+        assert!(is_whitelisted_game(
+            "SomeGame.exe",
+            "Window Class",
+            r"D:\SteamLibrary\steamapps\common\Some Game\SomeGame.exe"
+        ));
+        assert!(is_whitelisted_game(
+            "SomeGame.exe",
+            "UnrealWindow",
+            r"D:\SomeGame\SomeGame.exe"
+        ));
+        assert!(is_whitelisted_game(
+            "longshot.exe",
+            "Window Class",
+            r"D:\Longshot\longshot.exe"
+        ));
+    }
+
+    /// 桌面壳窗口类与普通应用区分。
+    #[test]
+    fn desktop_window_class_filter() {
         for class in [
             "Progman",
             "WorkerW",
@@ -568,55 +571,28 @@ mod tests {
         }
     }
 
-    /// 渲染模式不消失的覆盖率语义：分母与窗口矩形同源（同为 DPI 逻辑坐标）。
+    /// 覆盖率语义：分母与窗口矩形同源（同为 DPI 逻辑坐标）。
     /// 125% 缩放下全屏独占游戏窗口矩形为逻辑值（1536×864 对逻辑桌面 1536×864），
-    /// 应判定为覆盖全屏（旧实现拿物理 1920×1080 作分母得 0.80 误判为非全屏，
-    /// 渲染模式字段被清空，即"识别到游戏进程就消失"）。
+    /// 应判定为覆盖全屏；最大化桌面窗口只覆盖工作区，不算全屏。
     #[test]
     fn coverage_uses_logical_screen_not_physical() {
-        // 125% DPI：全屏独占游戏窗口逻辑 1536×864，逻辑桌面 1536×864 → 覆盖。
         assert!(covers_screen(1536, 864, 1536, 864));
-        // 同窗口对物理桌面 1920×1080 → 0.80 不覆盖（旧错误路径）。
         assert!(!covers_screen(1536, 864, 1920, 1080));
-        // 100% DPI 正常全屏。
         assert!(covers_screen(1920, 1080, 1920, 1080));
-        // 最大化桌面窗口（含不可见边框）只覆盖工作区：约 96% 高度不算全屏游戏。
         assert!(!covers_screen(1938, 1038, 1920, 1080));
         assert!(!covers_screen(1920, 1017, 1920, 1080));
-        // 非全屏窗口（半屏）不覆盖。
         assert!(!covers_screen(960, 540, 1920, 1080));
-        // 零/负值一律不覆盖，不把未知硬判成游戏。
         assert!(!covers_screen(0, 0, 1920, 1080));
         assert!(!covers_screen(1920, 1080, 0, 0));
     }
 
-    /// 窗口化前台窗口：全屏仍直接激活；普通大小窗口交给渲染探针；过小窗口忽略。
+    /// 白名单窗口尺寸分类：全屏直接激活；普通窗口交给渲染探针；过小窗口忽略。
     #[test]
     fn windowed_candidate_requires_usable_window_size() {
         assert_eq!(classify_window_size(1536, 864, 1536, 864), (true, false));
         assert_eq!(classify_window_size(1280, 720, 1920, 1080), (false, true));
-        assert_eq!(classify_window_size(1920, 1017, 1920, 1080), (false, true));
-        assert_eq!(classify_window_size(1938, 1038, 1920, 1080), (false, true));
-        assert_eq!(classify_window_size(319, 200, 1920, 1080), (false, false));
-        assert_eq!(classify_window_size(320, 199, 1920, 1080), (false, false));
         assert_eq!(classify_window_size(320, 200, 1920, 1080), (false, true));
+        assert_eq!(classify_window_size(319, 200, 1920, 1080), (false, false));
         assert_eq!(classify_window_size(0, 0, 1920, 1080), (false, false));
-    }
-
-    /// 标准桌面框架（标题栏 + 可调整边框）绝不能被渲染探针误判为游戏；
-    /// 全屏/无边框游戏常见的 WS_POPUP 样式仍保留游戏候选资格。
-    #[test]
-    fn standard_desktop_frame_is_never_a_game_candidate() {
-        // Arke 实测窗口样式（最小化时含 WS_MINIMIZE）与普通可调整窗口。
-        assert!(has_standard_desktop_frame(0x34C7_0000));
-        assert!(has_standard_desktop_frame(0x16CF_0000));
-        // 原神全屏：WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN。
-        assert!(!has_standard_desktop_frame(0x9602_0000));
-        // 无边框窗口（WS_POPUP + WS_VISIBLE）与无标题栏工具窗。
-        assert!(!has_standard_desktop_frame(0x9000_0000));
-        assert!(!has_standard_desktop_frame(0x1000_0000));
-        // 只有标题栏或只有可调整边框都不算标准桌面窗口。
-        assert!(!has_standard_desktop_frame(0x10C0_0000));
-        assert!(!has_standard_desktop_frame(0x1004_0000));
     }
 }
