@@ -1,6 +1,6 @@
 # NanoStat 发布流程
 
-本文说明如何从源码生成可发布的 NanoStat 1.5.21 Windows 安装包，以及推送到 GitHub 前的检查项。
+本文说明如何从源码生成可发布的 NanoStat 1.5.22 Windows 安装包，以及推送到 GitHub 前的检查项。
 
 ## 1. 环境要求
 
@@ -31,7 +31,7 @@ bun run verify:assets
 
 ## 3. 安装载荷内容
 
-载荷目录（例如 `.runtime/release-r169/payload`）必须平铺放置以下内容：
+载荷目录（例如 `.runtime/release-r170/payload`）必须平铺放置以下内容：
 
 - `native-prototype/target/release/nanostat-native-prototype.exe`；
 - .NET 10 桥发布目录的全部 203 个文件（`lhm-bridge.exe`、`lhm-bridge.dll`、运行时 DLL、PDB 等）；
@@ -49,7 +49,7 @@ bun run verify:assets
 依赖或 Cargo 特性变化后，必须按当前构建重新收集许可并更新清关记录，不能沿用旧候选的摘要：
 
 ```powershell
-$env:EVID = 'native-prototype/.runtime/release-r169/evidence'
+$env:EVID = 'native-prototype/.runtime/release-r170/evidence'
 cargo build --release --locked --manifest-path native-prototype/Cargo.toml --message-format=json 1> "$env:EVID/cargo-build.jsonl" 2> "$env:EVID/cargo-build.stderr.log"
 cargo metadata --manifest-path native-prototype/Cargo.toml --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc 1> "$env:EVID/cargo-metadata.json" 2> "$env:EVID/cargo-metadata.stderr.log"
 ```
@@ -57,7 +57,7 @@ cargo metadata --manifest-path native-prototype/Cargo.toml --locked --format-ver
 按当前构建的 `package_id` 集合过滤 `licenses/review-inputs/` 下的 choices、decisions 和 supplement 输入；对于新增的 OR 组件按既定原则（优先 MIT，其次 Apache-2.0，AND 义务完整保留）补充选择。然后执行收集器：
 
 ```powershell
-$appId = 'path+file:///' + ((Resolve-Path native-prototype).Path -replace '\\','/') + '#nanostat-native-prototype@1.5.21'
+$appId = 'path+file:///' + ((Resolve-Path native-prototype).Path -replace '\\','/') + '#nanostat-native-prototype@1.5.22'
 python -B native-prototype/scripts/build-third-party-licenses.py `
   --build-log "$env:EVID/cargo-build.jsonl" `
   --metadata "$env:EVID/cargo-metadata.json" `
@@ -69,7 +69,7 @@ python -B native-prototype/scripts/build-third-party-licenses.py `
   --supplement native-prototype/licenses/review-inputs/RUST-REVIEW-NVML-RSPOLIB-<日期>.json `
   --supplement-root (Resolve-Path native-prototype/licenses).Path `
   --decisions native-prototype/licenses/review-inputs/OWNER-DECISIONS-<日期>.json `
-  --out native-prototype/.runtime/release-r169/license-bundle --write
+  --out native-prototype/.runtime/release-r170/license-bundle --write
 ```
 
 再对新 bundle 执行一次 `--check`，要求 exit 0。将 bundle 内容同步到 `native-prototype/licenses/rust/`，并用 `rust/` 路径前缀重新生成 `licenses/THIRD-PARTY-RUST.md`（把 `components/`、`supplemental/`、`SOURCES.json` 链接改为 `rust/...`）。最后更新 `licenses/RELEASE-CLEARANCE.json` 中 `rust` 的计数与摘要、`release_build.executable` 的大小和 SHA-256，以及 `docs/RELEASE-LICENSE-CLEARANCE.md` 与 `docs/RUST-LICENSE-BASELINE.md`。
@@ -84,14 +84,14 @@ python -B native-prototype/scripts/build-third-party-licenses.py `
 pwsh native-prototype/scripts/build-installer.ps1 `
   -PayloadDir <载荷目录> `
   -OutputDir native-prototype/dist `
-  -Revision r169 `
-  -OutputBaseName NanoStat-Setup-1.5.21
+  -Revision r170 `
+  -OutputBaseName NanoStat-Setup-1.5.22
 ```
 
 脚本会校验载荷必需文件、清关决定与 EXE 哈希，调用 Inno Setup 编译 `native-prototype/installer/NanoStat.iss`，生成：
 
-- `native-prototype/dist/NanoStat-Setup-1.5.21.exe`
-- `native-prototype/dist/NanoStat-Setup-1.5.21.exe.sha256`
+- `native-prototype/dist/NanoStat-Setup-1.5.22.exe`
+- `native-prototype/dist/NanoStat-Setup-1.5.22.exe.sha256`
 
 安装器的固定行为（由 `NanoStat.iss` 保证）：
 
@@ -107,7 +107,7 @@ pwsh native-prototype/scripts/build-installer.ps1 `
 在当前开发机上可静默执行新安装包并检查：
 
 ```powershell
-Start-Process native-prototype/dist/NanoStat-Setup-1.5.21.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Verb RunAs
+Start-Process native-prototype/dist/NanoStat-Setup-1.5.22.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Verb RunAs
 ```
 
 验证项：
@@ -132,13 +132,13 @@ Start-Process native-prototype/dist/NanoStat-Setup-1.5.21.exe -ArgumentList '/VE
 3. 打 tag 并推送：
 
    ```powershell
-   git tag -a v1.5.21 -m "NanoStat 1.5.21"
-   git push origin v1.5.21
+   git tag -a v1.5.22 -m "NanoStat 1.5.22"
+   git push origin v1.5.22
    ```
 
-4. 在 GitHub 创建 Release `v1.5.21`，上传：
-   - `NanoStat-Setup-1.5.21.exe`
-   - `NanoStat-Setup-1.5.21.exe.sha256`
+4. 在 GitHub 创建 Release `v1.5.22`，上传：
+   - `NanoStat-Setup-1.5.22.exe`
+   - `NanoStat-Setup-1.5.22.exe.sha256`
 
 Release 说明中应写明：Windows 10/11 x64、需管理员权限、CPU 温度需 PawnIO、当前未签名可能触发 SmartScreen、帧生成识别边界与已知限制。
 
