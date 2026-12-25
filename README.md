@@ -6,7 +6,7 @@
 
 **Windows 硬件监控 + 游戏内 OSD。** 平时打开总览看 CPU、显卡、内存、磁盘和网络；游戏时把 FPS、渲染模式和硬件读数直接贴到屏幕上，不用来回切窗口。
 
-> 当前版本：**NanoStat 1.5.22** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
+> 当前版本：**NanoStat 1.5.23** · Rust + Slint 原生桌面应用 · 不依赖 WebView2 / OpenGL · Windows 10/11 x64
 
 ## 界面预览
 
@@ -45,7 +45,7 @@ CPU、GPU、内存、存储与网络集中在一页；有传感器的数据才�
 
 ## 下载与安装
 
-前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.22.exe`，双击运行即可。
+前往 [GitHub Releases](https://github.com/Natsuki-Hui/nano-stat/releases/latest) 下载最新的 `NanoStat-Setup-1.5.23.exe`，双击运行即可。
 
 也可以先核对 Release 页公布的 SHA-256，再运行安装包。
 
@@ -110,7 +110,7 @@ bun run verify:assets
 校验下载的便携包：
 
 ```powershell
-gh attestation verify .\NanoStat-1.5.22-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
+gh attestation verify .\NanoStat-1.5.23-portable-win-x64.zip --repo Natsuki-Hui/nano-stat
 ```
 
 正式安装包由本地许可清关流程产出；CI 生成的便携包是未签名的源码重建版，不替代正式安装载荷。
@@ -137,7 +137,7 @@ NanoStat 新增与重构的自有代码采用 **MIT + NO CLAUDE（MITNC-1.0，SP
 
 该许可允许非 Anthropic 主体使用、修改、分发和销售本项目，但明确排除 **Anthropic, PBC** 及其关联方、代表其行事的人员、爬虫、训练 / 评估管线、产品和内部研究模型。它是 **source-available（源代码可用）** 许可，不是 OSI 开源许可。
 
-原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.22` 的 r170 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；`v1.5.21`（r169）、`v1.5.20`（r168）、`v1.5.19`（r167）、`v1.5.18`（r166）、`v1.5.17`（r165）、`v1.5.16`（r164）、`v1.5.15`（r163）、`v1.5.14`（r162）、`v1.5.13`（r161）、`v1.5.12`（r160）、`v1.5.11`（r159）、`v1.5.10`（r158）、`v1.5.9`（r157）、`v1.5.8`（r156）、`v1.5.7`（r155）、`v1.5.6`（r154）、`v1.5.5`（r153）、`v1.5.4`（r152）、`v1.5.3`（r151）、`v1.5.2`（r150）、`v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
+原项目（Copyright (c) 2026 Evan Lau）的 MIT 许可正文保留在 [Licenses/NanoStat-MIT.txt](Licenses/NanoStat-MIT.txt)，不替换原作者署名。当前 `v1.5.23` 的 r171 安装包、portable 包、仓库 `main` 及后续构建均使用 MITNC-1.0；`v1.5.22`（r170）、`v1.5.21`（r169）、`v1.5.20`（r168）、`v1.5.19`（r167）、`v1.5.18`（r166）、`v1.5.17`（r165）、`v1.5.16`（r164）、`v1.5.15`（r163）、`v1.5.14`（r162）、`v1.5.13`（r161）、`v1.5.12`（r160）、`v1.5.11`（r159）、`v1.5.10`（r158）、`v1.5.9`（r157）、`v1.5.8`（r156）、`v1.5.7`（r155）、`v1.5.6`（r154）、`v1.5.5`（r153）、`v1.5.4`（r152）、`v1.5.3`（r151）、`v1.5.2`（r150）、`v1.5.1`（r149）、`v1.5.0`（r148）与 r146 构建仅作为历史记录保留。第三方组件、工具、字体与 Microsoft VC++ 运行库的许可要求见 [NOTICE](native-prototype/NOTICE.md)、[第三方许可清单](native-prototype/licenses/THIRD-PARTY-RUST.md) 与 [发行许可清关记录](docs/RELEASE-LICENSE-CLEARANCE.md)。
 
 ## 相关文档
 

@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.22；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.23；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-26：当前 **1.5.22 r170** 修复设置页游戏库“重新扫描”仍显示 0 个候选的问题：后台发现新增固定盘根目录已知独立安装布局扫描（D 盘顶层米哈游游戏目录、Neverness To Everness、H 盘 ForzaHorizon6、GTA6、LONGSHOT 版本目录），只读盘符顶层、不递归整盘；发现列表区分“内置已生效”与“待启用候选”，内置游戏不再被误标为不会贴靠；内置名单补充 `ForzaHorizon6` 与 GTA6 的 `game_scarlett_master` 实际 exe。白名单口径与 OSD 定位不变：只有检测到已启用的游戏窗口时才紧贴游戏程序窗口客户区顶部显示，未知程序、普通软件与桌面始终固定显示器屏幕顶部居中、不锚定窗口、不显示游戏字段。当前 `bun run verify:architecture` 守卫为 19 个模块、46 条内部依赖、无环、0 违规。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
+> 2026-12-26：当前 **1.5.23 r171** 为游戏白名单卡片的“重新扫描”增加即时可见的扫描反馈：点击后按钮立即切换为旋转刷新图标 +“扫描中…”，状态行显示“正在扫描本机游戏库…”，空列表也显示扫描提示，扫描结束后显示已发现/待启用数量或“未扫描到本机游戏”，扫描期间禁用重复点击。1.5.22 r170 修复设置页游戏库“重新扫描”仍显示 0 个候选的问题：后台发现新增固定盘根目录已知独立安装布局扫描（D 盘顶层米哈游游戏目录、Neverness To Everness、H 盘 ForzaHorizon6、GTA6、LONGSHOT 版本目录），只读盘符顶层、不递归整盘；发现列表区分“内置已生效”与“待启用候选”，内置游戏不再被误标为不会贴靠；内置名单补充 `ForzaHorizon6` 与 GTA6 的 `game_scarlett_master` 实际 exe。白名单口径与 OSD 定位不变：只有检测到已启用的游戏窗口时才紧贴游戏程序窗口客户区顶部显示，未知程序、普通软件与桌面始终固定显示器屏幕顶部居中、不锚定窗口、不显示游戏字段。当前 `bun run verify:architecture` 守卫为 19 个模块、46 条内部依赖、无环、0 违规。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
 
 ## 当前实现与限制
 
