@@ -118,6 +118,8 @@ export global MonitorData {
     in-out property <[GameEntryView]> active-games;
     in-out property <[GameEntryView]> discovered-games;
     in-out property <int> discovered-pending: 0;
+    in-out property <bool> game-scanning: false;
+    in-out property <string> scan-status: "";
     in-out property <bool> auto-discover: true;
     in-out property <string> candidate-name;
     in-out property <string> candidate-exe;

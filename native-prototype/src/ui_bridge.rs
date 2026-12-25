@@ -699,11 +699,14 @@ pub fn sync_game_whitelist(
     ui: &MainWindow,
     s: &MonitorSettings,
     discovered: &[GameWhitelistEntry],
+    scanning: bool,
     candidate: Option<&ForegroundApp>,
     recent: Option<&ForegroundApp>,
 ) {
     let m = ui.global::<MonitorData>();
     m.set_auto_discover(s.auto_discover_games);
+    let scanning = scanning && s.auto_discover_games;
+    m.set_game_scanning(scanning);
     let active_keys: HashSet<String> = s.game_whitelist.iter().map(entry_key).collect();
     m.set_active_games(list(
         s.game_whitelist.iter().map(game_view).collect(),
@@ -729,6 +732,18 @@ pub fn sync_game_whitelist(
     };
     let pending = discovered_views.iter().filter(|view| !view.builtin).count() as i32;
     m.set_discovered_pending(pending);
+    let scan_status = if !s.auto_discover_games {
+        "自动发现已关闭".to_string()
+    } else if scanning {
+        "正在扫描本机游戏库…".to_string()
+    } else if discovered_views.is_empty() {
+        "未扫描到本机游戏".to_string()
+    } else if pending > 0 {
+        format!("已发现 {} 个游戏 · {pending} 个待启用", discovered_views.len())
+    } else {
+        format!("已发现 {} 个游戏 · 全部已生效", discovered_views.len())
+    };
+    m.set_scan_status(scan_status.into());
     m.set_discovered_games(list(discovered_views));
 
     match candidate {

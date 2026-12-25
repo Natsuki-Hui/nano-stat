@@ -37,21 +37,28 @@ fn refresh_discovered(
     discovered: &Arc<Mutex<Vec<GameWhitelistEntry>>>,
     game_rev: &Arc<AtomicU64>,
     generation: &Arc<AtomicU64>,
+    scanning: &Arc<AtomicBool>,
     enabled: bool,
 ) {
     let seq = generation.fetch_add(1, Ordering::SeqCst) + 1;
     if !enabled {
+        scanning.store(false, Ordering::Release);
         *discovered.lock().unwrap_or_else(|p| p.into_inner()) = Vec::new();
         game_rev.fetch_add(1, Ordering::Release);
         return;
     }
+    scanning.store(true, Ordering::Release);
+    // 扫描开始即通知界面显示“扫描中”，避免用户点击后看不到任何反馈。
+    game_rev.fetch_add(1, Ordering::Release);
     let slot = discovered.clone();
     let rev = game_rev.clone();
     let gen = generation.clone();
+    let busy = scanning.clone();
     std::thread::spawn(move || {
         let found = game_library::discover();
         if gen.load(Ordering::SeqCst) == seq {
             *slot.lock().unwrap_or_else(|p| p.into_inner()) = found;
+            busy.store(false, Ordering::Release);
             rev.fetch_add(1, Ordering::Release);
         }
     });
@@ -194,8 +201,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let recent_foreground = Arc::new(Mutex::new(None::<ForegroundApp>));
     let game_rev = Arc::new(AtomicU64::new(1));
     let scan_gen = Arc::new(AtomicU64::new(0));
+    let game_scanning = Arc::new(AtomicBool::new(false));
     if initial.auto_discover_games {
-        refresh_discovered(&discovered, &game_rev, &scan_gen, true);
+        refresh_discovered(&discovered, &game_rev, &scan_gen, &game_scanning, true);
     }
     let signal = Arc::new((Mutex::new(false), Condvar::new()));
     let refresh = Arc::new(AtomicBool::new(false));
@@ -236,6 +244,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
         wake: signal.clone(),
         forced_anchor: options.osd_anchor_pid,
         discovered: discovered.clone(),
+        scanning: game_scanning.clone(),
         pending_candidate: pending_candidate.clone(),
         recent_foreground: recent_foreground.clone(),
     }));
@@ -249,6 +258,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let discovered_change = discovered.clone();
     let game_rev_change = game_rev.clone();
     let scan_gen_change = scan_gen.clone();
+    let game_scanning_change = game_scanning.clone();
     ui.global::<MonitorData>().on_change(move |field, value| {
         if let Some(ui) = weak.upgrade() {
             if field.as_str() == "enabled" {
@@ -259,7 +269,7 @@ pub(super) fn run(options: Options) -> Result<(), String> {
             edit.edit(&ui, next, immediate);
             if field.as_str() == "auto_discover_games" {
                 let enabled = edit.draft.borrow().auto_discover_games;
-                refresh_discovered(&discovered_change, &game_rev_change, &scan_gen_change, enabled);
+                refresh_discovered(&discovered_change, &game_rev_change, &scan_gen_change, &game_scanning_change, enabled);
                 edit.sync_game_state(&ui);
             }
         }
@@ -315,11 +325,12 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let discovered_refresh = discovered.clone();
     let game_rev_refresh = game_rev.clone();
     let scan_gen_refresh = scan_gen.clone();
+    let game_scanning_refresh = game_scanning.clone();
     ui.global::<MonitorData>().on_refresh_settings(move || {
         if let Some(ui) = weak.upgrade() {
             edit.reload(&ui);
             let enabled = edit.draft.borrow().auto_discover_games;
-            refresh_discovered(&discovered_refresh, &game_rev_refresh, &scan_gen_refresh, enabled);
+            refresh_discovered(&discovered_refresh, &game_rev_refresh, &scan_gen_refresh, &game_scanning_refresh, enabled);
             edit.sync_game_state(&ui);
         }
     });
@@ -330,10 +341,11 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let discovered_scan = discovered.clone();
     let game_rev_scan = game_rev.clone();
     let scan_gen_scan = scan_gen.clone();
+    let game_scanning_scan = game_scanning.clone();
     ui.global::<MonitorData>().on_rescan_games(move || {
         if let Some(ui) = weak.upgrade() {
             let enabled = edit.draft.borrow().auto_discover_games;
-            refresh_discovered(&discovered_scan, &game_rev_scan, &scan_gen_scan, enabled);
+            refresh_discovered(&discovered_scan, &game_rev_scan, &scan_gen_scan, &game_scanning_scan, enabled);
             edit.sync_game_state(&ui);
         }
     });

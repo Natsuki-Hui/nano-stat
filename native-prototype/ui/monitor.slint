@@ -117,9 +117,14 @@ export component MonitorPage inherits Rectangle {
     in property <length> window-width: root.width + 80px;
     in property <length> window-height: root.height + 36px;
     private property <int> editing: -1;
+    property <int> scan-angle: 0;
     property <length> pad-x: 24px;
     property <length> left-w: max(380px, (self.width - 62px) * 0.535);
     background: Theme.bg;
+    Timer {
+        interval: 30ms; running: MonitorData.game-scanning;
+        triggered => { root.scan-angle = root.scan-angle >= 351 ? 0 : root.scan-angle + 9; }
+    }
     selected-probe := VerticalLayout {
         y: 0px; height: self.preferred-height;
         x: -10000px; width: 1px; spacing: 0px;
@@ -435,8 +440,9 @@ export component MonitorPage inherits Rectangle {
                         UiText { text: "自动发现本机游戏库"; font-size: 12px; font-weight: 600; vertical-stretch: 0; }
                         Rectangle { horizontal-stretch: 1; }
                         UiText {
-                            text: MonitorData.discovered-pending + " 个待启用候选";
-                            color: Theme.secondary; font-size: 10px; vertical-stretch: 0;
+                            text: MonitorData.scan-status;
+                            color: MonitorData.game-scanning ? Theme.accent : Theme.secondary;
+                            font-size: 10px; vertical-stretch: 0;
                         }
                         Rectangle {
                             width: 40px; height: 20px; border-radius: 10px; vertical-stretch: 0;
@@ -455,16 +461,28 @@ export component MonitorPage inherits Rectangle {
                             }
                         }
                         Rectangle {
-                            width: 68px; height: 26px; border-radius: 6px; vertical-stretch: 0;
-                            border-width: 1px; border-color: Theme.border-light; background: Theme.input;
-                            UiText {
-                                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                                text: "重新扫描"; font-size: 10px; horizontal-alignment: center;
+                            width: 88px; height: 26px; border-radius: 6px; vertical-stretch: 0;
+                            border-width: 1px;
+                            border-color: MonitorData.game-scanning ? Theme.accent : Theme.border-light;
+                            background: MonitorData.game-scanning ? Theme.accent.with-alpha(0.16) : Theme.input;
+                            opacity: MonitorData.auto-discover ? 1 : 0.5;
+                            Icon {
+                                x: 9px; y: 6px; width: 14px; height: 14px; name: "refresh";
+                                ink: MonitorData.game-scanning ? Theme.accent : Theme.secondary;
+                                transform-rotation: MonitorData.game-scanning ? root.scan-angle * 1deg : 0deg;
                             }
-                            accessible-role: button; accessible-label: "重新扫描本机游戏库";
-                            accessible-action-default => { MonitorData.rescan-games(); }
+                            UiText {
+                                x: 27px; y: 0px; width: max(0px, parent.width - 31px); height: 26px;
+                                text: MonitorData.game-scanning ? "扫描中…" : "重新扫描"; font-size: 10px;
+                                color: MonitorData.game-scanning ? Theme.accent : Theme.text;
+                                horizontal-alignment: left;
+                            }
+                            accessible-role: button; accessible-label: MonitorData.game-scanning ? "正在扫描本机游戏库" : "重新扫描本机游戏库";
+                            accessible-enabled: MonitorData.auto-discover && !MonitorData.game-scanning;
+                            accessible-action-default => { if MonitorData.auto-discover && !MonitorData.game-scanning { MonitorData.rescan-games(); } }
                             TouchArea {
                                 x: 0px; y: 0px; width: parent.width; height: parent.height;
+                                enabled: MonitorData.auto-discover && !MonitorData.game-scanning;
                                 mouse-cursor: pointer; clicked => { MonitorData.rescan-games(); }
                             }
                         }
@@ -571,11 +589,11 @@ export component MonitorPage inherits Rectangle {
                         height: 20px;
                         UiText { text: "游戏库发现（" + MonitorData.discovered-games.length + "）"; font-size: 11px; font-weight: 600; vertical-stretch: 0; }
                         Rectangle { horizontal-stretch: 1; }
-                        UiText { text: "内置项已生效 · 其余需启用"; color: Theme.muted; font-size: 9px; vertical-stretch: 0; }
+                        UiText { text: MonitorData.game-scanning ? "正在扫描…" : "内置项已生效 · 其余需启用"; color: MonitorData.game-scanning ? Theme.accent : Theme.muted; font-size: 9px; vertical-stretch: 0; }
                     }
                     if MonitorData.auto-discover && MonitorData.discovered-games.length == 0: UiText {
-                        text: "没有扫描到本机游戏；可点“重新扫描”。";
-                        color: Theme.secondary; font-size: 10px; height: 18px; overflow: elide;
+                        text: MonitorData.game-scanning ? "正在扫描本机游戏库…" : "没有扫描到本机游戏；可点“重新扫描”。";
+                        color: MonitorData.game-scanning ? Theme.accent : Theme.secondary; font-size: 10px; height: 18px; overflow: elide;
                     }
                     if MonitorData.auto-discover: VerticalLayout {
                         spacing: 10px;

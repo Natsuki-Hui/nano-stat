@@ -70,6 +70,7 @@ pub(crate) struct EditorInit {
     pub(crate) wake: Arc<(Mutex<bool>, Condvar)>,
     pub(crate) forced_anchor: Option<u32>,
     pub(crate) discovered: Arc<Mutex<Vec<GameWhitelistEntry>>>,
+    pub(crate) scanning: Arc<AtomicBool>,
     pub(crate) pending_candidate: Arc<Mutex<Option<ForegroundApp>>>,
     pub(crate) recent_foreground: Arc<Mutex<Option<ForegroundApp>>>,
 }
@@ -77,6 +78,7 @@ pub(crate) struct EditorInit {
 pub(crate) struct Editor {
     pub(crate) store: Arc<Mutex<settings::SettingsStore>>,
     pub(crate) active: Arc<Mutex<MonitorSettings>>,
+    pub(crate) scanning: Arc<AtomicBool>,
     pub(crate) draft: Rc<RefCell<MonitorSettings>>,
     pub(crate) latest: Arc<Mutex<Option<RealtimeStats>>>,
     dirty: Cell<bool>,
@@ -104,6 +106,7 @@ impl Editor {
             timer: Rc::new(slint::Timer::default()),
             forced_anchor: init.forced_anchor,
             discovered: init.discovered,
+            scanning: init.scanning,
             pending_candidate: init.pending_candidate,
             recent_foreground: init.recent_foreground,
         }
@@ -158,10 +161,12 @@ impl Editor {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .clone();
+        let scanning = self.scanning.load(Ordering::Acquire);
         ui_bridge::sync_game_whitelist(
             ui,
             draft,
             &discovered,
+            scanning,
             candidate.as_ref(),
             recent.as_ref(),
         );

@@ -5,10 +5,10 @@
   #define MyAppName "NanoStat"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "1.5.22"
+  #define MyAppVersion "1.5.23"
 #endif
 #ifndef MyAppRevision
-  #define MyAppRevision "r170"
+  #define MyAppRevision "r171"
 #endif
 #ifndef MyAppExeName
   #define MyAppExeName "nanostat-native-prototype.exe"
