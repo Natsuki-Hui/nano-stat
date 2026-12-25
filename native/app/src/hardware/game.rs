@@ -28,10 +28,12 @@ const GAME_PROCESSES: &[&str] = &[
     "gta6",
     "gta6_enhanced",
     "playgta6",
+    "game_scarlett_master", // GTA6（Scarlett 构建实际 exe）
     "gta5",
     "gta5_enhanced",
     "rdr2",
     "htgame", // Neverness To Everness
+    "forzahorizon6",
     // 常见 PC 游戏
     "cyberpunk2077",
     "eldenring",
@@ -308,7 +310,7 @@ pub fn is_excluded_game_exe(name: &str) -> bool {
 }
 
 /// 进程名是否在内置游戏名单中（大小写无关，可带 `.exe` 或 `-` 变体后缀）。
-fn is_builtin_game_name(name: &str) -> bool {
+pub fn is_builtin_game_name(name: &str) -> bool {
     let stem = normalize_exe_stem(name);
     if is_game_editor_process(&stem) {
         return false;
@@ -502,6 +504,8 @@ mod tests {
             "StarRail",
             "longshot",
             "GTA6.exe",
+            "game_scarlett_master.exe",
+            "ForzaHorizon6.exe",
             "GTA5_Enhanced",
             "HTGame.exe",
             "League of Legends.exe",

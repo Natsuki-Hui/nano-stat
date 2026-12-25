@@ -435,7 +435,7 @@ export component MonitorPage inherits Rectangle {
                         UiText { text: "自动发现本机游戏库"; font-size: 12px; font-weight: 600; vertical-stretch: 0; }
                         Rectangle { horizontal-stretch: 1; }
                         UiText {
-                            text: MonitorData.discovered-games.length + " 个未启用候选";
+                            text: MonitorData.discovered-pending + " 个待启用候选";
                             color: Theme.secondary; font-size: 10px; vertical-stretch: 0;
                         }
                         Rectangle {
@@ -566,15 +566,15 @@ export component MonitorPage inherits Rectangle {
                         }
                     }
 
-                    // Discovered library candidates (never active until confirmed)
+                    // Discovered library games: built-ins are already active; others need confirmation.
                     if MonitorData.auto-discover: HorizontalLayout {
                         height: 20px;
                         UiText { text: "游戏库发现（" + MonitorData.discovered-games.length + "）"; font-size: 11px; font-weight: 600; vertical-stretch: 0; }
                         Rectangle { horizontal-stretch: 1; }
-                        UiText { text: "未启用 · 不会贴靠"; color: Theme.muted; font-size: 9px; vertical-stretch: 0; }
+                        UiText { text: "内置项已生效 · 其余需启用"; color: Theme.muted; font-size: 9px; vertical-stretch: 0; }
                     }
                     if MonitorData.auto-discover && MonitorData.discovered-games.length == 0: UiText {
-                        text: "当前没有待确认的游戏库候选；可点“重新扫描”。";
+                        text: "没有扫描到本机游戏；可点“重新扫描”。";
                         color: Theme.secondary; font-size: 10px; height: 18px; overflow: elide;
                     }
                     if MonitorData.auto-discover: VerticalLayout {
@@ -590,7 +590,11 @@ export component MonitorPage inherits Rectangle {
                             x: 10px; y: 23px; width: max(0px, parent.width - 118px); height: 14px;
                             text: item.source + "  ·  " + item.detail; color: Theme.muted; font-size: 9px; overflow: elide;
                         }
-                        Rectangle {
+                        if item.builtin: UiText {
+                            x: parent.width - 106px; y: 15px; width: 96px; height: 14px;
+                            text: "内置已生效"; color: Theme.accent; font-size: 10px; font-weight: 600; horizontal-alignment: right;
+                        }
+                        if !item.builtin: Rectangle {
                             x: parent.width - 106px; y: 9px; width: 46px; height: 26px;
                             border-radius: 5px; background: Theme.accent;
                             UiText { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "启用"; font-size: 10px; font-weight: 600; color: Theme.accent-ink; horizontal-alignment: center; }
@@ -598,7 +602,7 @@ export component MonitorPage inherits Rectangle {
                             accessible-action-default => { MonitorData.enable-game(item.key); }
                             TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { MonitorData.enable-game(item.key); } }
                         }
-                        Rectangle {
+                        if !item.builtin: Rectangle {
                             x: parent.width - 56px; y: 9px; width: 46px; height: 26px;
                             border-radius: 5px; border-width: 1px; border-color: Theme.border-light; background: Theme.input;
                             UiText { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "忽略"; font-size: 10px; color: Theme.secondary; horizontal-alignment: center; }

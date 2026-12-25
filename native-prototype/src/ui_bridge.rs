@@ -1,5 +1,5 @@
 //! Native UI bindings preserve the read-only React view's labels, units and settings semantics.
-use crate::hardware::game::ForegroundApp;
+use crate::hardware::game::{is_builtin_game_name, ForegroundApp};
 use crate::hardware::types::{
     normalize_exe_stem, normalize_game_path, DiskInfo, GameWhitelistEntry, HardwareOverview,
     MonitorSettings, NetworkInterface, NetworkStats, RealtimeStats,
@@ -659,6 +659,7 @@ fn source_label(source: &str) -> &'static str {
         "wegame" => "WeGame",
         "hoyoplay" => "HoYoPlay",
         "mihoyo" => "米哈游",
+        "local" => "本机目录",
         _ => "游戏库",
     }
 }
@@ -677,6 +678,7 @@ fn game_view(entry: &GameWhitelistEntry) -> GameEntryView {
         exe: exe.into(),
         detail: entry.path.trim().to_string().into(),
         source: source_label(&entry.source).into(),
+        builtin: is_builtin_game_name(&entry.exe),
     }
 }
 
@@ -711,7 +713,7 @@ pub fn sync_game_whitelist(
         .iter()
         .map(|path| normalize_game_path(path))
         .collect();
-    let discovered_views = if s.auto_discover_games {
+    let discovered_views: Vec<GameEntryView> = if s.auto_discover_games {
         discovered
             .iter()
             .filter(|entry| {
@@ -725,6 +727,8 @@ pub fn sync_game_whitelist(
     } else {
         Vec::new()
     };
+    let pending = discovered_views.iter().filter(|view| !view.builtin).count() as i32;
+    m.set_discovered_pending(pending);
     m.set_discovered_games(list(discovered_views));
 
     match candidate {

@@ -1,7 +1,8 @@
 //! 本机游戏库发现：只生成“未启用候选”，绝不直接加入游戏白名单。
 //!
-//! 扫描 Steam `libraryfolders.vdf`/`appmanifest_*.acf`、Epic 清单，以及常见
-//! GOG/Xbox/WeGame/HoYoPlay 目录。结果仅用于设置页一键确认；候选默认不贴靠，
+//! 扫描 Steam `libraryfolders.vdf`/`appmanifest_*.acf`、Epic 清单、常见
+//! GOG/Xbox/WeGame/HoYoPlay 目录，以及固定盘根目录下的已知独立游戏安装目录。
+//! 结果仅用于设置页展示与一键确认；内置名单之外的候选默认不贴靠，
 //! 避免把 Steam 库中的 Blender、Wallpaper Engine、3DMark 等软件误当游戏。
 
 use crate::hardware::types::{normalize_game_path, GameWhitelistEntry};
@@ -16,6 +17,7 @@ pub fn discover() -> Vec<GameWhitelistEntry> {
     let mut entries = Vec::new();
     entries.extend(discover_steam());
     entries.extend(discover_epic());
+    discover_known_installs(&mut entries);
     discover_common_roots(&mut entries);
     dedupe_and_limit(entries)
 }
@@ -173,6 +175,181 @@ fn discover_epic() -> Vec<GameWhitelistEntry> {
     entries
 }
 
+/// 已知独立安装布局：覆盖不挂在 Steam/Epic 等平台游戏库里的游戏目录。
+struct KnownInstall {
+    folders: &'static [&'static str],
+    rel_exes: &'static [&'static str],
+    search_roots: &'static [&'static str],
+    preferred_exes: &'static [&'static str],
+    display_name: &'static str,
+    source: &'static str,
+    hint: &'static str,
+}
+
+const KNOWN_INSTALLS: &[KnownInstall] = &[
+    KnownInstall {
+        folders: &["Genshin Impact Game"],
+        rel_exes: &["YuanShen.exe", "GenshinImpact.exe"],
+        search_roots: &[],
+        preferred_exes: &[],
+        display_name: "原神",
+        source: "mihoyo",
+        hint: "YuanShen",
+    },
+    KnownInstall {
+        folders: &["Star Rail Game"],
+        rel_exes: &["StarRail.exe"],
+        search_roots: &[],
+        preferred_exes: &[],
+        display_name: "崩坏：星穹铁道",
+        source: "mihoyo",
+        hint: "StarRail",
+    },
+    KnownInstall {
+        folders: &["ZenlessZoneZero Game"],
+        rel_exes: &["ZenlessZoneZero.exe"],
+        search_roots: &[],
+        preferred_exes: &[],
+        display_name: "绝区零",
+        source: "mihoyo",
+        hint: "ZenlessZoneZero",
+    },
+    KnownInstall {
+        folders: &["Neverness To Everness"],
+        rel_exes: &[
+            "Client/WindowsNoEditor/HT/Binaries/Win64/HTGame.exe",
+            "HTGame.exe",
+        ],
+        search_roots: &[],
+        preferred_exes: &[],
+        display_name: "Neverness To Everness",
+        source: "local",
+        hint: "HTGame",
+    },
+    KnownInstall {
+        folders: &["ForzaHorizon6", "Forza Horizon 6"],
+        rel_exes: &["forzahorizon6.exe"],
+        search_roots: &[],
+        preferred_exes: &[],
+        display_name: "Forza Horizon 6",
+        source: "local",
+        hint: "ForzaHorizon6",
+    },
+    KnownInstall {
+        folders: &["GTA6", "GTA VI"],
+        rel_exes: &[],
+        search_roots: &["GAME"],
+        preferred_exes: &["game_scarlett_master"],
+        display_name: "GTA6",
+        source: "local",
+        hint: "GTA6",
+    },
+    KnownInstall {
+        folders: &["LONGSHOT"],
+        rel_exes: &[],
+        search_roots: &["LongshotLauncher-data/versions"],
+        preferred_exes: &["longshot"],
+        display_name: "Longshot",
+        source: "local",
+        hint: "LONGSHOT",
+    },
+];
+
+/// 枚举固定磁盘根目录（跳过光驱、网络盘和未挂载盘符）。
+fn fixed_drive_roots() -> Vec<PathBuf> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+    const DRIVE_FIXED_TYPE: u32 = 3;
+    (b'A'..=b'Z')
+        .filter_map(|letter| {
+            let root = format!("{}:\\", letter as char);
+            let wide: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
+            let kind = unsafe { GetDriveTypeW(PCWSTR(wide.as_ptr())) };
+            (kind == DRIVE_FIXED_TYPE && Path::new(&root).is_dir()).then(|| PathBuf::from(root))
+        })
+        .collect()
+}
+
+fn discover_known_installs(entries: &mut Vec<GameWhitelistEntry>) {
+    let drives = fixed_drive_roots();
+    discover_known_installs_in(&drives, entries);
+}
+
+/// 只读取每个固定盘根目录，匹配已知游戏目录名；不会递归遍历整块磁盘。
+fn discover_known_installs_in(drives: &[PathBuf], entries: &mut Vec<GameWhitelistEntry>) {
+    for drive in drives {
+        let Ok(read_dir) = fs::read_dir(drive) else {
+            continue;
+        };
+        for item in read_dir.flatten() {
+            let dir = item.path();
+            if !dir.is_dir() {
+                continue;
+            }
+            let folder = item.file_name().to_string_lossy().to_string();
+            let Some(spec) = KNOWN_INSTALLS.iter().find(|spec| {
+                spec.folders
+                    .iter()
+                    .any(|known| folder.trim().eq_ignore_ascii_case(known))
+            }) else {
+                continue;
+            };
+            add_known_install(entries, &dir, spec);
+        }
+    }
+}
+
+fn add_known_install(entries: &mut Vec<GameWhitelistEntry>, root: &Path, spec: &KnownInstall) {
+    if is_known_non_game_library_app(spec.display_name, root, spec.hint) {
+        return;
+    }
+    for rel in spec.rel_exes {
+        let path = root.join(rel);
+        if is_usable_exe(&path) {
+            entries.push(entry_for(&path, spec.display_name, spec.source));
+            return;
+        }
+    }
+    let search_roots: Vec<PathBuf> = if spec.search_roots.is_empty() {
+        vec![root.to_path_buf()]
+    } else {
+        spec.search_roots
+            .iter()
+            .map(|rel| root.join(rel))
+            .filter(|path| path.is_dir())
+            .collect()
+    };
+    let mut candidates = Vec::new();
+    for search_root in &search_roots {
+        candidates.extend(collect_exes(search_root, spec.hint));
+    }
+    // 目录结构变化导致预期子目录缺失时，最多再做一次有上限的根目录扫描。
+    if candidates.is_empty() && !spec.search_roots.is_empty() {
+        candidates.extend(collect_exes(root, spec.hint));
+    }
+    let preferred: HashSet<String> = spec
+        .preferred_exes
+        .iter()
+        .map(|name| name.to_ascii_lowercase())
+        .collect();
+    let picked = if preferred.is_empty() {
+        candidates.into_iter().max_by_key(|candidate| candidate.score)
+    } else {
+        candidates
+            .into_iter()
+            .filter(|candidate| {
+                candidate
+                    .path
+                    .file_stem()
+                    .is_some_and(|stem| preferred.contains(&stem.to_string_lossy().to_ascii_lowercase()))
+            })
+            .max_by_key(|candidate| candidate.score)
+    };
+    if let Some(candidate) = picked {
+        entries.push(entry_for(&candidate.path, spec.display_name, spec.source));
+    }
+}
+
 /// 扫描常见平台目录；只检查固定的浅层位置，不做全盘搜索。
 fn discover_common_roots(entries: &mut Vec<GameWhitelistEntry>) {
     let mut bases = Vec::new();
@@ -182,13 +359,7 @@ fn discover_common_roots(entries: &mut Vec<GameWhitelistEntry>) {
     if let Some(program_files) = std::env::var_os("ProgramFiles(x86)") {
         bases.push(PathBuf::from(program_files));
     }
-    let mut drives = Vec::new();
-    for letter in ['C', 'D', 'E', 'F', 'G', 'H'] {
-        let root = PathBuf::from(format!("{letter}:\\"));
-        if root.exists() {
-            drives.push(root);
-        }
-    }
+    let drives = fixed_drive_roots();
     let mut hoyo_roots = Vec::new();
     for base in &bases {
         hoyo_roots.push(base.join("HoYoPlay").join("games"));
@@ -300,7 +471,7 @@ fn entry_for(path: &Path, display_name: &str, source: &str) -> GameWhitelistEntr
         .unwrap_or_else(|| exe.clone());
     GameWhitelistEntry {
         exe,
-        path: path.to_string_lossy().to_string(),
+        path: path.to_string_lossy().replace('/', "\\"),
         name: if display_name.trim().is_empty() {
             fallback
         } else {
@@ -670,5 +841,86 @@ mod tests {
         assert_eq!(deduped.len(), 1);
         assert_eq!(deduped[0].exe, "game.exe");
         assert_eq!(deduped[0].source, "steam");
+    }
+
+    #[test]
+    fn known_installs_find_standalone_games_per_drive() {
+        let temp = TempDir::new("known-installs");
+        let drive_d = temp.0.join("drive-d");
+        let drive_h = temp.0.join("drive-h");
+        let files = [
+            (drive_d.join("Genshin Impact Game").join("YuanShen.exe"), 4096usize),
+            (drive_d.join("Star Rail Game").join("StarRail.exe"), 4096),
+            (drive_d.join("ZenlessZoneZero Game").join("ZenlessZoneZero.exe"), 4096),
+            (
+                drive_d
+                    .join("Neverness To Everness")
+                    .join("Client/WindowsNoEditor/HT/Binaries/Win64")
+                    .join("HTGame.exe"),
+                4096,
+            ),
+            (drive_h.join("ForzaHorizon6").join("forzahorizon6.exe"), 4096),
+            (
+                drive_h
+                    .join("GTA6")
+                    .join("GAME/GTA6.Xbox.v1.0.2.1-CYBERLEEK")
+                    .join("game_scarlett_master.exe"),
+                8192,
+            ),
+            (drive_h.join("GTA6").join("VODKA").join("vodka.exe"), 1024),
+            (
+                drive_h
+                    .join("LONGSHOT")
+                    .join("LongshotLauncher-data/versions/aaa")
+                    .join("Longshot.exe"),
+                2048,
+            ),
+            (
+                drive_h
+                    .join("LONGSHOT")
+                    .join("LongshotLauncher-data/versions/bbb")
+                    .join("Longshot.exe"),
+                4096,
+            ),
+            (drive_h.join("LONGSHOT").join("LongshotLauncher.exe"), 1024),
+            (drive_h.join("UnrelatedTool").join("tool.exe"), 4096),
+        ];
+        for (path, size) in files {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, vec![0u8; size]).unwrap();
+        }
+
+        let mut entries = Vec::new();
+        discover_known_installs_in(&[drive_d, drive_h], &mut entries);
+        let exes: Vec<&str> = entries.iter().map(|entry| entry.exe.as_str()).collect();
+        assert_eq!(entries.len(), 7, "exes = {exes:?}");
+        for expected in [
+            "yuanshen.exe",
+            "starrail.exe",
+            "zenlesszonezero.exe",
+            "htgame.exe",
+            "forzahorizon6.exe",
+            "game_scarlett_master.exe",
+            "longshot.exe",
+        ] {
+            assert!(exes.contains(&expected), "missing {expected}: {exes:?}");
+        }
+        assert!(!exes.contains(&"vodka.exe"));
+        assert!(!exes.contains(&"longshotlauncher.exe"));
+        assert!(entries.iter().all(|entry| !entry.path.contains("UnrelatedTool")));
+        assert_eq!(
+            entries
+                .iter()
+                .find(|entry| entry.exe == "yuanshen.exe")
+                .map(|entry| entry.source.as_str()),
+            Some("mihoyo")
+        );
+        assert_eq!(
+            entries
+                .iter()
+                .find(|entry| entry.exe == "forzahorizon6.exe")
+                .map(|entry| entry.source.as_str()),
+            Some("local")
+        );
     }
 }

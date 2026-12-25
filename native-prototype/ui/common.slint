@@ -24,7 +24,7 @@ export global Theme {
 export struct DiskView { name: string, mount: string, kind: string, total: string, used: string, available: string, usage: float }
 export struct NetworkView { name: string, download: string, upload: string }
 export struct SensorView { key: string, sensor: string, label: string, enabled: bool, row: int }
-export struct GameEntryView { key: string, name: string, exe: string, detail: string, source: string }
+export struct GameEntryView { key: string, name: string, exe: string, detail: string, source: string, builtin: bool }
 export struct PreviewSegment { text: string, ink: color }
 export struct PreviewBlock { segments: [PreviewSegment] }
 export struct PreviewRow { blocks: [PreviewBlock] }
@@ -117,6 +117,7 @@ export global MonitorData {
     // 游戏白名单：只有已启用名单里的 exe 才会触发游戏贴靠。
     in-out property <[GameEntryView]> active-games;
     in-out property <[GameEntryView]> discovered-games;
+    in-out property <int> discovered-pending: 0;
     in-out property <bool> auto-discover: true;
     in-out property <string> candidate-name;
     in-out property <string> candidate-exe;
