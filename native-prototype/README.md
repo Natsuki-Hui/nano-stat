@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.19；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.20；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-26：当前 **1.5.19 r167** 修复下载管理器被误判为游戏窗口的问题：Mister Download Manager（MDM）等普通下载工具在下载界面使用 D3D12 渲染时，渲染探针会把它们当作窗口化游戏并把 OSD 贴到下载窗口顶部。现已将 MDM、NeatDM、IDM、FDM、Motrix、qBittorrent 等加入非游戏进程名单，OSD 固定屏幕顶部居中且不显示 FPS/渲染模式等游戏字段。OSD 定位口径不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距）。2026-12-24 的 1.5.18 r166 已完成依赖分层解耦并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
+> 2026-12-26：当前 **1.5.20 r168** 将游戏窗口识别改为白名单模式：只有明确登记的游戏进程（原神 `YuanShen`/`GenshinImpact`、崩坏：星穹铁道 `StarRail`、绝区零 `ZenlessZoneZero`、Neverness To Everness `HTGame`、Longshot、GTA6 等）、游戏引擎窗口类（`UnityWndClass`、`UnrealWindow`、`Valve001`、`grcWindow` 等）或已知游戏库目录（Steam、GOG、Xbox、WeGame、miHoYo、Neverness To Everness 等）里的进程，才允许进入游戏渲染探针并紧贴游戏窗口显示 OSD 与 FPS/渲染模式字段；其它软件、应用及未知 D3D/Vulkan/wgpu 程序（包括 Mister Download Manager、Arke、Argus 等）一律按普通应用处理，OSD 固定显示器屏幕顶部居中且不显示游戏字段。原先的非游戏进程/窗口类黑名单已整体移除。OSD 定位口径不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距）。2026-12-24 的 1.5.18 r166 已完成依赖分层解耦并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
 
 ## 当前实现与限制
 
