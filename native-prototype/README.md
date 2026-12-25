@@ -1,8 +1,8 @@
 # NanoStat 原生开发基线
 
-**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.18；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
+**Rust + Slint 1.19.1 + Win32 OSD**。本目录仍是既有原生 crate，版本 1.5.19；不重新引入 WebView2，不拆 Workspace，不更改默认状态目录。Bun 只用于仓库开发检查，不进入产品运行包。
 
-> 2026-12-24：当前 **1.5.18 r166** 完成依赖梳理与分层解耦：`app.rs` 不再直接内嵌设置控制器、采样线程、OSD 策略、trace 与窗口布局；拆出 `editor`、`sampler`（通过 `SamplerUi` 端口与 Slint 解耦）、`osd_policy`、`osd_model`、`window_probe`、`trace`、`window_layout`，展示/设置/UI 桥接层不再依赖 Win32 `osd` 渲染器，`is_render_mode` 下沉到共享契约 `hardware::types`，并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。功能和 OSD 定位口径保持不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距），带标准桌面标题栏与可调整边框的应用不参与游戏识别；PresentMon 无输出退避、2 秒 FPS 窗口与隐藏 OSD 空帧路径不变。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
+> 2026-12-26：当前 **1.5.19 r167** 修复下载管理器被误判为游戏窗口的问题：Mister Download Manager（MDM）等普通下载工具在下载界面使用 D3D12 渲染时，渲染探针会把它们当作窗口化游戏并把 OSD 贴到下载窗口顶部。现已将 MDM、NeatDM、IDM、FDM、Motrix、qBittorrent 等加入非游戏进程名单，OSD 固定屏幕顶部居中且不显示 FPS/渲染模式等游戏字段。OSD 定位口径不变：只有检测到游戏窗口时才紧贴游戏程序窗口客户区顶部显示，普通软件、应用与桌面紧贴显示器屏幕顶部居中（无顶边距）。2026-12-24 的 1.5.18 r166 已完成依赖分层解耦并新增 `bun run verify:architecture` 守卫（18 个模块、44 条内部依赖、无环、0 违规）。最终回归见 [架构文档](../docs/ARCHITECTURE.md)、[清关记录](../docs/RELEASE-LICENSE-CLEARANCE.md) 与 [发布流程](../docs/RELEASE.md)。旧 [VERIFICATION.md](<VERIFICATION.md>) 是历史记录，不为当前候选背书。
 
 ## 当前实现与限制
 
