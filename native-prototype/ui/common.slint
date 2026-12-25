@@ -24,6 +24,7 @@ export global Theme {
 export struct DiskView { name: string, mount: string, kind: string, total: string, used: string, available: string, usage: float }
 export struct NetworkView { name: string, download: string, upload: string }
 export struct SensorView { key: string, sensor: string, label: string, enabled: bool, row: int }
+export struct GameEntryView { key: string, name: string, exe: string, detail: string, source: string }
 export struct PreviewSegment { text: string, ink: color }
 export struct PreviewBlock { segments: [PreviewSegment] }
 export struct PreviewRow { blocks: [PreviewBlock] }
@@ -113,10 +114,28 @@ export global MonitorData {
     in-out property <[PreviewRow]> preview;
     in-out property <string> collector-error;
     in-out property <string> save-error;
+    // 游戏白名单：只有已启用名单里的 exe 才会触发游戏贴靠。
+    in-out property <[GameEntryView]> active-games;
+    in-out property <[GameEntryView]> discovered-games;
+    in-out property <bool> auto-discover: true;
+    in-out property <string> candidate-name;
+    in-out property <string> candidate-exe;
+    in-out property <string> candidate-key;
+    in-out property <string> recent-name;
+    in-out property <string> recent-exe;
+    in-out property <string> recent-detail;
+    in-out property <string> recent-key;
     // 显示项芯片的最长标签。芯片统一宽度后才能在 Slint 里精确算出拖拽命中位置：
     // FlexboxLayout 的自动换行位置读不出来，只能自己按已知宽度摆放。
     in-out property <string> widest-label;
     callback change(string, int);
+    callback add-recent-game();
+    callback add-candidate-game();
+    callback ignore-candidate();
+    callback remove-game(string);
+    callback enable-game(string);
+    callback ignore-game(string);
+    callback rescan-games();
     callback toggle-item(string);
     callback drag-item(string, int);
     // 一次拖动结束（松手）时发一次：拖动过程中的 drag-item 是延迟提交的，

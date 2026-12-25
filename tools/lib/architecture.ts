@@ -21,6 +21,7 @@ export const ALLOWED_DEPENDENCIES: Readonly<Record<string, readonly string[] | "
   // L2 领域策略 / 展示 / 设置（只依赖共享契约 hardware::types 与模型）
   presentation: ["hardware", "osd_model"],
   settings: ["hardware", "osd_model"],
+  game_library: ["hardware"],
   osd_policy: ["hardware", "osd_model", "presentation", "window_probe"],
   // L3 适配器：UI 桥接与后台采集 / 编辑控制器
   ui_bridge: ["hardware", "osd_model", "presentation", "settings"],
@@ -53,7 +54,7 @@ export const ALLOWED_DEPENDENCIES: Readonly<Record<string, readonly string[] | "
 /** 允许直接耦合 Slint 的模块：UI 桥接、编辑控制器与组合根。 */
 const SLINT_ALLOWED = new Set(["main", "app", "editor", "ui_bridge"]);
 /** 允许直接调用 Win32 API 的平台模块。 */
-const WIN32_ALLOWED = new Set(["collector", "etw_reap", "native_ui", "osd", "window_probe"]);
+const WIN32_ALLOWED = new Set(["collector", "etw_reap", "game_library", "native_ui", "osd", "window_probe"]);
 
 export interface ModuleInfo {
   name: string;

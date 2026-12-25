@@ -1,12 +1,15 @@
 use crate::editor::{Editor, EditorInit};
-use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
+use crate::hardware::game::ForegroundApp;
+use crate::hardware::types::{
+    normalize_game_path, GameWhitelistEntry, HardwareOverview, MonitorSettings, RealtimeStats,
+};
 use crate::osd_model::{OverlayConfig, OsdFrame};
 use crate::sampler::{self, SamplerContext, SamplerUi};
 use crate::trace::{record, trace_file};
 use crate::window_layout::fit_window_layout;
 use crate::{
-    launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData, MainWindow,
-    MonitorData, NativeTray, Options, Theme,
+    game_library, launch_paths, native_ui, osd, presentation, settings, ui_bridge, AppData,
+    MainWindow, MonitorData, NativeTray, Options, Theme,
 };
 use serde_json::json;
 use slint::ComponentHandle;
@@ -14,11 +17,45 @@ use std::{
     cell::{Cell, RefCell},
     rc::Rc,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Condvar, Mutex,
     },
     time::Duration,
 };
+
+/// 判断两个前台应用是否指向同一个映像路径。
+fn same_app_image(a: &ForegroundApp, b: &ForegroundApp) -> bool {
+    (a.path.trim().is_empty() && b.path.trim().is_empty() && a.exe.eq_ignore_ascii_case(&b.exe))
+        || normalize_game_path(&a.path) == normalize_game_path(&b.path)
+}
+
+/// 在后台线程刷新本机游戏库候选缓存，避免扫描磁盘阻塞 UI 线程。
+///
+/// `generation` 用于丢弃过期扫描结果：用户在扫描途中关闭自动发现或再次点“重新扫描”时，
+/// 旧线程返回后不会覆盖较新的状态。
+fn refresh_discovered(
+    discovered: &Arc<Mutex<Vec<GameWhitelistEntry>>>,
+    game_rev: &Arc<AtomicU64>,
+    generation: &Arc<AtomicU64>,
+    enabled: bool,
+) {
+    let seq = generation.fetch_add(1, Ordering::SeqCst) + 1;
+    if !enabled {
+        *discovered.lock().unwrap_or_else(|p| p.into_inner()) = Vec::new();
+        game_rev.fetch_add(1, Ordering::Release);
+        return;
+    }
+    let slot = discovered.clone();
+    let rev = game_rev.clone();
+    let gen = generation.clone();
+    std::thread::spawn(move || {
+        let found = game_library::discover();
+        if gen.load(Ordering::SeqCst) == seq {
+            *slot.lock().unwrap_or_else(|p| p.into_inner()) = found;
+            rev.fetch_add(1, Ordering::Release);
+        }
+    });
+}
 
 /// 执行一次“先保存、再退出”的请求。
 ///
@@ -152,6 +189,14 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let latest = Arc::new(Mutex::new(None::<RealtimeStats>));
     let sampler_failure = Arc::new(Mutex::new(None::<String>));
     let overview_state = Arc::new(Mutex::new(None::<HardwareOverview>));
+    let discovered = Arc::new(Mutex::new(Vec::new()));
+    let pending_candidate = Arc::new(Mutex::new(None::<ForegroundApp>));
+    let recent_foreground = Arc::new(Mutex::new(None::<ForegroundApp>));
+    let game_rev = Arc::new(AtomicU64::new(1));
+    let scan_gen = Arc::new(AtomicU64::new(0));
+    if initial.auto_discover_games {
+        refresh_discovered(&discovered, &game_rev, &scan_gen, true);
+    }
     let signal = Arc::new((Mutex::new(false), Condvar::new()));
     let refresh = Arc::new(AtomicBool::new(false));
     let trace_path = options.trace.clone();
@@ -190,6 +235,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
         sender: overlay.borrow().sender(),
         wake: signal.clone(),
         forced_anchor: options.osd_anchor_pid,
+        discovered: discovered.clone(),
+        pending_candidate: pending_candidate.clone(),
+        recent_foreground: recent_foreground.clone(),
     }));
     editor.sync(&ui);
     if let Some(warning) = warning {
@@ -198,13 +246,22 @@ pub(super) fn run(options: Options) -> Result<(), String> {
 
     let weak = ui.as_weak();
     let edit = editor.clone();
+    let discovered_change = discovered.clone();
+    let game_rev_change = game_rev.clone();
+    let scan_gen_change = scan_gen.clone();
     ui.global::<MonitorData>().on_change(move |field, value| {
         if let Some(ui) = weak.upgrade() {
             if field.as_str() == "enabled" {
                 edit.force_osd.store(false, Ordering::Release);
             }
+            let immediate = field.as_str() == "enabled" || field.as_str() == "auto_discover_games";
             let next = ui_bridge::mutate(&edit.draft.borrow(), field.as_str(), value);
-            edit.edit(&ui, next, field.as_str() == "enabled");
+            edit.edit(&ui, next, immediate);
+            if field.as_str() == "auto_discover_games" {
+                let enabled = edit.draft.borrow().auto_discover_games;
+                refresh_discovered(&discovered_change, &game_rev_change, &scan_gen_change, enabled);
+                edit.sync_game_state(&ui);
+            }
         }
     });
     let weak = ui.as_weak();
@@ -255,9 +312,189 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     });
     let weak = ui.as_weak();
     let edit = editor.clone();
+    let discovered_refresh = discovered.clone();
+    let game_rev_refresh = game_rev.clone();
+    let scan_gen_refresh = scan_gen.clone();
     ui.global::<MonitorData>().on_refresh_settings(move || {
         if let Some(ui) = weak.upgrade() {
             edit.reload(&ui);
+            let enabled = edit.draft.borrow().auto_discover_games;
+            refresh_discovered(&discovered_refresh, &game_rev_refresh, &scan_gen_refresh, enabled);
+            edit.sync_game_state(&ui);
+        }
+    });
+
+    // 游戏白名单：重新扫描本机游戏库（只更新未启用候选）。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let discovered_scan = discovered.clone();
+    let game_rev_scan = game_rev.clone();
+    let scan_gen_scan = scan_gen.clone();
+    ui.global::<MonitorData>().on_rescan_games(move || {
+        if let Some(ui) = weak.upgrade() {
+            let enabled = edit.draft.borrow().auto_discover_games;
+            refresh_discovered(&discovered_scan, &game_rev_scan, &scan_gen_scan, enabled);
+            edit.sync_game_state(&ui);
+        }
+    });
+
+    // 把最近一个非 NanoStat 前台应用加入白名单。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let recent_add = recent_foreground.clone();
+    let pending_add_recent = pending_candidate.clone();
+    let game_rev_add_recent = game_rev.clone();
+    ui.global::<MonitorData>().on_add_recent_game(move || {
+        if let Some(ui) = weak.upgrade() {
+            let Some(app) = recent_add.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
+                return;
+            };
+            let entry = ui_bridge::app_entry(&app, "manual");
+            let key = ui_bridge::entry_key(&entry);
+            let next = ui_bridge::add_game(&edit.draft.borrow(), entry);
+            edit.edit(&ui, next, true);
+            let applied = edit
+                .draft
+                .borrow()
+                .game_whitelist
+                .iter()
+                .any(|item| ui_bridge::entry_key(item) == key);
+            if applied {
+                let mut pending = pending_add_recent.lock().unwrap_or_else(|p| p.into_inner());
+                if pending.as_ref().is_some_and(|item| same_app_image(item, &app)) {
+                    *pending = None;
+                }
+                game_rev_add_recent.fetch_add(1, Ordering::Release);
+                edit.sync_game_state(&ui);
+            }
+        }
+    });
+
+    // 把当前待确认的疑似游戏加入白名单（用户确认前绝不贴靠）。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let pending_confirm = pending_candidate.clone();
+    let game_rev_confirm = game_rev.clone();
+    ui.global::<MonitorData>().on_add_candidate_game(move || {
+        if let Some(ui) = weak.upgrade() {
+            let Some(app) = pending_confirm.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
+                return;
+            };
+            let entry = ui_bridge::app_entry(&app, "manual");
+            let key = ui_bridge::entry_key(&entry);
+            let next = ui_bridge::add_game(&edit.draft.borrow(), entry);
+            edit.edit(&ui, next, true);
+            let applied = edit
+                .draft
+                .borrow()
+                .game_whitelist
+                .iter()
+                .any(|item| ui_bridge::entry_key(item) == key);
+            if applied {
+                *pending_confirm.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                game_rev_confirm.fetch_add(1, Ordering::Release);
+                edit.sync_game_state(&ui);
+            }
+        }
+    });
+
+    // 忽略疑似游戏：记录路径，之后不再提示，也绝不贴靠。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let pending_ignore = pending_candidate.clone();
+    let game_rev_ignore = game_rev.clone();
+    ui.global::<MonitorData>().on_ignore_candidate(move || {
+        if let Some(ui) = weak.upgrade() {
+            let Some(app) = pending_ignore.lock().unwrap_or_else(|p| p.into_inner()).clone() else {
+                return;
+            };
+            let entry = ui_bridge::app_entry(&app, "manual");
+            let next = ui_bridge::ignore_game(&edit.draft.borrow(), &entry);
+            edit.edit(&ui, next, true);
+            if edit.draft.borrow().excluded_game_paths.iter().any(|path| {
+                normalize_game_path(path) == normalize_game_path(&app.path)
+            }) {
+                *pending_ignore.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                game_rev_ignore.fetch_add(1, Ordering::Release);
+                edit.sync_game_state(&ui);
+            }
+        }
+    });
+
+    // 移除已启用条目。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let game_rev_remove = game_rev.clone();
+    ui.global::<MonitorData>().on_remove_game(move |key| {
+        if let Some(ui) = weak.upgrade() {
+            let next = ui_bridge::remove_game(&edit.draft.borrow(), key.as_str());
+            edit.edit(&ui, next, true);
+            game_rev_remove.fetch_add(1, Ordering::Release);
+            edit.sync_game_state(&ui);
+        }
+    });
+
+    // 启用游戏库候选。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let discovered_enable = discovered.clone();
+    let pending_enable = pending_candidate.clone();
+    let game_rev_enable = game_rev.clone();
+    ui.global::<MonitorData>().on_enable_game(move |key| {
+        if let Some(ui) = weak.upgrade() {
+            let found = discovered_enable
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .iter()
+                .find(|entry| ui_bridge::entry_key(entry) == key.as_str())
+                .cloned();
+            let Some(entry) = found else {
+                return;
+            };
+            let entry_key = ui_bridge::entry_key(&entry);
+            let next = ui_bridge::add_game(&edit.draft.borrow(), entry);
+            edit.edit(&ui, next, true);
+            let applied = edit
+                .draft
+                .borrow()
+                .game_whitelist
+                .iter()
+                .any(|item| ui_bridge::entry_key(item) == entry_key);
+            if applied {
+                let normalized = normalize_game_path(key.as_str().trim_start_matches("path:"));
+                let mut pending = pending_enable.lock().unwrap_or_else(|p| p.into_inner());
+                if pending
+                    .as_ref()
+                    .is_some_and(|item| normalize_game_path(&item.path) == normalized)
+                {
+                    *pending = None;
+                }
+                game_rev_enable.fetch_add(1, Ordering::Release);
+                edit.sync_game_state(&ui);
+            }
+        }
+    });
+
+    // 忽略游戏库候选（写入 excluded，不再反复推荐）。
+    let weak = ui.as_weak();
+    let edit = editor.clone();
+    let discovered_ignore = discovered.clone();
+    let game_rev_ignore_game = game_rev.clone();
+    ui.global::<MonitorData>().on_ignore_game(move |key| {
+        if let Some(ui) = weak.upgrade() {
+            let found = discovered_ignore
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .iter()
+                .find(|entry| ui_bridge::entry_key(entry) == key.as_str())
+                .cloned();
+            let Some(entry) = found else {
+                return;
+            };
+            let next = ui_bridge::ignore_game(&edit.draft.borrow(), &entry);
+            edit.edit(&ui, next, true);
+            game_rev_ignore_game.fetch_add(1, Ordering::Release);
+            edit.sync_game_state(&ui);
         }
     });
     let weak = ui.as_weak();
@@ -402,6 +639,9 @@ pub(super) fn run(options: Options) -> Result<(), String> {
         sender: editor.sender.clone(),
         trace,
         ui: Arc::new(SlintSamplerUi { ui: ui.as_weak() }),
+        pending_candidate: pending_candidate.clone(),
+        recent_foreground: recent_foreground.clone(),
+        game_rev: game_rev.clone(),
     })?;
     let timer = slint::Timer::default();
     let weak = ui.as_weak();
@@ -414,6 +654,8 @@ pub(super) fn run(options: Options) -> Result<(), String> {
     let date_minute = Cell::new(i64::MIN);
     let theme_ticks = Cell::new(0u8);
     let last_preview_ts = Cell::new(i64::MIN);
+    let game_rev_ui = game_rev.clone();
+    let last_game_rev = Cell::new(0u64);
     let was_monitor_visible = Cell::new(false);
     let was_hardware_visible = Cell::new(false);
     timer.start(
@@ -491,6 +733,13 @@ pub(super) fn run(options: Options) -> Result<(), String> {
                             last_preview_ts.set(ts);
                             let current = editing.draft.borrow().clone();
                             ui_bridge::sync_preview(&ui, &current, stats.as_ref());
+                        }
+                        // 疑似游戏/最近前台/白名单共享状态变化时按需刷新游戏卡片，
+                        // 避免每 250ms 重建列表干扰点击。
+                        let rev = game_rev_ui.load(Ordering::Acquire);
+                        if rev != last_game_rev.get() {
+                            last_game_rev.set(rev);
+                            editing.sync_game_state(&ui);
                         }
                     } else {
                         was_monitor_visible.set(false);

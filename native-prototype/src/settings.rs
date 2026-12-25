@@ -1,5 +1,9 @@
 //! Isolated native-prototype settings. Never writes the installed NanoStat config.
-use crate::hardware::types::{MonitorPosition, MonitorSettings, OsdScope, STYLE_VERSION};
+use crate::hardware::types::{
+    normalize_exe_stem, normalize_game_path, MonitorPosition, MonitorSettings, OsdScope,
+    STYLE_VERSION,
+};
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -138,6 +142,50 @@ pub fn normalize(mut settings: MonitorSettings) -> MonitorSettings {
         settings.refresh_interval = 1000;
     }
     settings.item_rows.retain(|_, row| (1..=5).contains(row));
+    // 游戏白名单：清空空项、统一 exe 小写、按归一化路径/exe 去重并限制规模。
+    let mut seen_games = HashSet::new();
+    let mut whitelist = Vec::new();
+    for mut entry in std::mem::take(&mut settings.game_whitelist) {
+        entry.exe = entry.exe.trim().to_lowercase();
+        entry.path = entry.path.trim().to_string();
+        entry.name = entry.name.trim().to_string();
+        entry.source = entry.source.trim().to_lowercase();
+        if entry.exe.is_empty() && !entry.path.is_empty() {
+            entry.exe = std::path::Path::new(&entry.path)
+                .file_name()
+                .map(|name| name.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+        }
+        if entry.name.is_empty() {
+            entry.name = normalize_exe_stem(&entry.exe);
+        }
+        if entry.source.is_empty() {
+            entry.source = "manual".into();
+        }
+        if entry.exe.is_empty() && entry.path.is_empty() {
+            continue;
+        }
+        let key = if entry.path.is_empty() {
+            format!("exe:{}", normalize_exe_stem(&entry.exe))
+        } else {
+            format!("path:{}", normalize_game_path(&entry.path))
+        };
+        if seen_games.insert(key) {
+            whitelist.push(entry);
+            if whitelist.len() >= 256 {
+                break;
+            }
+        }
+    }
+    settings.game_whitelist = whitelist;
+    let mut seen_excluded = HashSet::new();
+    settings.excluded_game_paths = settings
+        .excluded_game_paths
+        .into_iter()
+        .map(|path| normalize_game_path(&path))
+        .filter(|path| !path.is_empty() && seen_excluded.insert(path.clone()))
+        .take(512)
+        .collect();
     settings
 }
 
@@ -512,5 +560,54 @@ mod tests {
         assert_eq!(scope_index(OsdScope::Always), 2);
         assert_eq!(scope_from_index(-1), OsdScope::Always);
         assert_eq!(scope_from_index(99), OsdScope::Always);
+    }
+
+    /// 白名单归一化：清空空白、补全 exe/名称/来源、按归一化路径去重、忽略路径去重。
+    #[test]
+    fn game_whitelist_normalization_is_deduped_and_safe() {
+        let candidate = MonitorSettings {
+            game_whitelist: vec![
+                crate::hardware::types::GameWhitelistEntry {
+                    exe: "  ".into(),
+                    path: r"D:\Games\SomeGame\SomeGame.exe".into(),
+                    name: String::new(),
+                    source: String::new(),
+                },
+                crate::hardware::types::GameWhitelistEntry {
+                    exe: "SomeGame.EXE".into(),
+                    path: r"d:/games/somegame/somegame.exe".into(),
+                    name: "Some Game".into(),
+                    source: "Steam".into(),
+                },
+                crate::hardware::types::GameWhitelistEntry {
+                    exe: " ".into(),
+                    path: " ".into(),
+                    name: " ".into(),
+                    source: "manual".into(),
+                },
+                crate::hardware::types::GameWhitelistEntry {
+                    exe: "Legacy.EXE".into(),
+                    path: String::new(),
+                    name: String::new(),
+                    source: String::new(),
+                },
+            ],
+            excluded_game_paths: vec![
+                r"D:\Ignored\One.exe".into(),
+                r"d:/ignored/one.exe".into(),
+                "   ".into(),
+            ],
+            auto_discover_games: false,
+            ..Default::default()
+        };
+        let value = normalize(candidate);
+        assert_eq!(value.game_whitelist.len(), 2);
+        assert_eq!(value.game_whitelist[0].exe, "somegame.exe");
+        assert_eq!(value.game_whitelist[0].name, "somegame");
+        assert_eq!(value.game_whitelist[0].source, "manual");
+        assert_eq!(value.game_whitelist[1].exe, "legacy.exe");
+        assert_eq!(value.game_whitelist[1].name, "legacy");
+        assert_eq!(value.excluded_game_paths, [r"d:\ignored\one.exe"]);
+        assert!(!value.auto_discover_games);
     }
 }

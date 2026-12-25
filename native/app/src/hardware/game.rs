@@ -1,11 +1,9 @@
-//! 前台游戏窗口白名单：同一 HWND/PID 快照完成判定，不混用两次前台读取。
+//! 前台游戏窗口白名单：仅内置游戏名单与用户确认的 exe 才按游戏处理。
 //!
-//! 只有明确登记的游戏进程、游戏引擎窗口类，或位于已知游戏库目录的进程，
-//! 才允许进入全屏/窗口化渲染探测；其它程序一律按普通应用处理，不再依据
-//! D3D/Vulkan 渲染活动把未知软件升级成“窗口化游戏”。
+//! 窗口类、全屏、D3D/Vulkan 渲染活动与 `-Win64-Shipping` 后缀都只用于生成
+//! “疑似游戏”提示，绝不直接触发贴靠；未知软件一律按普通应用处理。
+use std::collections::HashSet;
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE};
-// MonitorFromWindow/GetMonitorInfoW 不再使用：覆盖率分母改用 GetSystemMetrics
-// （与 GetWindowRect 同为 DPI 逻辑坐标），避免 125%/150% 缩放下的物理/逻辑错配。
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
@@ -14,10 +12,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
 };
 
-/// 游戏进程白名单（不含 `.exe`，小写；允许 `-` 版本/变体后缀）。
+use super::types::{normalize_exe_stem, normalize_game_path, GameWhitelistEntry};
+
+/// 内置游戏进程白名单（不含 `.exe`，小写；允许 `-` 版本/变体后缀）。
 ///
 /// 这里只登记明确是游戏的程序。未登记进程即使使用 D3D12/Vulkan 自绘窗口，
-/// 也不会触发游戏贴靠；需要支持新游戏时在此添加进程名即可。
+/// 也不会触发游戏贴靠；更多游戏由用户白名单与本机游戏库候选补充。
 const GAME_PROCESSES: &[&str] = &[
     // 本机实际游玩的游戏
     "zenlesszonezero",
@@ -103,8 +103,8 @@ const GAME_PROCESSES: &[&str] = &[
     "league of legends",
 ];
 
-/// 明确属于游戏引擎/游戏运行时的窗口类名（小写精确匹配）。
-const GAME_WINDOW_CLASSES: &[&str] = &[
+/// 游戏引擎常见窗口类：只用来提示“疑似游戏”，不再单独作为游戏白名单。
+const CANDIDATE_WINDOW_CLASSES: &[&str] = &[
     "unitywndclass",
     "unrealwindow",
     "valve001",
@@ -115,24 +115,7 @@ const GAME_WINDOW_CLASSES: &[&str] = &[
     "cryengine",
 ];
 
-/// 已知游戏库/游戏安装目录标记（路径统一小写、反斜杠分隔）。
-///
-/// 只收录不会与启动器/普通软件重叠的游戏目录，避免把 Epic Games Launcher
-/// 等普通程序重新放进白名单。
-const GAME_LIBRARY_MARKERS: &[&str] = &[
-    "\\steamapps\\common\\",
-    "\\gog games\\",
-    "\\xboxgames\\",
-    "\\wegameapps\\",
-    "\\rail_apps\\",
-    "\\ubisoft game launcher\\games\\",
-    "\\mihoyo launcher\\games\\",
-    "\\hoyoplay\\games\\",
-    "\\hoyoplay\\game\\",
-    "\\neverness to everness\\client\\",
-];
-
-/// 游戏编辑器进程名：即使窗口类与游戏引擎相同，也不能按游戏贴靠。
+/// 游戏编辑器进程名：即使窗口类与游戏引擎相同，也不能按游戏贴靠或提示。
 const GAME_EDITOR_PROCESSES: &[&str] = &["unity", "unrealeditor", "ue4editor", "ue5editor"];
 
 /// 桌面壳窗口类：点击桌面/任务栏、打开托盘溢出/开始菜单/任务视图等系统表面时
@@ -155,6 +138,59 @@ const DESKTOP_WINDOW_CLASSES: &[&str] = &[
     "foregroundstaging",
 ];
 
+/// 用户确认的游戏白名单，按完整映像路径/无路径 exe 名匹配。
+#[derive(Debug, Clone, Default)]
+pub struct GamePolicy {
+    paths: HashSet<String>,
+    names: HashSet<String>,
+}
+
+impl GamePolicy {
+    /// 从设置里的用户/已启用条目构造匹配策略；编辑器进程永远排除。
+    pub fn from_entries(entries: &[GameWhitelistEntry]) -> Self {
+        let mut policy = Self::default();
+        for entry in entries {
+            let stem = normalize_exe_stem(&entry.exe);
+            if stem.is_empty() || is_game_editor_process(&stem) {
+                continue;
+            }
+            let path = normalize_game_path(&entry.path);
+            if !path.is_empty() {
+                policy.paths.insert(path);
+            } else {
+                policy.names.insert(stem);
+            }
+        }
+        policy
+    }
+
+    /// 进程是否允许按游戏处理：内置名单，或完整路径/无路径 exe 命中用户白名单。
+    pub fn allows(&self, process_name: &str, image_path: &str) -> bool {
+        let stem = normalize_exe_stem(process_name);
+        if stem.is_empty() || is_game_editor_process(&stem) {
+            return false;
+        }
+        if is_builtin_game_name(&stem) {
+            return true;
+        }
+        if !image_path.trim().is_empty()
+            && self.paths.contains(&normalize_game_path(image_path))
+        {
+            return true;
+        }
+        self.names.contains(&stem)
+    }
+}
+
+/// 最近一次非本程序前台应用的信息，用于设置页“加入最近应用”与疑似游戏提示。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForegroundApp {
+    pub pid: u32,
+    pub exe: String,
+    pub path: String,
+    pub name: String,
+}
+
 /// 同一前台窗口的身份及游戏判定。
 pub struct ForegroundSnapshot {
     pub pid: Option<u32>,
@@ -163,10 +199,30 @@ pub struct ForegroundSnapshot {
     pub desktop_active: bool,
     /// 白名单游戏窗口：允许采集层继续按实际渲染活动确认窗口化游戏。
     pub api_candidate: bool,
+    /// 未知但具备强游戏特征的窗口，仅用于提示，绝不触发贴靠。
+    pub candidate: bool,
+    pub process_name: Option<String>,
+    pub image_path: Option<String>,
+    pub window_class: Option<String>,
     hwnd: HWND,
 }
 
 impl ForegroundSnapshot {
+    /// 把当前前台窗口整理成可显示/可加入白名单的应用信息。
+    pub fn app(&self) -> Option<ForegroundApp> {
+        let pid = self.pid?;
+        let exe = self.process_name.clone()?;
+        let path = self.image_path.clone()?;
+        let name = normalize_exe_stem(&exe);
+        let display = if name.is_empty() { exe.clone() } else { name };
+        Some(ForegroundApp {
+            pid,
+            exe,
+            path,
+            name: display,
+        })
+    }
+
     /// 发布前检查采样目标是否仍是前台**进程**。
     ///
     /// 只比对进程（PID），不比对窗口句柄：全屏独占游戏在切换前台的瞬间，前台
@@ -245,48 +301,46 @@ fn is_game_editor_process(name: &str) -> bool {
     })
 }
 
-/// 进程名是否在游戏白名单中（大小写无关，可带 `.exe` 或 `-` 变体后缀）。
-fn is_known_game_name(name: &str) -> bool {
-    let lower = name.trim().to_lowercase();
-    let stem = lower.trim_end_matches(".exe");
-    if is_game_editor_process(stem) {
+/// 设置页添加白名单前的显式拒绝规则：游戏引擎编辑器永远不是游戏。
+pub fn is_excluded_game_exe(name: &str) -> bool {
+    let stem = normalize_exe_stem(name);
+    stem.is_empty() || is_game_editor_process(&stem)
+}
+
+/// 进程名是否在内置游戏名单中（大小写无关，可带 `.exe` 或 `-` 变体后缀）。
+fn is_builtin_game_name(name: &str) -> bool {
+    let stem = normalize_exe_stem(name);
+    if is_game_editor_process(&stem) {
         return false;
     }
-    if GAME_PROCESSES.iter().any(|known| {
+    GAME_PROCESSES.iter().any(|known| {
         stem == *known
             || stem
                 .strip_prefix(known)
                 .is_some_and(|rest| rest.starts_with('-'))
-    }) {
-        return true;
-    }
-    // Unreal 打包 shipping 构建的标准可执行文件名后缀。
-    stem.ends_with("-win64-shipping") || stem.ends_with("-win64-shipping-")
+    })
 }
 
-fn is_game_window_class(class_name: &str) -> bool {
+fn is_candidate_window_class(class_name: &str) -> bool {
     let lower = class_name.to_ascii_lowercase();
-    GAME_WINDOW_CLASSES.iter().any(|known| lower == *known)
+    CANDIDATE_WINDOW_CLASSES.iter().any(|known| lower == *known)
 }
 
-fn is_game_library_path(path: &str) -> bool {
-    let normalized = path.replace('/', "\\").to_lowercase();
-    GAME_LIBRARY_MARKERS
-        .iter()
-        .any(|marker| normalized.contains(marker))
+fn is_unreal_shipping_name(process_name: &str) -> bool {
+    normalize_exe_stem(process_name).ends_with("-win64-shipping")
 }
 
-/// 白名单总闸：只有已登记进程、游戏引擎窗口类或游戏库目录里的进程才算游戏。
-/// 所有未命中项一律为普通应用，绝不进入渲染探针。
-fn is_whitelisted_game(process_name: &str, window_class: &str, image_path: &str) -> bool {
-    let lower = process_name.trim().to_lowercase();
-    let stem = lower.trim_end_matches(".exe");
-    if is_game_editor_process(stem) {
+/// 未知程序是否具备“疑似游戏”的特征：只提示，不贴靠。
+fn is_unknown_game_candidate(
+    process_name: &str,
+    window_class: &str,
+    width: i32,
+    height: i32,
+) -> bool {
+    if width < 320 || height < 200 || is_excluded_game_exe(process_name) {
         return false;
     }
-    is_known_game_name(stem)
-        || is_game_window_class(window_class)
-        || is_game_library_path(image_path)
+    is_candidate_window_class(window_class) || is_unreal_shipping_name(process_name)
 }
 
 fn is_desktop_window_class(class_name: &str) -> bool {
@@ -311,8 +365,8 @@ unsafe fn window_class_name(hwnd: HWND) -> Option<String> {
     (len > 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
 }
 
-/// 只读取一次前台 HWND；基于同一个 PID、可见性与窗口矩形判断覆盖率。
-pub fn foreground_snapshot() -> ForegroundSnapshot {
+/// 读取一次前台窗口：同一 HWND/PID/窗口类完成桌面、白名单与候选判定。
+pub fn foreground_snapshot_with_policy(policy: &GamePolicy) -> ForegroundSnapshot {
     unsafe {
         let hwnd = GetForegroundWindow();
         let mut snapshot = ForegroundSnapshot {
@@ -320,6 +374,10 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             is_game_active: false,
             desktop_active: false,
             api_candidate: false,
+            candidate: false,
+            process_name: None,
+            image_path: None,
+            window_class: None,
             hwnd,
         };
         if hwnd.is_null() || IsWindowVisible(hwnd) == 0 {
@@ -332,19 +390,62 @@ pub fn foreground_snapshot() -> ForegroundSnapshot {
             return snapshot;
         }
         snapshot.pid = Some(pid);
-        snapshot.desktop_active = window_class_name(hwnd)
-            .is_some_and(|class| is_desktop_window_class(&class));
-        let (is_game_active, api_candidate) = classify_window(hwnd, pid);
-        snapshot.is_game_active = is_game_active;
-        snapshot.api_candidate = api_candidate;
+        let class = window_class_name(hwnd);
+        snapshot.window_class = class.clone();
+        snapshot.desktop_active = class
+            .as_deref()
+            .is_some_and(is_desktop_window_class);
+        if snapshot.desktop_active {
+            return snapshot;
+        }
+        let Some(path) = process_image_path(pid) else {
+            return snapshot;
+        };
+        let Some(name) = image_file_name(&path) else {
+            return snapshot;
+        };
+        snapshot.process_name = Some(name.clone());
+        snapshot.image_path = Some(path.clone());
+        let mut rect = windows_sys::Win32::Foundation::RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if GetWindowRect(hwnd, &mut rect) == 0 {
+            return snapshot;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        // 用 GetSystemMetrics（逻辑桌面坐标）作分母，与 GetWindowRect 同一坐标系。
+        let screen_width = GetSystemMetrics(SM_CXSCREEN);
+        let screen_height = GetSystemMetrics(SM_CYSCREEN);
+        if policy.allows(&name, &path) {
+            let (is_game_active, api_candidate) =
+                classify_window_size(width, height, screen_width, screen_height);
+            snapshot.is_game_active = is_game_active;
+            snapshot.api_candidate = api_candidate;
+        } else if is_unknown_game_candidate(
+            &name,
+            class.as_deref().unwrap_or(""),
+            width,
+            height,
+        ) {
+            snapshot.candidate = true;
+        }
         snapshot
     }
 }
 
+/// 内置白名单版本的兼容入口（诊断与测试）。
+pub fn foreground_snapshot() -> ForegroundSnapshot {
+    foreground_snapshot_with_policy(&GamePolicy::default())
+}
+
 /// 按窗口自身属性判断是否算游戏，不再要求“读完仍是前台”。
 ///
-/// 覆盖率以该窗口覆盖的屏幕为分母：全屏游戏直接激活；窗口化白名单游戏交给
-/// 渲染探针确认真实渲染活动；未知程序、游戏编辑器和读不到路径的进程一律不算。
+/// 覆盖率以该窗口覆盖的屏幕为分母：全屏白名单游戏直接激活；窗口化白名单游戏
+/// 交给渲染探针确认真实渲染活动；未知程序、游戏编辑器和读不到路径的进程一律不算。
 fn covers_screen(width: i32, height: i32, screen_width: i32, screen_height: i32) -> bool {
     if width <= 0 || height <= 0 || screen_width <= 0 || screen_height <= 0 {
         return false;
@@ -365,41 +466,6 @@ fn classify_window_size(
     (false, width >= 320 && height >= 200)
 }
 
-fn classify_window(hwnd: HWND, pid: u32) -> (bool, bool) {
-    unsafe {
-        let Some(class) = window_class_name(hwnd) else {
-            return (false, false);
-        };
-        let Some(path) = process_image_path(pid) else {
-            return (false, false);
-        };
-        let Some(name) = image_file_name(&path) else {
-            return (false, false);
-        };
-        if !is_whitelisted_game(&name, &class, &path) {
-            return (false, false);
-        }
-        let mut rect = windows_sys::Win32::Foundation::RECT {
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-        };
-        if GetWindowRect(hwnd, &mut rect) == 0 {
-            return (false, false);
-        }
-        let width = rect.right - rect.left;
-        let height = rect.bottom - rect.top;
-        // 用 GetSystemMetrics（逻辑桌面坐标）作分母，与 GetWindowRect 同一坐标系。
-        classify_window_size(
-            width,
-            height,
-            GetSystemMetrics(SM_CXSCREEN),
-            GetSystemMetrics(SM_CYSCREEN),
-        )
-    }
-}
-
 /// 采集之间的过渡帧：读到的窗口已不是前台，但它恰是最近确认的游戏窗口。
 ///
 /// 用在上层决定“这一轮是否沿用上一次的游戏结论”：同一个 HWND 才沿用。
@@ -412,9 +478,22 @@ pub fn still_foreground(last: &ForegroundSnapshot) -> bool {
 mod tests {
     use super::*;
 
-    /// 进程白名单大小写、扩展名、变体后缀和编辑器排除。
+    fn policy_with(entries: &[(&str, &str)]) -> GamePolicy {
+        let entries: Vec<GameWhitelistEntry> = entries
+            .iter()
+            .map(|(exe, path)| GameWhitelistEntry {
+                exe: (*exe).into(),
+                path: (*path).into(),
+                name: String::new(),
+                source: "manual".into(),
+            })
+            .collect();
+        GamePolicy::from_entries(&entries)
+    }
+
+    /// 内置游戏名单大小写、扩展名、变体后缀和编辑器排除。
     #[test]
-    fn whitelist_process_filter() {
+    fn builtin_whitelist_process_filter() {
         for name in [
             "ZenlessZoneZero",
             "ZenlessZoneZero.exe",
@@ -425,12 +504,12 @@ mod tests {
             "GTA6.exe",
             "GTA5_Enhanced",
             "HTGame.exe",
-            "BlackMyth-Win64-Shipping.exe",
             "League of Legends.exe",
         ] {
-            assert!(is_known_game_name(name), "{name} should be whitelisted");
+            assert!(is_builtin_game_name(name), "{name} should be built in");
         }
         for name in [
+            "BlackMyth-Win64-Shipping.exe",
             "misterdownloadmanager",
             "Mister Download Manager.exe",
             "chrome",
@@ -443,110 +522,84 @@ mod tests {
             "UnrealEditor.exe",
             "UE5Editor.exe",
         ] {
-            assert!(!is_known_game_name(name), "{name} must not be a game");
+            assert!(!is_builtin_game_name(name), "{name} must not be built in");
         }
     }
 
-    /// 只接受游戏引擎/游戏运行时窗口类，普通软件窗口类永远不命中。
+    /// 窗口类不再直接放行未知程序；只有 exe 白名单与用户路径命中才算游戏。
     #[test]
-    fn whitelist_window_class_filter() {
-        for class in [
-            "UnityWndClass",
-            "UnrealWindow",
-            "Valve001",
-            "grcWindow",
-            "GameWindow",
-            "SDL_app",
-            "GLFW30",
-        ] {
-            assert!(is_game_window_class(class), "{class} should be a game engine class");
-        }
-        for class in [
-            "Window Class",
-            "Chrome_WidgetWin_1",
-            "ArkeWindow",
-            "CabinetWClass",
-            "ApplicationFrameWindow",
-            "Windows.UI.Core.CoreWindow",
-            "HwndWrapper[Doubao.exe;;1234]",
-            "Qt5QWindowIcon",
-            "Zed::Window",
-        ] {
-            assert!(!is_game_window_class(class), "{class} must not be a game class");
-        }
-    }
-
-    /// 游戏库目录只匹配明确的游戏安装路径，不把启动器/普通软件目录算进来。
-    #[test]
-    fn whitelist_game_library_paths() {
-        for path in [
-            r"C:\Program Files (x86)\Steam\steamapps\common\Some Game\game.exe",
-            r"D:\SteamLibrary\steamapps\common\Some Game\bin\game.exe",
-            r"D:\XboxGames\Some Game\Content\game.exe",
-            r"D:\WeGameApps\Some Game\game.exe",
-            r"C:\Program Files\miHoYo Launcher\games\Genshin Impact Game\YuanShen.exe",
-            r"D:\Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe",
-        ] {
-            assert!(is_game_library_path(path), "{path} should match a game library");
-        }
-        for path in [
-            r"C:\Users\Me\AppData\Local\Programs\Mister Download Manager\misterdownloadmanager.exe",
-            r"C:\Users\Me\AppData\Local\Programs\Arke\arke.exe",
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            r"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe",
-        ] {
-            assert!(!is_game_library_path(path), "{path} must not be a game library path");
-        }
-    }
-
-    /// 白名单总闸：未知 D3D 软件绝不进入游戏贴靠，已登记游戏/引擎/库目录仍可识别。
-    #[test]
-    fn whitelist_blocks_unknown_apps_but_keeps_games() {
-        assert!(!is_whitelisted_game(
-            "misterdownloadmanager.exe",
-            "Window Class",
-            r"C:\Users\16781\AppData\Local\Programs\Mister Download Manager\misterdownloadmanager.exe"
-        ));
-        assert!(!is_whitelisted_game(
-            "arke.exe",
-            "ArkeWindow",
-            r"C:\Users\16781\AppData\Local\Programs\Arke\arke.exe"
-        ));
-        assert!(!is_whitelisted_game(
-            "chrome.exe",
-            "Chrome_WidgetWin_1",
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-        ));
-        assert!(!is_whitelisted_game(
-            "Game.exe",
-            "Window Class",
-            r"D:\MyApp\Game.exe"
-        ));
-        assert!(!is_whitelisted_game(
-            "Unity.exe",
-            "UnityWndClass",
-            r"C:\Program Files\Unity\Editor\Unity.exe"
-        ));
-        assert!(is_whitelisted_game(
-            "YuanShen.exe",
-            "UnityWndClass",
-            r"C:\Program Files\miHoYo Launcher\games\Genshin Impact Game\YuanShen.exe"
-        ));
-        assert!(is_whitelisted_game(
+    fn policy_requires_builtin_or_confirmed_exe() {
+        let default = GamePolicy::default();
+        assert!(!default.allows(
             "SomeGame.exe",
-            "Window Class",
             r"D:\SteamLibrary\steamapps\common\Some Game\SomeGame.exe"
         ));
-        assert!(is_whitelisted_game(
+        assert!(!default.allows(
+            "misterdownloadmanager.exe",
+            r"C:\Apps\Mister Download Manager\misterdownloadmanager.exe"
+        ));
+        assert!(default.allows(
+            "YuanShen.exe",
+            r"C:\Program Files\miHoYo Launcher\games\Genshin Impact Game\YuanShen.exe"
+        ));
+
+        let policy = policy_with(&[(
             "SomeGame.exe",
-            "UnrealWindow",
-            r"D:\SomeGame\SomeGame.exe"
+            r"D:\MyApp\SomeGame.exe",
+        )]);
+        assert!(policy.allows("SomeGame.exe", r"d:/myapp/somegame.exe"));
+        assert!(!policy.allows("SomeGame.exe", r"D:\Other\SomeGame.exe"));
+        assert!(default.allows("longshot.exe", r"D:\Longshot\longshot.exe"));
+    }
+
+    /// 无路径旧配置按 exe 名兜底，编辑器永远不可加入。
+    #[test]
+    fn policy_name_fallback_and_editor_exclusion() {
+        let policy = policy_with(&[
+            ("CustomGame.exe", ""),
+            ("Unity.exe", r"C:\Program Files\Unity\Editor\Unity.exe"),
+            ("UnrealEditor.exe", r"C:\Program Files\Epic Games\UE_5\UnrealEditor.exe"),
+        ]);
+        assert!(policy.allows("CustomGame.exe", r"E:\Portable\CustomGame.exe"));
+        assert!(!policy.allows("Unity.exe", r"C:\Program Files\Unity\Editor\Unity.exe"));
+        assert!(!policy.allows(
+            "UnrealEditor.exe",
+            r"C:\Program Files\Epic Games\UE_5\UnrealEditor.exe"
         ));
-        assert!(is_whitelisted_game(
-            "longshot.exe",
-            "Window Class",
-            r"D:\Longshot\longshot.exe"
-        ));
+        assert!(is_excluded_game_exe("Unity.exe"));
+        assert!(is_excluded_game_exe("UE5Editor"));
+        assert!(!is_excluded_game_exe("YuanShen.exe"));
+    }
+
+    /// 引擎窗口类与 shipping 后缀只产生“疑似”提示，未知普通软件不会触发。
+    #[test]
+    fn unknown_candidates_are_signal_only() {
+        for (name, class) in [
+            ("UnknownGame.exe", "UnityWndClass"),
+            ("SomeEditorBuild-Win64-Shipping.exe", "Window Class"),
+            ("widget.exe", "SDL_app"),
+            ("game.exe", "UnrealWindow"),
+            ("game.exe", "GLFW30"),
+        ] {
+            assert!(
+                is_unknown_game_candidate(name, class, 1280, 720),
+                "{name}/{class} should be a candidate"
+            );
+        }
+        for (name, class) in [
+            ("misterdownloadmanager.exe", "Window Class"),
+            ("chrome.exe", "Chrome_WidgetWin_1"),
+            ("Unity.exe", "UnityWndClass"),
+            ("UnrealEditor.exe", "UnrealWindow"),
+            ("game.exe", "Window Class"),
+        ] {
+            assert!(
+                !is_unknown_game_candidate(name, class, 1280, 720),
+                "{name}/{class} must not be a candidate"
+            );
+        }
+        assert!(!is_unknown_game_candidate("UnknownGame.exe", "UnityWndClass", 319, 200));
+        assert!(!is_unknown_game_candidate("UnknownGame.exe", "UnityWndClass", 0, 0));
     }
 
     /// 桌面壳窗口类与普通应用区分。

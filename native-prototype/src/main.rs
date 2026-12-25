@@ -4,6 +4,7 @@ mod app;
 mod collector;
 mod editor;
 mod etw_reap;
+mod game_library;
 mod hardware;
 mod launch_paths;
 mod native_ui;

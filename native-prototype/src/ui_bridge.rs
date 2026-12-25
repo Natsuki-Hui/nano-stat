@@ -1,12 +1,15 @@
 //! Native UI bindings preserve the read-only React view's labels, units and settings semantics.
+use crate::hardware::game::ForegroundApp;
 use crate::hardware::types::{
-    DiskInfo, HardwareOverview, MonitorSettings, NetworkInterface, NetworkStats, RealtimeStats,
+    normalize_exe_stem, normalize_game_path, DiskInfo, GameWhitelistEntry, HardwareOverview,
+    MonitorSettings, NetworkInterface, NetworkStats, RealtimeStats,
 };
 use crate::{
-    AppData, DiskView, MainWindow, MonitorData, NetworkView, PreviewBlock, PreviewRow,
-    PreviewSegment, SensorView,
+    AppData, DiskView, GameEntryView, MainWindow, MonitorData, NetworkView, PreviewBlock,
+    PreviewRow, PreviewSegment, SensorView,
 };
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, VecModel};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 /// 把 `Vec` 包成 Slint 可直接使用的模型。
@@ -586,6 +589,7 @@ pub fn sync_settings(ui: &MainWindow, s: &MonitorSettings, latest: Option<&Realt
     let m = ui.global::<MonitorData>();
     m.set_enabled(s.enabled);
     m.set_scope(crate::settings::scope_index(s.osd_scope));
+    m.set_auto_discover(s.auto_discover_games);
     m.set_position(crate::settings::position_index(&s.position));
     m.set_font_size(s.font_size as i32);
     m.set_gap(s.item_gap as i32);
@@ -625,6 +629,236 @@ pub fn sync_settings(ui: &MainWindow, s: &MonitorSettings, latest: Option<&Realt
     );
     sync_preview(ui, s, latest);
 }
+/// 构造白名单条目的稳定键：优先归一化完整路径，缺路径时退回 exe 名。
+pub fn entry_key(entry: &GameWhitelistEntry) -> String {
+    let path = normalize_game_path(&entry.path);
+    if path.is_empty() {
+        format!("exe:{}", normalize_exe_stem(&entry.exe))
+    } else {
+        format!("path:{path}")
+    }
+}
+
+/// 把前台应用转成白名单条目（默认手动来源）。
+pub fn app_entry(app: &ForegroundApp, source: &str) -> GameWhitelistEntry {
+    GameWhitelistEntry {
+        exe: app.exe.trim().to_lowercase(),
+        path: app.path.trim().to_string(),
+        name: app.name.trim().to_string(),
+        source: source.to_string(),
+    }
+}
+
+fn source_label(source: &str) -> &'static str {
+    match source.trim().to_ascii_lowercase().as_str() {
+        "manual" | "" => "手动添加",
+        "steam" => "Steam",
+        "epic" => "Epic",
+        "gog" => "GOG",
+        "xbox" => "Xbox",
+        "wegame" => "WeGame",
+        "hoyoplay" => "HoYoPlay",
+        "mihoyo" => "米哈游",
+        _ => "游戏库",
+    }
+}
+
+fn game_view(entry: &GameWhitelistEntry) -> GameEntryView {
+    let exe = entry.exe.trim().to_lowercase();
+    let fallback = normalize_exe_stem(&exe);
+    GameEntryView {
+        key: entry_key(entry).into(),
+        name: if entry.name.trim().is_empty() {
+            fallback
+        } else {
+            entry.name.trim().to_string()
+        }
+        .into(),
+        exe: exe.into(),
+        detail: entry.path.trim().to_string().into(),
+        source: source_label(&entry.source).into(),
+    }
+}
+
+fn app_key(app: &ForegroundApp) -> String {
+    let path = normalize_game_path(&app.path);
+    if path.is_empty() {
+        format!("exe:{}", normalize_exe_stem(&app.exe))
+    } else {
+        format!("path:{path}")
+    }
+}
+
+/// 把用户白名单、已发现候选、疑似游戏提示与最近前台应用同步到监控页。
+///
+/// 仅 `auto_discover_games` 打开时显示尚未启用的发现候选；已启用/已忽略的条目
+/// 不会重复出现在候选区。候选只用于界面提示，不改变 OSD 是否贴靠。
+pub fn sync_game_whitelist(
+    ui: &MainWindow,
+    s: &MonitorSettings,
+    discovered: &[GameWhitelistEntry],
+    candidate: Option<&ForegroundApp>,
+    recent: Option<&ForegroundApp>,
+) {
+    let m = ui.global::<MonitorData>();
+    m.set_auto_discover(s.auto_discover_games);
+    let active_keys: HashSet<String> = s.game_whitelist.iter().map(entry_key).collect();
+    m.set_active_games(list(
+        s.game_whitelist.iter().map(game_view).collect(),
+    ));
+    let excluded: HashSet<String> = s
+        .excluded_game_paths
+        .iter()
+        .map(|path| normalize_game_path(path))
+        .collect();
+    let discovered_views = if s.auto_discover_games {
+        discovered
+            .iter()
+            .filter(|entry| {
+                let key = entry_key(entry);
+                let path = normalize_game_path(&entry.path);
+                !active_keys.contains(&key) && (path.is_empty() || !excluded.contains(&path))
+            })
+            .take(24)
+            .map(game_view)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    m.set_discovered_games(list(discovered_views));
+
+    match candidate {
+        Some(app) if !app.path.trim().is_empty() || !app.exe.trim().is_empty() => {
+            let key = app_key(app);
+            if active_keys.contains(&key) {
+                m.set_candidate_name("".into());
+                m.set_candidate_exe("".into());
+                m.set_candidate_key("".into());
+            } else {
+                m.set_candidate_name(app.name.clone().into());
+                m.set_candidate_exe(app.exe.clone().into());
+                m.set_candidate_key(key.into());
+            }
+        }
+        _ => {
+            m.set_candidate_name("".into());
+            m.set_candidate_exe("".into());
+            m.set_candidate_key("".into());
+        }
+    }
+
+    match recent {
+        Some(app) if !app.path.trim().is_empty() || !app.exe.trim().is_empty() => {
+            let key = app_key(app);
+            let in_list = active_keys.contains(&key);
+            m.set_recent_name(
+                if in_list {
+                    format!("{}（已在白名单）", app.name)
+                } else {
+                    app.name.clone()
+                }
+                .into(),
+            );
+            m.set_recent_exe(app.exe.clone().into());
+            m.set_recent_detail(app.path.clone().into());
+            m.set_recent_key(if in_list { String::new() } else { key }.into());
+        }
+        _ => {
+            m.set_recent_name("".into());
+            m.set_recent_exe("".into());
+            m.set_recent_detail("".into());
+            m.set_recent_key("".into());
+        }
+    }
+}
+
+/// 将某条白名单/候选记录加入启用名单（重复条目原位替换，并解除忽略状态）。
+pub fn add_game(
+    s: &MonitorSettings,
+    mut entry: GameWhitelistEntry,
+) -> Result<MonitorSettings, String> {
+    entry.exe = entry.exe.trim().to_lowercase();
+    entry.path = entry.path.trim().to_string();
+    entry.name = entry.name.trim().to_string();
+    entry.source = entry.source.trim().to_lowercase();
+    if entry.exe.is_empty() && !entry.path.is_empty() {
+        entry.exe = std::path::Path::new(&entry.path)
+            .file_name()
+            .map(|name| name.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+    }
+    if entry.exe.is_empty() && entry.path.is_empty() {
+        return Err("没有可加入白名单的程序".into());
+    }
+    if crate::hardware::game::is_excluded_game_exe(&entry.exe) {
+        return Err("游戏引擎编辑器不能加入白名单".into());
+    }
+    if entry.name.is_empty() {
+        entry.name = normalize_exe_stem(&entry.exe);
+    }
+    if entry.source.is_empty() {
+        entry.source = "manual".into();
+    }
+    let key = entry_key(&entry);
+    let path = normalize_game_path(&entry.path);
+    let mut next = s.clone();
+    next.game_whitelist.retain(|existing| entry_key(existing) != key);
+    if !path.is_empty() {
+        next.excluded_game_paths
+            .retain(|excluded| normalize_game_path(excluded) != path);
+    }
+    next.game_whitelist.push(entry);
+    Ok(next)
+}
+
+/// 从启用名单移除一条记录，并把其路径记为忽略以免自动发现立刻重新推荐。
+pub fn remove_game(s: &MonitorSettings, key: &str) -> Result<MonitorSettings, String> {
+    let key = key.trim();
+    let mut next = s.clone();
+    let Some(index) = next
+        .game_whitelist
+        .iter()
+        .position(|entry| entry_key(entry) == key)
+    else {
+        return Err("白名单中找不到该程序".into());
+    };
+    let removed = next.game_whitelist.remove(index);
+    let path = normalize_game_path(&removed.path);
+    let fallback = key.strip_prefix("path:").map(normalize_game_path);
+    let ignored = if !path.is_empty() { path } else { fallback.unwrap_or_default() };
+    if !ignored.is_empty()
+        && !next
+            .excluded_game_paths
+            .iter()
+            .any(|existing| normalize_game_path(existing) == ignored)
+    {
+        next.excluded_game_paths.push(ignored);
+    }
+    Ok(next)
+}
+
+/// 忽略一次疑似游戏/发现候选：移出启用名单并记住路径，之后不再重复推荐。
+pub fn ignore_game(s: &MonitorSettings, entry: &GameWhitelistEntry) -> Result<MonitorSettings, String> {
+    let key = entry_key(entry);
+    let path = normalize_game_path(&entry.path);
+    let mut next = s.clone();
+    next.game_whitelist.retain(|existing| entry_key(existing) != key);
+    let ignored = if !path.is_empty() {
+        path
+    } else {
+        key.strip_prefix("path:").map(normalize_game_path).unwrap_or_default()
+    };
+    if !ignored.is_empty()
+        && !next
+            .excluded_game_paths
+            .iter()
+            .any(|existing| normalize_game_path(existing) == ignored)
+    {
+        next.excluded_game_paths.push(ignored);
+    }
+    Ok(next)
+}
+
 /// 刷新“游戏内监控”页的布局预览。
 ///
 /// 参数：`ui` 为主窗口，`s` 为当前设置，`latest` 为最新样本（缺失时用示例数据）。
@@ -740,6 +974,7 @@ pub fn mutate(s: &MonitorSettings, field: &str, value: i32) -> Result<MonitorSet
     let mut next = s.clone();
     match field {
         "enabled" => next.enabled = value != 0,
+        "auto_discover_games" => next.auto_discover_games = value != 0,
         "osd_scope" => {
             if (0..=2).contains(&value) {
                 next.osd_scope = crate::settings::scope_from_index(value);
@@ -1095,6 +1330,67 @@ mod tests {
         let p = preview_stats(None);
         assert_eq!(p.display_status, "preview");
         assert_eq!(p.raw_frame_source.as_deref(), Some("preview"));
+    }
+
+    /// 白名单增删/忽略/去重都走稳定路径键，重复启用只保留一条。
+    #[test]
+    fn game_whitelist_mutations_are_path_keyed_and_deduped() {
+        let base = MonitorSettings::default();
+        let entry = GameWhitelistEntry {
+            exe: "SomeGame.EXE".into(),
+            path: r"D:\Games\SomeGame\SomeGame.exe".into(),
+            name: "Some Game".into(),
+            source: "steam".into(),
+        };
+        let key = entry_key(&entry);
+        assert_eq!(key, r"path:d:\games\somegame\somegame.exe");
+
+        let added = add_game(&base, entry.clone()).unwrap();
+        assert_eq!(added.game_whitelist.len(), 1);
+        assert_eq!(added.game_whitelist[0].source, "steam");
+        let added_again = add_game(&added, entry.clone()).unwrap();
+        assert_eq!(added_again.game_whitelist.len(), 1);
+
+        let removed = remove_game(&added_again, &key).unwrap();
+        assert!(removed.game_whitelist.is_empty());
+        assert!(removed
+            .excluded_game_paths
+            .iter()
+            .any(|path| normalize_game_path(path) == r"d:\games\somegame\somegame.exe"));
+        // 重新加入时解除同路径的忽略状态。
+        let readded = add_game(&removed, entry.clone()).unwrap();
+        assert_eq!(readded.game_whitelist.len(), 1);
+        assert!(readded.excluded_game_paths.is_empty());
+
+        let ignored = ignore_game(&readded, &entry).unwrap();
+        assert!(ignored.game_whitelist.is_empty());
+        assert_eq!(ignored.excluded_game_paths.len(), 1);
+    }
+
+    /// 游戏引擎编辑器永远不能通过界面加入白名单，缺 exe/路径时给出错误。
+    #[test]
+    fn game_whitelist_rejects_editors_and_empty_entries() {
+        let base = MonitorSettings::default();
+        let editor = GameWhitelistEntry {
+            exe: "Unity.exe".into(),
+            path: r"C:\Program Files\Unity\Editor\Unity.exe".into(),
+            name: "Unity".into(),
+            source: "manual".into(),
+        };
+        assert!(add_game(&base, editor).unwrap_err().contains("编辑器"));
+        let empty = GameWhitelistEntry::default();
+        assert!(add_game(&base, empty).is_err());
+        assert!(remove_game(&base, "path:c:\\missing.exe").is_err());
+    }
+
+    /// 自动发现只修改布尔开关，且默认开启。
+    #[test]
+    fn mutate_auto_discover_games_switch() {
+        let base = MonitorSettings::default();
+        let off = mutate(&base, "auto_discover_games", 0).unwrap();
+        assert!(!off.auto_discover_games);
+        let on = mutate(&off, "auto_discover_games", 1).unwrap();
+        assert!(on.auto_discover_games);
     }
 }
 

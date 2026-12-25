@@ -260,6 +260,41 @@ pub struct MonitorSettings {
     /// OSD 显示范围：仅游戏 / 游戏与桌面 / 全部窗口（默认全部窗口）
     #[serde(default)]
     pub osd_scope: OsdScope,
+    /// 用户确认启用的游戏 exe 白名单；只有这些 exe 与内置名单会触发游戏贴靠。
+    #[serde(default)]
+    pub game_whitelist: Vec<GameWhitelistEntry>,
+    /// 用户忽略/移除的已发现或疑似游戏路径（统一小写），避免反复推荐。
+    #[serde(default)]
+    pub excluded_game_paths: Vec<String>,
+    /// 是否扫描本机游戏库并显示“未启用”的候选条目；候选默认绝不触发贴靠。
+    #[serde(default = "default_true")]
+    pub auto_discover_games: bool,
+}
+
+/// 一条游戏 exe 白名单/候选记录。
+///
+/// `path` 是判定用的完整映像路径（统一大小写无关比较）；`exe` 仅用于界面显示与
+/// 无路径旧配置兜底。`source` 标明来源：manual / steam / epic / gog / xbox / wegame / hoyoplay。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GameWhitelistEntry {
+    #[serde(default)]
+    pub exe: String,
+    #[serde(default)]
+    pub path: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub source: String,
+}
+
+/// 将 Windows 映像路径归一为大小写无关、反斜杠分隔的比较键。
+pub fn normalize_game_path(path: &str) -> String {
+    path.trim().replace('/', "\\").to_lowercase()
+}
+
+/// 将 exe 文件名归一为不带 `.exe` 的小写进程名。
+pub fn normalize_exe_stem(exe: &str) -> String {
+    exe.trim().to_lowercase().trim_end_matches(".exe").to_string()
 }
 
 /// OSD 在哪些前台场景显示。
@@ -441,6 +476,9 @@ impl Default for MonitorSettings {
             item_rows: std::collections::BTreeMap::new(),
             style_version: STYLE_VERSION,
             osd_scope: OsdScope::default(),
+            game_whitelist: Vec::new(),
+            excluded_game_paths: Vec::new(),
+            auto_discover_games: true,
         }
     }
 }
@@ -526,5 +564,28 @@ mod tests {
         let legacy = r#"{"enabled":true,"position":"TopCenter","refresh_interval":1000,"opacity":70,"font_size":13,"item_gap":5,"display_items":{"cpu":true,"cpu_temp":true,"cpu_power":true,"gpu":true,"gpu_temp":true,"memory":true,"memory_cap":true,"network":false,"fps":true,"fps_1pct":false,"fps_01pct":false,"igpu_power":false,"current_time":false,"run_time":false,"fps_raw":true,"api":true,"fg_type":true,"vram":false,"vram_cap":true,"disk":false,"cpu_freq":true,"gpu_freq":true,"gpu_power":true}}"#;
         let old: MonitorSettings = serde_json::from_str(legacy).unwrap();
         assert_eq!(old.osd_scope, OsdScope::Always);
+        assert!(old.game_whitelist.is_empty());
+        assert!(old.excluded_game_paths.is_empty());
+        assert!(old.auto_discover_games);
+    }
+
+    /// 白名单与忽略路径可往返序列化，路径键归一大小写和斜杠。
+    #[test]
+    fn game_whitelist_round_trip_and_normalization() {
+        let mut settings = MonitorSettings::default();
+        settings.game_whitelist.push(GameWhitelistEntry {
+            exe: "SomeGame.exe".into(),
+            path: r"D:\Games\SomeGame\SomeGame.exe".into(),
+            name: "Some Game".into(),
+            source: "manual".into(),
+        });
+        settings.excluded_game_paths.push(normalize_game_path("D:/Other/Other.exe"));
+        let restored: MonitorSettings =
+            serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(restored.game_whitelist, settings.game_whitelist);
+        assert_eq!(restored.excluded_game_paths, [r"d:\other\other.exe"]);
+        assert!(restored.auto_discover_games);
+        assert_eq!(normalize_game_path("C:/Game/APP.EXE"), r"c:\game\app.exe");
+        assert_eq!(normalize_exe_stem("Game.EXE"), "game");
     }
 }

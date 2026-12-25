@@ -4,7 +4,8 @@
 //! 注入（生产环境由 `app` 提供 Slint 适配器），因此 OSD 策略、采样、
 //! 清理顺序与 `publish_settings` 锁序都能独立测试与演进。
 
-use crate::hardware::types::{HardwareOverview, MonitorSettings, RealtimeStats};
+use crate::hardware::game::{ForegroundApp, GamePolicy};
+use crate::hardware::types::{normalize_game_path, HardwareOverview, MonitorSettings, RealtimeStats};
 use crate::osd_model::OsdFrame;
 use crate::osd_policy::{config_for, osd_frame_for};
 use crate::{collector, hardware, osd, presentation, settings, trace::record};
@@ -13,7 +14,7 @@ use std::{
     collections::VecDeque,
     fs::File,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Condvar, Mutex,
     },
     thread::JoinHandle,
@@ -53,6 +54,12 @@ pub(crate) struct SamplerContext {
     pub(crate) sender: osd::OverlaySender,
     pub(crate) trace: Option<File>,
     pub(crate) ui: Arc<dyn SamplerUi>,
+    /// 待确认的疑似游戏（设置页提示用；不会触发 OSD 贴靠）。
+    pub(crate) pending_candidate: Arc<Mutex<Option<ForegroundApp>>>,
+    /// 最近一个非 NanoStat 前台应用（设置页“加入白名单”用）。
+    pub(crate) recent_foreground: Arc<Mutex<Option<ForegroundApp>>>,
+    /// 上述共享状态变化版本号，驱动设置页按需刷新。
+    pub(crate) game_rev: Arc<AtomicU64>,
 }
 
 /// 采集线程收尾：记录失败原因、清空当前样本、通知界面，再执行清理。
@@ -99,6 +106,9 @@ pub(crate) fn spawn(context: SamplerContext) -> Result<JoinHandle<Result<(), Str
         sender,
         mut trace,
         ui,
+        pending_candidate,
+        recent_foreground,
+        game_rev,
     } = context;
     std::thread::Builder::new()
         .name("native-hardware-sampler".into())
@@ -130,7 +140,65 @@ pub(crate) fn spawn(context: SamplerContext) -> Result<JoinHandle<Result<(), Str
                     }
                     // Hardware I/O is outside the gate; acquire the current settings
                     // only after collection and hold them through the actual update.
-                    let stats = hardware::get_realtime_stats();
+                    // 判定游戏前先读取当前白名单快照（不跨硬件 I/O 持锁）。
+                    let (policy, excluded_paths) = settings::publish_settings(
+                        &run_settings,
+                        None,
+                        |settings| {
+                            (
+                                GamePolicy::from_entries(&settings.game_whitelist),
+                                settings.excluded_game_paths.clone(),
+                            )
+                        },
+                    );
+                    let foreground = hardware::game::foreground_snapshot_with_policy(&policy);
+                    let mut game_state_changed = false;
+                    if let Some(app) = foreground.app() {
+                        // 最近前台应用只记录非桌面、非本程序的真实应用窗口。
+                        if !foreground.desktop_active && foreground.pid.is_some() {
+                            let mut recent = recent_foreground
+                                .lock()
+                                .unwrap_or_else(|p| p.into_inner());
+                            if recent.as_ref() != Some(&app) {
+                                *recent = Some(app.clone());
+                                game_state_changed = true;
+                            }
+                        }
+                        // 疑似游戏只做提示；用户点“忽略”后路径进入 excluded，不再重复提示。
+                        if foreground.candidate {
+                            let normalized = normalize_game_path(&app.path);
+                            let ignored = !normalized.is_empty()
+                                && excluded_paths.iter().any(|path| {
+                                    normalize_game_path(path) == normalized
+                                });
+                            if !ignored {
+                                let mut pending = pending_candidate
+                                    .lock()
+                                    .unwrap_or_else(|p| p.into_inner());
+                                if pending.as_ref() != Some(&app) {
+                                    *pending = Some(app.clone());
+                                    game_state_changed = true;
+                                }
+                            }
+                        }
+                    }
+                    // 用户已确认白名单后，自动清掉同一条疑似提示。
+                    {
+                        let mut pending = pending_candidate
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner());
+                        if pending
+                            .as_ref()
+                            .is_some_and(|app| policy.allows(&app.exe, &app.path))
+                        {
+                            *pending = None;
+                            game_state_changed = true;
+                        }
+                    }
+                    if game_state_changed {
+                        game_rev.fetch_add(1, Ordering::Release);
+                    }
+                    let stats = hardware::get_realtime_stats_with_snapshot(&foreground);
                     let (update, interval) = settings::publish_settings(&run_settings, None, |settings| {
                         *samples.lock().unwrap_or_else(|p| p.into_inner()) = Some(stats.clone());
                         // 每个采样周期重新取一次游戏窗口位置：窗口被拖动/缩放时面板能跟上。

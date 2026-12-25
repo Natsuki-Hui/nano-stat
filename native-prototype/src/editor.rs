@@ -4,7 +4,8 @@
 //! `settings`、`presentation`、`osd_policy` 与 `ui_bridge` 协作，
 //! 不直接操作 Win32 窗口、采集线程或托盘。
 
-use crate::hardware::types::{MonitorSettings, RealtimeStats};
+use crate::hardware::game::ForegroundApp;
+use crate::hardware::types::{GameWhitelistEntry, MonitorSettings, RealtimeStats};
 use crate::osd_model::{OverlayConfig, OsdFrame};
 use crate::osd_policy::{config_for, osd_frame_for};
 use crate::{osd, presentation, settings, ui_bridge, MainWindow, MonitorData};
@@ -68,6 +69,9 @@ pub(crate) struct EditorInit {
     pub(crate) sender: osd::OverlaySender,
     pub(crate) wake: Arc<(Mutex<bool>, Condvar)>,
     pub(crate) forced_anchor: Option<u32>,
+    pub(crate) discovered: Arc<Mutex<Vec<GameWhitelistEntry>>>,
+    pub(crate) pending_candidate: Arc<Mutex<Option<ForegroundApp>>>,
+    pub(crate) recent_foreground: Arc<Mutex<Option<ForegroundApp>>>,
 }
 
 pub(crate) struct Editor {
@@ -82,6 +86,9 @@ pub(crate) struct Editor {
     pub(crate) timer: Rc<slint::Timer>,
     /// `--osd-anchor-pid` 指定的诊断窗口；`None` 表示跟随真实游戏进程。
     forced_anchor: Option<u32>,
+    discovered: Arc<Mutex<Vec<GameWhitelistEntry>>>,
+    pending_candidate: Arc<Mutex<Option<ForegroundApp>>>,
+    recent_foreground: Arc<Mutex<Option<ForegroundApp>>>,
 }
 impl Editor {
     pub(crate) fn new(init: EditorInit) -> Self {
@@ -96,6 +103,9 @@ impl Editor {
             wake: init.wake,
             timer: Rc::new(slint::Timer::default()),
             forced_anchor: init.forced_anchor,
+            discovered: init.discovered,
+            pending_candidate: init.pending_candidate,
+            recent_foreground: init.recent_foreground,
         }
     }
     /// 由当前设置与给定样本合成一份 OSD 配置。
@@ -128,6 +138,39 @@ impl Editor {
             .clone();
         let draft = self.draft.borrow().clone();
         ui_bridge::sync_settings(ui, &draft, stats.as_ref());
+        self.sync_games_with(ui, &draft);
+    }
+
+    /// 用给定设置与共享状态刷新游戏白名单卡片。
+    fn sync_games_with(&self, ui: &MainWindow, draft: &MonitorSettings) {
+        let discovered = self
+            .discovered
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let candidate = self
+            .pending_candidate
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let recent = self
+            .recent_foreground
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        ui_bridge::sync_game_whitelist(
+            ui,
+            draft,
+            &discovered,
+            candidate.as_ref(),
+            recent.as_ref(),
+        );
+    }
+
+    /// 只刷新游戏白名单/疑似提示区域（由采样线程状态变化触发）。
+    pub(crate) fn sync_game_state(&self, ui: &MainWindow) {
+        let draft = self.draft.borrow().clone();
+        self.sync_games_with(ui, &draft);
     }
     /// 发布当前生效设置，并按新配置刷新一帧 OSD。
     ///

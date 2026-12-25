@@ -55,12 +55,17 @@ pub fn get_hardware_overview() -> HardwareOverview {
 
 /// 游戏场景输出目标 PID 的 Present 与显示帧统计；FG 类型只取同 PID 的实测标签。
 pub fn get_realtime_stats() -> RealtimeStats {
+    let foreground = game::foreground_snapshot();
+    get_realtime_stats_with_snapshot(&foreground)
+}
+
+/// 使用调用方已读取的前台快照完成一次实时采集，避免同一周期重复读取前台窗口。
+pub fn get_realtime_stats_with_snapshot(foreground: &game::ForegroundSnapshot) -> RealtimeStats {
     let mut sys = SYSTEM.lock().unwrap_or_else(|p| p.into_inner());
     // bridge 在运行期自行重启（崩溃 / 启动顺序）；资源根已由采集器启动时确定。
     // 温度来自 lhm-bridge 子进程（不在 RealtimeStats 里）；采集器负责它在运行期的重启。
     sys.refresh_cpu_usage();
     sys.refresh_memory();
-    let foreground = game::foreground_snapshot();
     let foreground_pid = foreground.pid;
     let mut is_game_active = foreground.is_game_active;
     // 仍为前台应用设置目标，诊断可观察应用渲染；非游戏数据不进入 OSD 契约。
@@ -172,7 +177,7 @@ pub fn get_realtime_stats() -> RealtimeStats {
         run_time_seconds: RUN_STARTED.elapsed().as_secs(),
         timestamp: chrono::Utc::now().timestamp_millis(),
     };
-    if (!foreground.still_current() && !game::still_foreground(&foreground))
+    if (!foreground.still_current() && !game::still_foreground(foreground))
         || (foreground.desktop_active && !game::is_desktop_foreground())
     {
         // 采集间隙切换前台，整组游戏字段作废；硬件指标仍可使用。
